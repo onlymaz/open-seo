@@ -6,7 +6,6 @@ import {
   Bot,
   CheckCircle2,
   Download,
-  LineChart,
   Loader2,
   RefreshCw,
   Search,
@@ -29,6 +28,7 @@ import {
 } from "@/shared/checkup";
 import { AutopilotCard } from "./AutopilotCard";
 import { CheckupIssueCard } from "./CheckupIssueCard";
+import { GoogleResultsCard } from "./GoogleResultsCard";
 import { downloadCheckupReport } from "./checkup-report";
 
 const CHECK_PAGES = 50;
@@ -252,6 +252,8 @@ function Results({
         </p>
       ) : null}
 
+      <GoogleResultsCard projectId={projectId} />
+
       <AutopilotCard projectId={projectId} />
 
       <NextSteps projectId={projectId} />
@@ -278,18 +280,7 @@ function ProgressSinceLastCheck({ checkup }: { checkup: CheckupView }) {
 
 function NextSteps({ projectId }: { projectId: string }) {
   return (
-    <section className="grid gap-3 sm:grid-cols-2">
-      <Link
-        to="/p/$projectId/settings/integrations"
-        params={{ projectId }}
-        className="group rounded-2xl border bg-card p-5 transition-colors hover:border-primary/40"
-      >
-        <LineChart className="mb-2 size-5 text-primary" />
-        <p className="font-medium">See how many people find you on Google</p>
-        <p className="text-sm text-muted-foreground">
-          Connect Google Search Console (free) to see your clicks and what people search.
-        </p>
-      </Link>
+    <section className="grid gap-3">
       <Link
         to="/p/$projectId/agency"
         params={{ projectId }}
@@ -304,7 +295,7 @@ function NextSteps({ projectId }: { projectId: string }) {
       <Link
         to="/p/$projectId"
         params={{ projectId }}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground sm:col-span-2"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         Advanced tools for SEO experts <ArrowRight className="size-3.5" />
       </Link>
