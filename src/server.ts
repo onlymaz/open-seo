@@ -353,6 +353,16 @@ export default {
         await runScheduledAiVisibility();
       }),
       withPgClient(() => sendFirstAuditEmails()),
+      // Agency runs whose next action is due. Each run is gated on its own
+      // nextActionAt, so running this every five minutes never changes a run's
+      // behaviour; it only decides when the next step happens.
+      withPgClient(async () => {
+        const { sweepDueRuns } = await import("@/server/agency/orchestrator");
+        const { createAgencyRuntime } = await import("@/server/agency/runtime");
+        const results = await sweepDueRuns(createAgencyRuntime(), { limit: 5 });
+        const advanced = results.filter((result) => result.advanced).length;
+        if (advanced > 0) console.log(`[agency] advanced ${advanced} run(s)`);
+      }),
     ]);
     for (const result of checks)
       if (result.status === "rejected") throw result.reason;

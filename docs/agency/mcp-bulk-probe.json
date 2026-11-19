@@ -1,0 +1,557 @@
+{
+  "endpoint": "http://localhost:3001/mcp",
+  "generatedAt": "2026-11-19T06:11:57.596Z",
+  "toolsListed": 85,
+  "readOnlyTools": 39,
+  "summary": {
+    "skipped": 46,
+    "executed": 28,
+    "reachable-argcheck": 8,
+    "runtime-error": 2,
+    "blocked-credential": 1
+  },
+  "rows": [
+    {
+      "tool": "whoami",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_projects",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Projects (1): - 2e902e5f-f385-42ef-8f69-df10b4265926 Agency Probe (text-humanize.com) market:2840/en"
+    },
+    {
+      "tool": "create_project",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "research_project_website",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "save_project_website_setup",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_project_context",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "# Project context ## Business overview _Empty_ ## Current goal _Empty_ ## Positioning _Empty_ ## Writing preferences _Empty_ ## Competitors _Empty_ ## Key pages _Empty_ ## Research log _Empty_ Missing sections: business_"
+    },
+    {
+      "tool": "update_project_context",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_saved_keywords",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No saved keywords yet."
+    },
+    {
+      "tool": "remove_saved_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_suggested_keywords",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No suggested keywords yet: the project has no saved topics. research_project_website with the project's website suggests topics and keywords from its pages, for credits. Search Console isn't connected; once the user conn"
+    },
+    {
+      "tool": "research_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "save_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_domain_overview",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_domain_keyword_suggestions",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_backlinks_overview",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_backlinks_profile",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_serp_results",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "search_serp_locations",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires query, countryCode - contract advertised, not exercised",
+      "required": [
+        "query",
+        "countryCode"
+      ]
+    },
+    {
+      "tool": "get_ai_visibility_tracker",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "AI tracking is not configured. To set it up, draft prompts with research_ai_visibility_prompts or generate_ai_visibility_prompts, then call save_ai_visibility_tracker. A new tracker starts weekly paid checks; estimate_ai"
+    },
+    {
+      "tool": "explore_prompt",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "generate_ai_visibility_prompts",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "research_ai_visibility_prompts",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, keyword - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "keyword"
+      ]
+    },
+    {
+      "tool": "complete_ai_research_setup",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "update_ai_research_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "save_ai_visibility_tracker",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "estimate_ai_visibility_cost",
+      "readOnly": true,
+      "verdict": "runtime-error",
+      "detail": "Set your project's website and pass proposed prompts, or save tracking before estimating. Read get_ai_visibility_tracker and resolve the reported issue before retrying. http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/ai-visibil"
+    },
+    {
+      "tool": "set_ai_visibility_schedule",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "run_ai_visibility_check",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_ai_visibility_run",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, runId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "runId"
+      ]
+    },
+    {
+      "tool": "get_ai_visibility_results",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Scope: neutral prompts only. Branded diagnostics are excluded; these are not whole-run totals. Results: 0/0 result rows; 0/0 valid answers, 0 no-answer collections, 0 failed. There is no baseline or scheduled run to read"
+    },
+    {
+      "tool": "get_ai_visibility_answer",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, observationId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "observationId"
+      ]
+    },
+    {
+      "tool": "get_ai_visibility_sources",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Scope: neutral prompts only. Branded diagnostics are excluded; these are not whole-run totals. Sources: 0/0 cited pages; 0/0 valid answers, 0 no-answer collections, 0 failed. http://localhost:3001/p/2e902e5f-f385-42ef-8f"
+    },
+    {
+      "tool": "get_ai_visibility_trend",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Last 7 days vs the 7 days before (neutral prompts). No finished baseline or scheduled run in the current period. Brand mentions: no eligible answers. Owned citations: no eligible answers. Collected 0/0 answers now and 0/"
+    },
+    {
+      "tool": "export_ai_visibility_data",
+      "readOnly": true,
+      "verdict": "runtime-error",
+      "detail": "There is no baseline or scheduled run to export. Select a manual run explicitly if that is the evidence you want. Read get_ai_visibility_tracker and resolve the reported issue before retrying. http://localhost:3001/p/2e902e5f-f385-42ef-8f69"
+    },
+    {
+      "tool": "create_rank_tracker",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_rank_tracker",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No rank trackers configured for this project."
+    },
+    {
+      "tool": "get_rank_history",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, trackerId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "trackerId"
+      ]
+    },
+    {
+      "tool": "add_rank_tracking_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "remove_rank_tracking_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "pin_rank_tracking_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "estimate_rank_tracker_cost",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, trackerId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "trackerId"
+      ]
+    },
+    {
+      "tool": "run_rank_tracker",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_ranked_keywords",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "find_serp_competitors",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "search_local_businesses",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_local_serp_results",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_google_business_questions",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_business_profile",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_business_reviews",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_business_updates",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_business_categories",
+      "readOnly": true,
+      "verdict": "blocked-credential",
+      "detail": "DATAFORSEO_API_KEY missing"
+    },
+    {
+      "tool": "get_local_rank_grid",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_keyword_metrics",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_search_console_sites",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No Google account with Search Console access is connected to this OpenSEO user. Connect one here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/search-performance"
+    },
+    {
+      "tool": "set_search_console_site",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_search_console_performance",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "This self-hosted OpenSEO deployment is not configured for Search Console yet. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and BETTER_AUTH_SECRET, then reconnect Search Console from the project's settings page. Setup docs"
+    },
+    {
+      "tool": "inspect_urls",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, urls - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "urls"
+      ]
+    },
+    {
+      "tool": "submit_indexnow_urls",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_google_analytics_properties",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No Google account with Google Analytics access is connected to this OpenSEO user. Connect one here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "set_google_analytics_property",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_google_analytics_organic_landing_pages",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_page_performance",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_key_events",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_search_opportunities",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_organic_overview",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_traffic_acquisition",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_measurement_health",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_ecommerce_performance",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_site_search",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "get_google_analytics_audience_breakdown",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations"
+    },
+    {
+      "tool": "run_site_audit",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_site_audits",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "4bcd6693-77e2-456a-bd4e-4ab268964dc9 https://text-humanize.com/ completed 28 pages no Lighthouse 2026-11-19 06:11:19 71769a97-516b-4ab6-b88e-2154ff074fbe https://text-humanize.com/ completed 28 pages no Lighthouse 2026-1"
+    },
+    {
+      "tool": "delete_site_audit",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_audit_status",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "get_audit_issues",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 (https://text-humanize.com/): 7 issues across 2 issue types. [info] Meta description too long (meta-description-too-long): 6 affected pages Fix: Trim the description to roughly "
+    },
+    {
+      "tool": "get_audit_pages",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9: 28 pages. url | status | fetch | title | description | words | indexable | depth | in sitemap | internal links | ms | redirect https://text-humanize.com/ | 200 | ok | Free AI H"
+    },
+    {
+      "tool": "get_audit_lighthouse",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true."
+    },
+    {
+      "tool": "save_report",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_reports",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "No reports saved for this project yet. 0 reports. 0 shown."
+    },
+    {
+      "tool": "get_report",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, reportId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "reportId"
+      ]
+    },
+    {
+      "tool": "set_report_sharing",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "delete_report",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "list_report_templates",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "This project has no report templates. Reports use the running skill's own format."
+    },
+    {
+      "tool": "save_report_template",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "delete_report_template",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    }
+  ]
+}

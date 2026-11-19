@@ -1,0 +1,95 @@
+{
+  "generatedAt": "2026-11-19T06:15:39.131Z",
+  "server": {
+    "protocolVersion": "2025-06-18",
+    "serverInfo": {
+      "name": "OpenSEO MCP",
+      "title": "OpenSEO",
+      "version": "0.0.12",
+      "description": "SEO research tools for AI agents: keyword research and metrics, SERP and local SERP results, domain and backlink analysis, rank tracking, and Google Search Console performance.",
+      "websiteUrl": "https://openseo.so",
+      "icons": [
+        {
+          "src": "https://openseo.so/android-chrome-512x512.png",
+          "mimeType": "image/png",
+          "sizes": [
+            "512x512"
+          ]
+        }
+      ]
+    },
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    }
+  },
+  "toolsListed": 85,
+  "toolsParsedStatically": 87,
+  "phantomTools": [
+    "show_search_console_performance",
+    "show_serp_results"
+  ],
+  "unparsedTools": [],
+  "tools": {
+    "byClassification": {
+      "partially-verified": 45,
+      "verified": 34,
+      "blocked": 8
+    },
+    "verifiedExecuted": [
+      "estimate_ai_visibility_cost",
+      "export_ai_visibility_data",
+      "get_ai_visibility_results",
+      "get_ai_visibility_sources",
+      "get_ai_visibility_tracker",
+      "get_ai_visibility_trend",
+      "get_audit_issues",
+      "get_audit_lighthouse",
+      "get_audit_pages",
+      "get_audit_status",
+      "get_google_analytics_audience_breakdown",
+      "get_google_analytics_ecommerce_performance",
+      "get_google_analytics_key_events",
+      "get_google_analytics_measurement_health",
+      "get_google_analytics_organic_landing_pages",
+      "get_google_analytics_organic_overview",
+      "get_google_analytics_page_performance",
+      "get_google_analytics_site_search",
+      "get_google_analytics_traffic_acquisition",
+      "get_project_context",
+      "get_rank_tracker",
+      "get_search_console_performance",
+      "get_search_opportunities",
+      "get_suggested_keywords",
+      "list_google_analytics_properties",
+      "list_projects",
+      "list_report_templates",
+      "list_reports",
+      "list_saved_keywords",
+      "list_search_console_sites",
+      "list_site_audits",
+      "run_site_audit",
+      "submit_indexnow_urls",
+      "whoami"
+    ],
+    "blockedCredential": [
+      "get_backlinks_overview",
+      "get_domain_keyword_suggestions",
+      "get_domain_overview",
+      "get_keyword_metrics",
+      "get_serp_results",
+      "list_business_categories",
+      "research_keywords",
+      "search_local_businesses"
+    ]
+  },
+  "skills": {
+    "total": 28,
+    "byClassification": {
+      "verified": 28
+    },
+    "seo": 15,
+    "contributor": 13
+  }
+}

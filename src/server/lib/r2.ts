@@ -26,7 +26,11 @@ export async function putTextToR2(
 }
 
 /** Deletes every object under `prefix`; returns how many were removed. */
-export async function deleteR2Prefix(bucket: R2Bucket, prefix: string) {
+export async function deleteR2Prefix(
+  bucket: R2Bucket | undefined | null,
+  prefix: string,
+) {
+  if (!bucket) return 0;
   let cursor: string | undefined;
   let deleted = 0;
   do {

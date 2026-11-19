@@ -125,6 +125,12 @@ import {
   listSiteAuditsTool,
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
+import {
+  agencyGetRunTool,
+  agencyListRunsTool,
+  agencyStartRunTool,
+  agencyTickRunTool,
+} from "@/server/mcp/tools/agency-tools";
 import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
 import { registerWidgetResource } from "@/server/mcp/widget-resource";
 import { rememberWidgetResult } from "@/server/mcp/widget-results";
@@ -260,6 +266,10 @@ export function registerOpenSeoTools(
   ) => void,
 ) {
   register(whoamiTool);
+  register(agencyStartRunTool);
+  register(agencyTickRunTool);
+  register(agencyGetRunTool);
+  register(agencyListRunsTool);
   register(listProjectsTool);
   register(createProjectTool);
   register(researchProjectWebsiteTool);

@@ -1,0 +1,261 @@
+{
+  "kind": "LIVE — real MCP calls, real crawl, real database rows. No mocks.",
+  "generatedAt": "2026-11-19T07:13:02.366Z",
+  "startedAt": "2026-11-19T07:12:44.386Z",
+  "baseUrl": "http://localhost:3001",
+  "targetUrl": "https://example.com",
+  "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926",
+  "runId": "run_157874f9-6587-4ecf-9690-14eb09eb92a8",
+  "agencyToolCount": 4,
+  "totalToolCount": 89,
+  "finalStatus": "awaiting_approval",
+  "finalStage": "human_approval",
+  "nextActionKind": "await_approval",
+  "nextActionAt": "2026-11-20T07:13:02.139Z",
+  "audit": {
+    "providerRef": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+    "status": "completed",
+    "outcome": {
+      "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+      "auditStatus": "completed",
+      "pagesCrawled": 1,
+      "pagesTotal": 1,
+      "issueTypes": 4,
+      "findings": 4,
+      "errorCode": null
+    }
+  },
+  "taskKinds": [
+    {
+      "seq": 1,
+      "kind": "site_audit",
+      "status": "completed"
+    },
+    {
+      "seq": 2,
+      "kind": "quality_review",
+      "status": "completed"
+    },
+    {
+      "seq": 3,
+      "kind": "director_review",
+      "status": "completed"
+    }
+  ],
+  "findingCounts": {
+    "total": 4,
+    "validated": 4,
+    "rejected": 0
+  },
+  "findings": [
+    {
+      "severity": "warning",
+      "title": "Thin content",
+      "status": "validated",
+      "qcNote": "Matches 1 affected page(s) in audit 8368fc28-905c-4ff9-995d-f92ce21d28ed.",
+      "evidence": {
+        "source": "site_audit",
+        "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+        "issueType": "thin-content",
+        "severity": "warning",
+        "count": 1,
+        "sampleUrls": [
+          "https://example.com/"
+        ],
+        "collectedAt": "2026-11-19T07:13:01.352Z"
+      }
+    },
+    {
+      "severity": "warning",
+      "title": "Page has no outgoing links",
+      "status": "validated",
+      "qcNote": "Matches 1 affected page(s) in audit 8368fc28-905c-4ff9-995d-f92ce21d28ed.",
+      "evidence": {
+        "source": "site_audit",
+        "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+        "issueType": "no-outgoing-links",
+        "severity": "warning",
+        "count": 1,
+        "sampleUrls": [
+          "https://example.com/"
+        ],
+        "collectedAt": "2026-11-19T07:13:01.352Z"
+      }
+    },
+    {
+      "severity": "warning",
+      "title": "Missing meta description",
+      "status": "validated",
+      "qcNote": "Matches 1 affected page(s) in audit 8368fc28-905c-4ff9-995d-f92ce21d28ed.",
+      "evidence": {
+        "source": "site_audit",
+        "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+        "issueType": "missing-meta-description",
+        "severity": "warning",
+        "count": 1,
+        "sampleUrls": [
+          "https://example.com/"
+        ],
+        "collectedAt": "2026-11-19T07:13:01.352Z"
+      }
+    },
+    {
+      "severity": "warning",
+      "title": "Missing H1 heading",
+      "status": "validated",
+      "qcNote": "Matches 1 affected page(s) in audit 8368fc28-905c-4ff9-995d-f92ce21d28ed.",
+      "evidence": {
+        "source": "site_audit",
+        "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+        "issueType": "missing-h1",
+        "severity": "warning",
+        "count": 1,
+        "sampleUrls": [
+          "https://example.com/"
+        ],
+        "collectedAt": "2026-11-19T07:13:01.352Z"
+      }
+    }
+  ],
+  "summary": {
+    "verdict": "pass",
+    "auditId": "8368fc28-905c-4ff9-995d-f92ce21d28ed",
+    "pagesCrawled": 1,
+    "counts": {
+      "critical": 0,
+      "warning": 4,
+      "info": 0,
+      "validated": 4,
+      "rejected": 0,
+      "total": 4
+    },
+    "topFindings": [
+      {
+        "issueType": "thin-content",
+        "title": "Thin content",
+        "severity": "warning",
+        "affectedPages": 1
+      },
+      {
+        "issueType": "no-outgoing-links",
+        "title": "Page has no outgoing links",
+        "severity": "warning",
+        "affectedPages": 1
+      },
+      {
+        "issueType": "missing-meta-description",
+        "title": "Missing meta description",
+        "severity": "warning",
+        "affectedPages": 1
+      },
+      {
+        "issueType": "missing-h1",
+        "title": "Missing H1 heading",
+        "severity": "warning",
+        "affectedPages": 1
+      }
+    ],
+    "recommendedNextActions": [
+      "Review the 4 warning issue type(s); they are worth fixing but not blocking.",
+      "Approved next step: turn the validated findings into a client report. This slice does not generate or send it."
+    ],
+    "generatedAt": "2026-11-19T07:13:02.139Z"
+  },
+  "events": [
+    {
+      "type": "run_planned",
+      "message": "Director planned 3 tasks for https://example.com/.",
+      "createdAt": "2026-11-19T07:12:45.058Z"
+    },
+    {
+      "type": "run_started",
+      "message": "Director accepted the objective and queued the first task.",
+      "createdAt": "2026-11-19T07:12:45.078Z"
+    },
+    {
+      "type": "audit_started",
+      "message": "Started site audit 8368fc28-905c-4ff9-995d-f92ce21d28ed for https://example.com/ (10 pages, tier self_hosted).",
+      "createdAt": "2026-11-19T07:12:45.693Z"
+    },
+    {
+      "type": "audit_progress",
+      "message": "Crawl progress: 0/10 pages (discovery).",
+      "createdAt": "2026-11-19T07:12:46.050Z"
+    },
+    {
+      "type": "audit_collected",
+      "message": "Audit 8368fc28-905c-4ff9-995d-f92ce21d28ed finished: 1 pages, 4 findings across 4 issue types.",
+      "createdAt": "2026-11-19T07:13:01.493Z"
+    },
+    {
+      "type": "quality_review_completed",
+      "message": "Quality verdict: pass (4 validated, 0 rejected).",
+      "createdAt": "2026-11-19T07:13:01.876Z"
+    },
+    {
+      "type": "director_review_completed",
+      "message": "Director verdict: pass. 4 validated finding(s), 0 critical / 4 warning.",
+      "createdAt": "2026-11-19T07:13:02.162Z"
+    },
+    {
+      "type": "awaiting_approval",
+      "message": "Waiting for a human to approve the next step. Nothing was published and no external message was sent.",
+      "createdAt": "2026-11-19T07:13:02.171Z"
+    }
+  ],
+  "transcript": [
+    {
+      "at": "2026-11-19T07:12:44.836Z",
+      "step": "tools_list",
+      "tools": "89 tools, 4 agency tools",
+      "agencyToolNames": [
+        "agency_start_run",
+        "agency_tick_run",
+        "agency_get_run",
+        "agency_list_runs"
+      ]
+    },
+    {
+      "at": "2026-11-19T07:12:44.936Z",
+      "step": "project_selected",
+      "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926 (Agency Probe)"
+    },
+    {
+      "at": "2026-11-19T07:12:45.754Z",
+      "step": "director_start_run",
+      "runId": "run_157874f9-6587-4ecf-9690-14eb09eb92a8",
+      "status": "awaiting_external",
+      "note": "Site audit started; the run now waits on the crawl."
+    },
+    {
+      "at": "2026-11-19T07:12:46.091Z",
+      "step": "tick_1",
+      "status": "awaiting_external / site_audit",
+      "note": "Checked the site audit and recorded what it returned."
+    },
+    {
+      "at": "2026-11-19T07:13:01.551Z",
+      "step": "tick_2",
+      "status": "running / quality_review",
+      "note": "Checked the site audit and recorded what it returned."
+    },
+    {
+      "at": "2026-11-19T07:13:01.927Z",
+      "step": "tick_3",
+      "status": "running / director_review",
+      "note": "Quality review finished; findings were validated or rejected."
+    },
+    {
+      "at": "2026-11-19T07:13:02.215Z",
+      "step": "tick_4",
+      "status": "awaiting_approval / human_approval",
+      "note": "Director summarised the outcome and is waiting for approval."
+    },
+    {
+      "at": "2026-11-19T07:13:02.366Z",
+      "step": "read_back",
+      "status": "awaiting_approval / human_approval",
+      "note": "4 findings (4 validated, 0 rejected)"
+    }
+  ]
+}

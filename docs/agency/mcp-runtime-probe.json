@@ -1,0 +1,242 @@
+{
+  "endpoint": "http://localhost:3001/mcp",
+  "startedAt": "2026-11-19T06:11:15.397Z",
+  "initialize": {
+    "protocolVersion": "2025-06-18",
+    "serverInfo": {
+      "name": "OpenSEO MCP",
+      "title": "OpenSEO",
+      "version": "0.0.12",
+      "description": "SEO research tools for AI agents: keyword research and metrics, SERP and local SERP results, domain and backlink analysis, rank tracking, and Google Search Console performance.",
+      "websiteUrl": "https://openseo.so",
+      "icons": [
+        {
+          "src": "https://openseo.so/android-chrome-512x512.png",
+          "mimeType": "image/png",
+          "sizes": [
+            "512x512"
+          ]
+        }
+      ]
+    },
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    }
+  },
+  "toolsListed": 85,
+  "toolNames": [
+    "whoami",
+    "list_projects",
+    "create_project",
+    "research_project_website",
+    "save_project_website_setup",
+    "get_project_context",
+    "update_project_context",
+    "list_saved_keywords",
+    "remove_saved_keywords",
+    "get_suggested_keywords",
+    "research_keywords",
+    "save_keywords",
+    "get_domain_overview",
+    "get_domain_keyword_suggestions",
+    "get_backlinks_overview",
+    "get_backlinks_profile",
+    "get_serp_results",
+    "search_serp_locations",
+    "get_ai_visibility_tracker",
+    "explore_prompt",
+    "generate_ai_visibility_prompts",
+    "research_ai_visibility_prompts",
+    "complete_ai_research_setup",
+    "update_ai_research_keywords",
+    "save_ai_visibility_tracker",
+    "estimate_ai_visibility_cost",
+    "set_ai_visibility_schedule",
+    "run_ai_visibility_check",
+    "get_ai_visibility_run",
+    "get_ai_visibility_results",
+    "get_ai_visibility_answer",
+    "get_ai_visibility_sources",
+    "get_ai_visibility_trend",
+    "export_ai_visibility_data",
+    "create_rank_tracker",
+    "get_rank_tracker",
+    "get_rank_history",
+    "add_rank_tracking_keywords",
+    "remove_rank_tracking_keywords",
+    "pin_rank_tracking_keywords",
+    "estimate_rank_tracker_cost",
+    "run_rank_tracker",
+    "get_ranked_keywords",
+    "find_serp_competitors",
+    "search_local_businesses",
+    "get_local_serp_results",
+    "get_google_business_questions",
+    "get_business_profile",
+    "get_business_reviews",
+    "get_business_updates",
+    "list_business_categories",
+    "get_local_rank_grid",
+    "get_keyword_metrics",
+    "list_search_console_sites",
+    "set_search_console_site",
+    "get_search_console_performance",
+    "inspect_urls",
+    "submit_indexnow_urls",
+    "list_google_analytics_properties",
+    "set_google_analytics_property",
+    "get_google_analytics_organic_landing_pages",
+    "get_google_analytics_page_performance",
+    "get_google_analytics_key_events",
+    "get_search_opportunities",
+    "get_google_analytics_organic_overview",
+    "get_google_analytics_traffic_acquisition",
+    "get_google_analytics_measurement_health",
+    "get_google_analytics_ecommerce_performance",
+    "get_google_analytics_site_search",
+    "get_google_analytics_audience_breakdown",
+    "run_site_audit",
+    "list_site_audits",
+    "delete_site_audit",
+    "get_audit_status",
+    "get_audit_issues",
+    "get_audit_pages",
+    "get_audit_lighthouse",
+    "save_report",
+    "list_reports",
+    "get_report",
+    "set_report_sharing",
+    "delete_report",
+    "list_report_templates",
+    "save_report_template",
+    "delete_report_template"
+  ],
+  "toolsWithOutputSchema": 85,
+  "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926",
+  "projectReused": true,
+  "results": [
+    {
+      "tool": "list_projects",
+      "verdict": "executed",
+      "detail": "Projects (1): - 2e902e5f-f385-42ef-8f69-df10b4265926 Agency Probe (text-humanize.com) market:2840/en",
+      "structured": true,
+      "raw": "{\"projects\":[{\"id\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"name\":\"Agency Probe\",\"domain\":\"text-humanize.com\",\"locationCode\":2840,\"languageCode\":\"en\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926\"}],\"meta\":{\"url\":\"http://localhost:3001/\"}}"
+    },
+    {
+      "tool": "get_project_context",
+      "verdict": "executed",
+      "detail": "# Project context ## Business overview _Empty_ ## Current goal _Empty_ ## Positioning _Empty_ ## Writing preferences _Empty_ ## Competitors _Empty_ ## Key pages _Empty_ ## Research log _Empty_ Missing sections: business_overview, current_goal, positioning, writing_preferences",
+      "structured": true,
+      "raw": "{\"brandName\":null,\"sections\":[],\"missingSections\":[\"business_overview\",\"current_goal\",\"positioning\",\"writing_preferences\"],\"customSections\":[],\"competitors\":[],\"keyPages\":[],\"researchLog\":[],\"reportTemplates\":[],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/context\"}}"
+    },
+    {
+      "tool": "list_saved_keywords",
+      "verdict": "executed",
+      "detail": "No saved keywords yet.",
+      "structured": true,
+      "raw": "{\"rows\":[],\"totalCount\":0,\"tags\":[],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/saved\"}}"
+    },
+    {
+      "tool": "get_domain_overview",
+      "verdict": "blocked-credential",
+      "detail": "Missing required environment variable: DATAFORSEO_API_KEY"
+    },
+    {
+      "tool": "get_serp_results",
+      "verdict": "executed",
+      "detail": "\"humanize ai text\": FAILED — Missing required environment variable: DATAFORSEO_API_KEY 0 of 1 queries succeeded.",
+      "structured": true,
+      "raw": "{\"results\":[{\"keyword\":\"humanize ai text\",\"ok\":false,\"error\":\"Missing required environment variable: DATAFORSEO_API_KEY\"}],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/keywords\"}}"
+    },
+    {
+      "tool": "research_keywords",
+      "verdict": "executed",
+      "detail": "## \"humanize ai text\" — FAILED Missing required environment variable: DATAFORSEO_API_KEY Researched 0 of 1 seeds (1 failed). Columns: volume = monthly searches, KD = keyword difficulty (0-100), CPC in USD, competition = paid competition (0-1); \"—\" = unavailable. Google Ads close variants may share ",
+      "structured": true,
+      "raw": "{\"results\":[{\"seed\":\"humanize ai text\",\"ok\":false,\"error\":\"Missing required environment variable: DATAFORSEO_API_KEY\"}],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/keywords\"}}"
+    },
+    {
+      "tool": "get_backlinks_overview",
+      "verdict": "blocked-credential",
+      "detail": "Missing required environment variable: DATAFORSEO_API_KEY"
+    },
+    {
+      "tool": "get_audit_status",
+      "verdict": "executed",
+      "detail": "Audit 71769a97-516b-4ab6-b88e-2154ff074fbe (https://text-humanize.com/): completed — phase completed, 28/28 pages. Call get_audit_issues for the issue report.",
+      "structured": true,
+      "raw": "{\"status\":{\"id\":\"71769a97-516b-4ab6-b88e-2154ff074fbe\",\"startUrl\":\"https://text-humanize.com/\",\"status\":\"completed\",\"pagesCrawled\":28,\"pagesTotal\":28,\"lighthouseTotal\":0,\"lighthouseCompleted\":0,\"lighthouseFailed\":0,\"currentPhase\":\"completed\",\"excludePaths\":[],\"errorCode\":null,\"startedAt\":\"2026-11-19 06:10:32\",\"completedAt\":\"2026-11-19T06:11:07.761Z\",\"crawlStop\":null},\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/audit?auditId=71769a97-516b-4ab6-b88e-2154ff074fbe\"}}"
+    },
+    {
+      "tool": "run_site_audit",
+      "verdict": "executed",
+      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 started for https://text-humanize.com. Poll get_audit_status until it finishes, then call get_audit_issues for the prioritized issue report (even a failed audit keeps results for every page it crawled).",
+      "structured": true,
+      "raw": "{\"auditId\":\"4bcd6693-77e2-456a-bd4e-4ab268964dc9\",\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/audit?auditId=4bcd6693-77e2-456a-bd4e-4ab268964dc9\"}}"
+    },
+    {
+      "tool": "get_audit_status",
+      "verdict": "executed",
+      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 (https://text-humanize.com/): running — phase discovery, 0/50 pages.",
+      "structured": true,
+      "raw": "{\"status\":{\"id\":\"4bcd6693-77e2-456a-bd4e-4ab268964dc9\",\"startUrl\":\"https://text-humanize.com/\",\"status\":\"running\",\"pagesCrawled\":0,\"pagesTotal\":50,\"lighthouseTotal\":0,\"lighthouseCompleted\":0,\"lighthouseFailed\":0,\"currentPhase\":\"discovery\",\"excludePaths\":[],\"errorCode\":null,\"startedAt\":\"2026-11-19 06:11:19\",\"completedAt\":null,\"crawlStop\":null},\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/audit?auditId=4bcd6693-77e2-456a-bd4e-4ab268964dc9\"}}"
+    },
+    {
+      "tool": "get_search_console_performance",
+      "verdict": "executed",
+      "detail": "This self-hosted OpenSEO deployment is not configured for Search Console yet. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and BETTER_AUTH_SECRET, then reconnect Search Console from the project's settings page. Setup docs: https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_GOOGLE_SEARC",
+      "structured": true,
+      "raw": "{\"ok\":false,\"connected\":false,\"reason\":\"gsc_oauth_not_configured\",\"setupDocsUrl\":\"https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_GOOGLE_SEARCH_CONSOLE.md\",\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\"}}"
+    },
+    {
+      "tool": "get_google_analytics_organic_overview",
+      "verdict": "executed",
+      "detail": "Google Analytics is not connected for this project. Continue here: http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations",
+      "structured": true,
+      "raw": "{\"status\":\"error\",\"error\":{\"code\":\"ga4_not_connected\",\"message\":\"Google Analytics is not connected for this project.\",\"retryAfterSeconds\":null,\"actionUrl\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations\"},\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\"}}"
+    },
+    {
+      "tool": "submit_indexnow_urls",
+      "verdict": "executed",
+      "detail": "IndexNow key: 9432cf002d9440179ee50298d3f5e71f text-humanize.com: failed. No key file at the root of https://text-humanize.com. Upload it there, then try again.",
+      "structured": true,
+      "raw": "{\"key\":\"9432cf002d9440179ee50298d3f5e71f\",\"keyCreated\":false,\"hosts\":[{\"host\":\"text-humanize.com\",\"urlCount\":1,\"status\":\"failed\",\"message\":\"No key file at the root of https://text-humanize.com. Upload it there, then try again.\"}],\"skipped\":[],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/settings/integrations#indexnow\"}}"
+    },
+    {
+      "tool": "get_rank_tracker",
+      "verdict": "executed",
+      "detail": "No rank trackers configured for this project.",
+      "structured": true,
+      "raw": "{\"configs\":[],\"meta\":{\"projectId\":\"2e902e5f-f385-42ef-8f69-df10b4265926\",\"url\":\"http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926/rank-tracking\"}}"
+    },
+    {
+      "tool": "get_keyword_metrics",
+      "verdict": "blocked-credential",
+      "detail": "Missing required environment variable: DATAFORSEO_API_KEY"
+    },
+    {
+      "tool": "get_domain_keyword_suggestions",
+      "verdict": "blocked-credential",
+      "detail": "Missing required environment variable: DATAFORSEO_API_KEY"
+    },
+    {
+      "tool": "search_local_businesses",
+      "verdict": "blocked-credential",
+      "detail": "Missing required environment variable: DATAFORSEO_API_KEY"
+    },
+    {
+      "tool": "whoami",
+      "verdict": "executed",
+      "detail": "Account: admin@localhost Mode: self-hosted Scopes: none",
+      "structured": true,
+      "raw": "{\"userEmail\":\"admin@localhost\",\"scopes\":[],\"mode\":\"self-hosted\",\"creditsRemaining\":null}"
+    }
+  ],
+  "summary": {
+    "executed": 13,
+    "blocked-credential": 5
+  },
+  "finishedAt": "2026-11-19T06:11:21.497Z"
+}
