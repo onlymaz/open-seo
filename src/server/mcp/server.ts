@@ -126,6 +126,7 @@ import {
 } from "@/server/mcp/tools/site-audit-cleanup-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 import {
+  agencyDecideRunTool,
   agencyGetRunTool,
   agencyListRunsTool,
   agencyStartRunTool,
@@ -270,6 +271,7 @@ export function registerOpenSeoTools(
   register(agencyTickRunTool);
   register(agencyGetRunTool);
   register(agencyListRunsTool);
+  register(agencyDecideRunTool);
   register(listProjectsTool);
   register(createProjectTool);
   register(researchProjectWebsiteTool);

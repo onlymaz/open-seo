@@ -18,6 +18,7 @@ const CORE_FILES = [
   "audit-specialist.ts",
   "quality.ts",
   "orchestrator.ts",
+  "approval.ts",
   "index.ts",
 ];
 

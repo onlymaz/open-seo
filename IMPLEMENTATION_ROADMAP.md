@@ -11,7 +11,8 @@
 | --- | --- |
 | Baseline, capability matrix, skills audit, orchestration decision, architecture, commercial analysis | done (this document set) |
 | Phase 1 vertical slice: Director → Audit Specialist → Quality Controller, 4 tables, 4 MCP tools, cron sweep | **built and verified** (`PHASE1_TEST_REPORT.md`) |
-| Phase 1 code in git | **not committed**: `src/server/agency/`, schemas, migrations, `scripts/agency/`, `docs/agency/` and these root docs are all untracked/modified on top of `780782f` |
+| Phase 1 code in git | committed on branch `feat/agency-phase1` (not pushed) |
+| Phase 1.1 recorded approval decision (`agency_decide_run`) | **built and verified live** (`PHASE1_TEST_REPORT.md` §6). It fixed runs that blocked re-audits forever |
 | Env config (checked for presence only, values not read) | `AUTH_MODE=local_noauth`; `DO_NOT_TRACK`, `DATAFORSEO_API_KEY`, `GOOGLE_CLIENT_ID` **unset** |
 
 ---
@@ -20,10 +21,11 @@
 
 | # | Task | Done when |
 | --- | --- | --- |
-| 0.1 | Commit Phase 1 on a branch (`feat/agency-phase1`) | clean `git status` for agency files |
+| 0.1 | ✅ Commit Phase 1 on a branch (`feat/agency-phase1`) | done 2026-11-19 |
 | 0.2 | Add `DO_NOT_TRACK=1` to `.env.local` | heartbeat stops (it is on by default) |
 | 0.3 | Bind the dev server to loopback only; never expose `:3001` (no auth in `local_noauth`) | confirmed |
-| 0.4 | Resolve the doc number mismatches listed in `PHASE1_TEST_REPORT.md` §5 | numbers match a fresh run |
+| 0.4 | ✅ Resolve the doc number mismatches listed in `PHASE1_TEST_REPORT.md` §5 | done 2026-11-19 |
+| 0.5 | Make the Windows-flaky tests pass locally (timeouts, `EPERM` temp dirs, bash/node spawns), or run the full suite in WSL/CI | full suite green |
 
 ## Phase 1.5 — Client-ready output (≈2–3 days, $0)
 
@@ -31,7 +33,7 @@
 | --- | --- | --- | --- |
 | 1.1 | Switch to `AUTH_MODE=password` so report share links work (blocking item A1) | config | a saved report opens from a share link |
 | 1.2 | Director `report.client` task: turn `summary_json` into a saved report via `ReportService` | ~150 L | run ends with a report id |
-| 1.3 | `agency_approvals` table + approve/reject MCP tool; `awaiting_approval` → `completed` only through a recorded decision | ~200 L | decision, user and time stored |
+| 1.3 | ✅ Approve/reject MCP tool (`agency_decide_run`); `awaiting_approval` → `completed` only through a recorded decision (event trace, compare-and-set). A separate `agency_approvals` table is deferred until multi-step approvals exist | done | decision, user and time stored |
 | 1.4 | `src/shared/brand.ts`: stop "OpenSEO"/`openseo.so` reaching clients (A3) | ~100 L | MCP links and the report show your brand |
 | 1.5 | Pick a product name; keep `LICENSE`; add "Built on OpenSEO (MIT)" | — | README updated |
 

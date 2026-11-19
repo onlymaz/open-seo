@@ -1,6 +1,6 @@
 # MCP Capability Matrix — OpenSEO
 
-**Total Advertised Tools:** **89 tools** (85 standard + 4 autonomous agency tools)  
+**Total Advertised Tools:** **90 tools** (85 standard + 5 autonomous agency tools; `agency_decide_run` added 2026-11-19)  
 **Execution Environment:** `http://localhost:3001/mcp` (Model Context Protocol JSON-RPC over HTTP/SSE)  
 **Status:** Live-verified against running local deployment and automated test suite.
 
@@ -12,16 +12,16 @@
 | :--- | :--- | :--- |
 | **Verified (Live Data)** | Invoked live on local instance; returned actual production data. | **16** |
 | **Verified (Precondition Guard)** | Invoked live; properly verified project state and returned truthful connection/setup requirements. | **18** |
-| **Verified (Autonomous Agency)** | Executed live via vertical slice crawler run and automated verification suite. | **4** |
+| **Verified (Autonomous Agency)** | Executed live via vertical slice crawler run, the live approval check and automated verification suite. | **5** |
 | **Reachable (Write / Parameter Gated)** | Input contract verified, reachable via MCP schema; requires valid project context or write authorization. | **43** |
 | **Blocked (Missing Paid Credential)** | Reachable and functioning, but refused due to missing `DATAFORSEO_API_KEY`. | **8** |
-| **Total Tool Surface** | | **89** |
+| **Total Tool Surface** | | **90** |
 
 ---
 
 ## 2. Core Functional Clusters
 
-### 2.1 Autonomous Agency Subsystem (4 Tools) — *NEW*
+### 2.1 Autonomous Agency Subsystem (5 Tools) — *NEW*
 These tools provide programmatic access to the multi-agent SEO execution engine.
 * **Safety Contract:** Never publish externally, never send emails, bound to human approval checkpoint.
 
@@ -31,6 +31,7 @@ These tools provide programmatic access to the multi-agent SEO execution engine.
 | `agency_tick_run` | Advance Step | Write | Local D1 / Specialist / QC | Advances the run by exactly one atomic step. Safe to repeat. |
 | `agency_get_run` | Snapshot | Read | Local D1 Store | Returns complete run snapshot: run, tasks, findings with evidence, event trace. |
 | `agency_list_runs` | List | Read | Local D1 Store | Lists recent runs for a project with next scheduled action timestamps. |
+| `agency_decide_run` | Human decision | Write | Local D1 Store | Approves or rejects a run awaiting approval (rejection needs a note). Records who decided; executes, publishes and sends nothing. Decides once (compare-and-set). Frees the site for a new run. |
 
 ### 2.2 Site Audit & Crawl Engine (6 Tools)
 * **Status:** 100% functional without external paid APIs (runs on OpenSEO's native worker crawler).
@@ -135,8 +136,8 @@ These tools provide programmatic access to the multi-agent SEO execution engine.
 ## 3. Tool Execution Summary
 
 ```
-Total Tools: 89
-├── Self-Hosted / Zero-Cost Tools (DB, Audit Engine, IndexNow, Agency): 37 (41.5%)
-├── Google OAuth Tools (Free with personal Google Cloud App): 13 (14.6%)
-└── Commercial / DataForSEO Tools (Requires Paid API Key): 39 (43.8%)
+Total Tools: 90
+├── Self-Hosted / Zero-Cost Tools (DB, Audit Engine, IndexNow, Agency): 38 (42.2%)
+├── Google OAuth Tools (Free with personal Google Cloud App): 13 (14.4%)
+└── Commercial / DataForSEO Tools (Requires Paid API Key): 39 (43.3%)
 ```

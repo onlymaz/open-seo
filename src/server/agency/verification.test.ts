@@ -23,7 +23,7 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 
-import { runObjective, startRun, tickRun, getSnapshot } from "./orchestrator";
+import { startRun, tickRun, getSnapshot } from "./orchestrator";
 import { reviewFindings } from "./quality";
 import { buildDirectorSummary } from "./director";
 import {
@@ -32,207 +32,14 @@ import {
   agencyGetRunTool,
   agencyListRunsTool,
 } from "../mcp/tools/agency-tools";
-import type {
-  AgencyBillingContext,
-  AgencyDeps,
-  AgencyEvent,
-  AgencyFinding,
-  AgencyRun,
-  AgencyStore,
-  AgencyTask,
-  AuditGateway,
-  AuditIssueGroup,
-  AuditIssueRow,
-  AuditStatusView,
-} from "./types";
+import {
+  BILLING_A,
+  BILLING_B,
+  TARGET_URL,
+  createHarness,
+} from "./verification-test-fixtures";
+import type { AgencyFinding } from "./types";
 
-const BILLING_A: AgencyBillingContext = {
-  organizationId: "org_alpha",
-  userId: "user_alice",
-  userEmail: "alice@alpha.test",
-  projectId: "proj_alpha",
-};
-
-const BILLING_B: AgencyBillingContext = {
-  organizationId: "org_beta",
-  userId: "user_bob",
-  userEmail: "bob@beta.test",
-  projectId: "proj_beta",
-};
-
-const TARGET_URL = "https://example.com/";
-
-function clone<T>(value: T): T {
-  return structuredClone(value);
-}
-
-class VerificationMemoryStore implements AgencyStore {
-  runs = new Map<string, AgencyRun>();
-  tasks = new Map<string, AgencyTask>();
-  findings = new Map<string, AgencyFinding>();
-  events: AgencyEvent[] = [];
-
-  async createRunWithPlan(input: {
-    run: AgencyRun;
-    tasks: AgencyTask[];
-    event: AgencyEvent;
-  }) {
-    this.runs.set(input.run.id, clone(input.run));
-    for (const task of input.tasks) this.tasks.set(task.id, clone(task));
-    this.events.push(clone(input.event));
-  }
-
-  async getRun(runId: string) {
-    return clone(this.runs.get(runId) ?? null);
-  }
-
-  async updateRun(runId: string, patch: Partial<AgencyRun>) {
-    const existing = this.runs.get(runId);
-    if (!existing) throw new Error(`run not found: ${runId}`);
-    this.runs.set(runId, { ...existing, ...patch });
-  }
-
-  async getTasks(runId: string) {
-    return clone(
-      [...this.tasks.values()]
-        .filter((task) => task.runId === runId)
-        .sort((a, b) => a.seq - b.seq),
-    );
-  }
-
-  async updateTask(taskId: string, patch: Partial<AgencyTask>) {
-    const existing = this.tasks.get(taskId);
-    if (!existing) throw new Error(`task not found: ${taskId}`);
-    this.tasks.set(taskId, { ...existing, ...patch });
-  }
-
-  async insertFindings(findings: AgencyFinding[]) {
-    for (const finding of findings) this.findings.set(finding.id, clone(finding));
-  }
-
-  async getFindings(runId: string) {
-    return clone(
-      [...this.findings.values()].filter((f) => f.runId === runId),
-    );
-  }
-
-  async updateFinding(findingId: string, patch: Partial<AgencyFinding>) {
-    const existing = this.findings.get(findingId);
-    if (!existing) throw new Error(`finding not found: ${findingId}`);
-    this.findings.set(findingId, { ...existing, ...patch });
-  }
-
-  async appendEvent(event: AgencyEvent) {
-    this.events.push(clone(event));
-  }
-
-  async getEvents(runId: string, limit = 50) {
-    return clone(
-      this.events.filter((e) => e.runId === runId).slice(-limit),
-    );
-  }
-
-  async getProjectOrganizationId(projectId: string) {
-    if (projectId === BILLING_A.projectId) return BILLING_A.organizationId;
-    if (projectId === BILLING_B.projectId) return BILLING_B.organizationId;
-    return "org_default";
-  }
-
-  async findOpenRun(projectId: string, targetUrl: string) {
-    const open = ["planning", "awaiting_external", "running", "awaiting_approval"];
-    return (
-      clone(
-        [...this.runs.values()].find(
-          (run) =>
-            run.projectId === projectId &&
-            run.targetUrl === targetUrl &&
-            open.includes(run.status),
-        ) ?? null,
-      )
-    );
-  }
-
-  async listRuns(projectId: string, limit = 10) {
-    return clone(
-      [...this.runs.values()]
-        .filter((run) => run.projectId === projectId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit),
-    );
-  }
-
-  async listDueRuns(beforeIso: string, limit: number) {
-    const open = ["planning", "awaiting_external", "running"];
-    return clone(
-      [...this.runs.values()]
-        .filter(
-          (run) =>
-            open.includes(run.status) &&
-            run.nextActionAt !== null &&
-            run.nextActionAt <= beforeIso,
-        )
-        .slice(0, limit),
-    );
-  }
-}
-
-class VerificationAuditGateway implements AuditGateway {
-  auditId = "audit_verify_123";
-  started: Array<{ projectId: string; startUrl: string; maxPages: number }> = [];
-  failStart: Error | null = null;
-  state: AuditStatusView = {
-    status: "running",
-    pagesCrawled: 0,
-    currentPhase: "crawl",
-    pagesTotal: 5,
-    errorCode: null,
-  };
-  groups: AuditIssueGroup[] = [];
-  rows = new Map<string, AuditIssueRow[]>();
-
-  async resolveLimitTier() {
-    return "self_hosted" as const;
-  }
-
-  async start(input: {
-    projectId: string;
-    startUrl: string;
-    maxPages: number;
-  }) {
-    if (this.failStart) throw this.failStart;
-    this.started.push({
-      projectId: input.projectId,
-      startUrl: input.startUrl,
-      maxPages: input.maxPages,
-    });
-    return { auditId: this.auditId };
-  }
-
-  async status() {
-    return { ...this.state };
-  }
-
-  async issueGroups() {
-    return this.groups;
-  }
-
-  async issues(_auditId: string, params: { issueType?: string; pageSize: number }) {
-    if (!params.issueType) return [];
-    return (this.rows.get(params.issueType) ?? []).slice(0, params.pageSize);
-  }
-}
-
-function createHarness() {
-  const store = new VerificationMemoryStore();
-  const audit = new VerificationAuditGateway();
-  let time = new Date("2026-11-19T10:00:00.000Z");
-  const now = () => time;
-  const advance = (ms: number) => {
-    time = new Date(time.getTime() + ms);
-  };
-  const deps: AgencyDeps = { store, audit, now };
-  return { store, audit, deps, now, advance };
-}
 
 describe("Step 7 — Verification Suite", () => {
   // 1. TASK PERSISTENCE
@@ -294,7 +101,7 @@ describe("Step 7 — Verification Suite", () => {
 
       // Complete the crawl
       advance(61_000);
-      audit.state = { status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
+      audit.state = { ...audit.state, status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
       audit.groups = [{ issueType: "broken-links", severity: "critical", count: 1 }];
       audit.rows.set("broken-links", [{
         id: "r1",
@@ -461,20 +268,23 @@ describe("Step 7 — Verification Suite", () => {
 
       // Simulate interruption / re-tick while still crawling
       advance(30_000);
-      audit.state = { status: "running", pagesCrawled: 2, currentPhase: "crawl", pagesTotal: 5, errorCode: null };
+      audit.state = { ...audit.state, status: "running", pagesCrawled: 2, currentPhase: "crawl", pagesTotal: 5, errorCode: null };
       const resumeTick1 = await tickRun(deps, started.run.id, { billing: BILLING_A });
       expect(resumeTick1.snapshot.run.status).toBe("awaiting_external");
       expect(audit.started).toHaveLength(1); // Crawl was NOT restarted!
 
       // Audit finishes
       advance(35_000);
-      audit.state = { status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
+      audit.state = { ...audit.state, status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
       const resumeTick2 = await tickRun(deps, started.run.id, { billing: BILLING_A });
       expect(resumeTick2.snapshot.run.status).toBe("running");
       expect(resumeTick2.snapshot.run.stage).toBe("quality_review");
     });
   });
 
+});
+
+describe("Step 7 — Verification Suite (continued)", () => {
   // 6. DUPLICATE EXECUTION PREVENTION
   describe("6. Duplicate Execution Prevention", () => {
     it("reuses existing open run and prevents duplicate audits for the same target", async () => {
@@ -515,7 +325,7 @@ describe("Step 7 — Verification Suite", () => {
 
       // Audit completes
       advance(61_000);
-      audit.state = { status: "completed", pagesCrawled: 1, currentPhase: "done", pagesTotal: 1, errorCode: null };
+      audit.state = { ...audit.state, status: "completed", pagesCrawled: 1, currentPhase: "done", pagesTotal: 1, errorCode: null };
 
       // Tick 2: collect audit -> running (stage: quality_review)
       await tickRun(deps, started.run.id, { billing: BILLING_A });

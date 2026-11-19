@@ -14,6 +14,8 @@ export {
   tickRun,
   APPROVAL_WINDOW_MS,
 } from "./orchestrator";
+export { decideRun } from "./approval";
+export type { ApprovalDecision, DecideRunInput } from "./approval";
 export { jsonObjectSchema, parseJsonObject, parseJsonWithSchema } from "./json";
 export type { PlanInput } from "./director";
 export type {

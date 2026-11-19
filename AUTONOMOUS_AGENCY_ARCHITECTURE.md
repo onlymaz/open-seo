@@ -18,7 +18,7 @@
 ┌──────────────────────────────────────────────────────────────┐
 │ L3  Skills (.agents/skills/*/SKILL.md) — LLM-backed agents   │
 ├──────────────────────────────────────────────────────────────┤
-│ L2  MCP tools (src/server/mcp/tools) — 89 advertised         │
+│ L2  MCP tools (src/server/mcp/tools) — 90 advertised         │
 ├──────────────────────────────────────────────────────────────┤
 │ L1  Services (src/server/features/*/services) — real work    │
 └──────────────────────────────────────────────────────────────┘

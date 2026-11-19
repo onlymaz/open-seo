@@ -10,7 +10,9 @@
 
 | Area | Result |
 | --- | --- |
-| Agency unit + verification tests | **PASS**: 4 files, 32 tests |
+| Agency unit + verification tests | **PASS**: 5 files, 38 tests (32 Phase 1 + 6 approval) |
+| Human decision step (`agency_decide_run`), live | **PASS**: 9/9 checks, `docs/agency/approval-live-run.json` |
+| `pnpm types:check` | **PASS** (after fixing 5 errors in `verification.test.ts`) |
 | Schema parity for the 4 new tables | **PASS** (the one schema-parity failure is a timeout in an unrelated check, see §4) |
 | MCP test suite | **PASS**: 43 files, 282 tests (re-run today, 129 s) |
 | Live end-to-end run against the dev server | **PASS**: recorded in `docs/agency/step6-live-run.json` |
@@ -112,8 +114,39 @@ None of these are in the agency path. They are worth fixing separately (raise ti
 
 ---
 
-## 6. Not covered by Phase 1 tests
+## 6. Phase 1.1: recorded human decision (added 2026-11-19, later the same day)
 
-- No client-facing report, no approval record (`awaiting_approval` is only a status), no budget guard, no finding lifecycle across crawls, no LLM steps. See `IMPLEMENTATION_ROADMAP.md`.
-- `tsc` and `oxlint` were **not** re-run for this report; the baseline's "clean" claims are from the earlier session.
-- Phase 1 code is **uncommitted**.
+### Problem found
+A run in `awaiting_approval` still counts as "open". `findOpenRun` reuses it for the same site, and nothing could ever close it. As a result, **a site could only be audited once**. The Step 6 run on example.com (`run_157874f9-…`) had been blocking re-audits since it was created.
+
+### Change
+- `src/server/agency/approval.ts`: `decideRun` approves or rejects a run awaiting approval. A rejection needs a note (≤1000 chars). Approval executes nothing.
+- The store gains `updateRunIfStatus`, a compare-and-set on the status (`UPDATE … WHERE id = ? AND status = 'awaiting_approval' RETURNING id`), so only one decision can win.
+- The decision is written to the append-only event trace (`approval_granted` / `approval_rejected`, with `decidedBy`, `decidedAt` and `note`). There is no new table and no migration.
+- New MCP tool `agency_decide_run` (tools 89 → 90). Its description tells agents to call it only on the user's explicit decision.
+- `approval.ts` was added to the boundary guard (no email, billing, telemetry or `fetch`).
+- Test fixtures were moved into `agency-test-fixtures.ts` / `verification-test-fixtures.ts` to stay under the 400-line lint limit. Along the way, 5 type errors and 6 lint errors in the earlier `verification.test.ts` were fixed.
+
+### Tests (mocked): `approval.test.ts`, 6 tests, all pass
+approve records the decider and starts no work · the decision frees the site for a new run · reject needs a note · a second decision and a non-waiting run are both refused · of two simultaneous decisions, exactly one wins · another project's run is not found.
+
+### Live (real crawl, real D1): `node scripts/agency/verify-approval-live.mjs`, 9/9 PASS
+1. `agency_decide_run` is advertised (90 tools)
+2. The old Step 6 run is waiting at `awaiting_approval`
+3. It blocks a new run for example.com ("An open run already covered this.")
+4. Approving closes it: `completed/approved`, with an `approval_granted` event
+5. A second decision is refused
+6. A new run then starts (`run_c9609ea6-…`)
+7. It crawls and reaches `awaiting_approval` with 4 findings
+8. Rejecting without a note is refused
+9. Rejecting with a note closes it: `completed/rejected`
+
+### Other checks run after the change
+- `src/server/agency`, `src/server/mcp`, `src/server/everyapp`, `schema-parity`: 626/627 pass. The one failure is the known `db.batch` timeout. Run alone with `--testTimeout=120000`, `schema-parity.test.ts` passes 304/304.
+- `pnpm types:check`: exit 0. `oxlint --type-aware` on changed files: 0 errors.
+
+## 7. Still not covered
+
+- No client-facing report, no budget guard, no finding lifecycle across crawls, no LLM steps. See `IMPLEMENTATION_ROADMAP.md`.
+- An approval is a record only. There is nothing to execute yet, because the Technical agent only makes recommendations.
+- The full repo suite was not re-run after Phase 1.1. The affected suites listed above were.

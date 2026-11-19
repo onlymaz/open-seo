@@ -75,7 +75,7 @@ OpenSEO is a full-featured, enterprise-grade SEO and AI search intelligence plat
 
 ## 4. MCP & Agent Interface
 
-* **MCP Server (`src/server/mcp`):** Exposes **89 tools** covering all core capabilities. Fully compliant with Model Context Protocol standards over HTTP SSE and stdio transports.
+* **MCP Server (`src/server/mcp`):** Exposes **90 tools** (85 upstream + 5 agency) covering all core capabilities. Fully compliant with Model Context Protocol standards over HTTP SSE and stdio transports.
 * **Authentication:** Multi-mode authentication supporting Cloudflare Access, API Keys, OAuth 2.0 PKCE, and local no-auth for self-hosting (`AUTH_MODE=local_noauth`).
 * **Skills (`.agents/skills/`):** 28 structured prompt playbooks covering keyword research, competitive audits, link prospecting, local SEO, and code maintainer tasks.
 
@@ -83,7 +83,7 @@ OpenSEO is a full-featured, enterprise-grade SEO and AI search intelligence plat
 
 ## 5. Verification & Health Summary
 
-* **Type Safety:** 100% clean (`tsc --noEmit` exits with code 0 across root and sub-packages).
-* **Linting:** 100% clean (`oxlint . --type-aware` reports 0 errors and 0 warnings across 1,486 files).
+* **Type Safety:** `pnpm types:check` (`tsc --noEmit`) exits 0. This was re-checked 2026-11-19 after fixing 5 type errors in the Phase 1 verification test. An earlier version of this file claimed it was clean when it was not.
+* **Linting:** `oxlint --type-aware` reports 0 errors on all agency and MCP files I changed (re-checked 2026-11-19, after fixing 6 errors in Phase 1 tests). A full-repo lint was not re-run.
 * **Build Status:** Production builds succeed cleanly for client bundle, server bundle, report widgets, and audit engine.
 * **Test Suite (re-run 2026-11-19, Windows):** 2,119 tests in 298 files. 2,072 pass, 14–18 fail and 29–33 are skipped (two runs). All the failures also happen on the untouched base commit: they are Windows timeouts and file locks, not agency code. Agency subsystem: 32/32 pass. MCP suite: 282/282 pass. Details in `PHASE1_TEST_REPORT.md`.

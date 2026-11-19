@@ -112,9 +112,9 @@ async function main() {
     tools: `${tools.length} tools, ${agencyTools.length} agency tools`,
     agencyToolNames: agencyTools.map((tool) => tool.name),
   });
-  if (agencyTools.length !== 4) {
+  if (agencyTools.length !== 5) {
     throw new Error(
-      `expected 4 agency tools, found ${agencyTools.length}: ${agencyTools
+      `expected 5 agency tools, found ${agencyTools.length}: ${agencyTools
         .map((t) => t.name)
         .join(", ")}`,
     );

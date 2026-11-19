@@ -5,6 +5,7 @@ import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { buildDashboardUrl } from "@/server/mcp/urls";
 import {
+  decideRun,
   getSnapshot,
   jsonObjectSchema,
   parseJsonWithSchema,
@@ -160,7 +161,9 @@ function render(snapshot: Snapshot): string {
   const lastEvent = snapshot.events.at(-1);
   if (lastEvent) lines.push(`Last event: ${lastEvent.type} — ${lastEvent.message}`);
   lines.push(
-    "This run published nothing and sent no external message. It waits at awaiting_approval for a human.",
+    snapshot.run.status === "awaiting_approval"
+      ? "This run published nothing and sent no external message. It waits for a human: use agency_decide_run to approve or reject it."
+      : "This run published nothing and sent no external message.",
   );
   return lines.join("\n");
 }
@@ -304,6 +307,58 @@ export const agencyGetRunTool = {
         projectId: args.projectId,
       },
       structuredContent: serialize(snapshot),
+    });
+  }),
+};
+
+type DecideRunArgs = {
+  projectId: string;
+  runId: string;
+  decision: "approve" | "reject";
+  note?: string;
+};
+
+export const agencyDecideRunTool = {
+  name: "agency_decide_run",
+  config: {
+    title: "Approve or reject an agency run",
+    description:
+      "Record a human decision on an agency run that is awaiting approval. Approving accepts the findings and closes the run; it executes nothing, publishes nothing, and sends nothing. Rejecting closes the run with a required note explaining why. A run can be decided once. Until a run is decided, a new run for the same site reuses it instead of auditing again. Only call this when the user has explicitly told you their decision.",
+    inputSchema: {
+      projectId: z.string().describe("Project the run belongs to."),
+      runId: z.string().describe("Run id from agency_start_run."),
+      decision: z
+        .enum(["approve", "reject"])
+        .describe("The user's decision."),
+      note: z
+        .string()
+        .max(1000)
+        .optional()
+        .describe("Why. Required when rejecting."),
+    },
+    outputSchema: snapshotOutput,
+    annotations: {
+      readOnlyHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+    },
+  },
+  handler: withMcpProjectAuth(async (args: DecideRunArgs, context) => {
+    const outcome = await decideRun(createAgencyRuntime(), {
+      projectId: args.projectId,
+      runId: args.runId,
+      decision: args.decision,
+      note: args.note,
+      actorUserId: context.auth.userId,
+    });
+    return mcpResponse({
+      text: `${outcome.note}\n\n${render(outcome.snapshot)}`,
+      meta: {
+        url: buildDashboardUrl(context.baseUrl, `/p/${args.projectId}`),
+        projectId: args.projectId,
+      },
+      structuredContent: serialize(outcome.snapshot),
     });
   }),
 };

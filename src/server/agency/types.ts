@@ -207,6 +207,15 @@ export type AgencyStore = {
       >
     >,
   ) => Promise<void>;
+  /**
+   * Compare-and-set: apply `patch` only while the run still has `expected`
+   * status. Returns false when another writer changed the status first.
+   */
+  updateRunIfStatus: (
+    runId: string,
+    expected: AgencyRunStatus,
+    patch: Parameters<AgencyStore["updateRun"]>[1],
+  ) => Promise<boolean>;
   getTasks: (runId: string) => Promise<AgencyTask[]>;
   updateTask: (
     taskId: string,

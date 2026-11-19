@@ -1,0 +1,133 @@
+{
+  "kind": "LIVE — real MCP calls, real crawl, real database rows. No mocks.",
+  "generatedAt": "2026-11-19T15:53:14.296Z",
+  "baseUrl": "http://localhost:3001",
+  "targetUrl": "https://example.com",
+  "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926",
+  "toolCount": 90,
+  "approvedRunId": "run_157874f9-6587-4ecf-9690-14eb09eb92a8",
+  "rejectedRunId": "run_c9609ea6-9e5d-42d9-b643-b1f42c99fb87",
+  "checks": [
+    {
+      "name": "agency_decide_run is advertised",
+      "ok": true,
+      "detail": "90 tools"
+    },
+    {
+      "name": "a run reaches awaiting_approval",
+      "ok": true,
+      "detail": "run_157874f9-6587-4ecf-9690-14eb09eb92a8"
+    },
+    {
+      "name": "waiting run blocks a new run for the same site",
+      "ok": true,
+      "detail": "An open run already covered this."
+    },
+    {
+      "name": "approval closes the run and records the decision",
+      "ok": true,
+      "detail": "completed/approved"
+    },
+    {
+      "name": "a second decision is refused",
+      "ok": true,
+      "detail": "Run is completed; only a run awaiting approval can be decided."
+    },
+    {
+      "name": "a new run starts after the decision",
+      "ok": true,
+      "detail": "run_c9609ea6-9e5d-42d9-b643-b1f42c99fb87"
+    },
+    {
+      "name": "the new run reaches awaiting_approval",
+      "ok": true,
+      "detail": "4 findings"
+    },
+    {
+      "name": "rejecting without a note is refused",
+      "ok": true,
+      "detail": "A rejection needs a note saying why the findings were not accepted."
+    },
+    {
+      "name": "rejection with a note closes the run",
+      "ok": true,
+      "detail": "completed/rejected"
+    }
+  ],
+  "approvedEvents": [
+    {
+      "type": "run_planned",
+      "message": "Director planned 3 tasks for https://example.com/."
+    },
+    {
+      "type": "run_started",
+      "message": "Director accepted the objective and queued the first task."
+    },
+    {
+      "type": "audit_started",
+      "message": "Started site audit 8368fc28-905c-4ff9-995d-f92ce21d28ed for https://example.com/ (10 pages, tier self_hosted)."
+    },
+    {
+      "type": "audit_progress",
+      "message": "Crawl progress: 0/10 pages (discovery)."
+    },
+    {
+      "type": "audit_collected",
+      "message": "Audit 8368fc28-905c-4ff9-995d-f92ce21d28ed finished: 1 pages, 4 findings across 4 issue types."
+    },
+    {
+      "type": "quality_review_completed",
+      "message": "Quality verdict: pass (4 validated, 0 rejected)."
+    },
+    {
+      "type": "director_review_completed",
+      "message": "Director verdict: pass. 4 validated finding(s), 0 critical / 4 warning."
+    },
+    {
+      "type": "awaiting_approval",
+      "message": "Waiting for a human to approve the next step. Nothing was published and no external message was sent."
+    },
+    {
+      "type": "approval_granted",
+      "message": "A human approved the findings. Nothing was executed, published, or sent."
+    }
+  ],
+  "rejectedEvents": [
+    {
+      "type": "run_planned",
+      "message": "Director planned 3 tasks for https://example.com/."
+    },
+    {
+      "type": "run_started",
+      "message": "Director accepted the objective and queued the first task."
+    },
+    {
+      "type": "audit_started",
+      "message": "Started site audit 33ade27d-88d7-4881-95b5-3659c8fb761d for https://example.com/ (10 pages, tier self_hosted)."
+    },
+    {
+      "type": "audit_progress",
+      "message": "Crawl progress: 0/10 pages (discovery)."
+    },
+    {
+      "type": "audit_collected",
+      "message": "Audit 33ade27d-88d7-4881-95b5-3659c8fb761d finished: 1 pages, 4 findings across 4 issue types."
+    },
+    {
+      "type": "quality_review_completed",
+      "message": "Quality verdict: pass (4 validated, 0 rejected)."
+    },
+    {
+      "type": "director_review_completed",
+      "message": "Director verdict: pass. 4 validated finding(s), 0 critical / 4 warning."
+    },
+    {
+      "type": "awaiting_approval",
+      "message": "Waiting for a human to approve the next step. Nothing was published and no external message was sent."
+    },
+    {
+      "type": "approval_rejected",
+      "message": "A human rejected the findings: Verification run: findings not needed."
+    }
+  ]
+}

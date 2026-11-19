@@ -144,10 +144,9 @@ async function listRuns(projectId: string, limit: number) {
     .limit(limit);
 }
 
-async function updateRun(
-  runId: string,
-  patch: Parameters<AgencyStore["updateRun"]>[1],
-) {
+type RunPatch = Parameters<AgencyStore["updateRun"]>[1];
+
+function runPatchValues(patch: RunPatch) {
   const values: Record<string, string | null> = { updatedAt: patch.updatedAt! };
   for (const key of [
     "status",
@@ -161,7 +160,27 @@ async function updateRun(
   ] as const) {
     if (patch[key] !== undefined) values[key] = patch[key];
   }
-  await db.update(agencyRuns).set(values).where(eq(agencyRuns.id, runId));
+  return values;
+}
+
+async function updateRun(runId: string, patch: RunPatch) {
+  await db
+    .update(agencyRuns)
+    .set(runPatchValues(patch))
+    .where(eq(agencyRuns.id, runId));
+}
+
+async function updateRunIfStatus(
+  runId: string,
+  expected: AgencyRunStatus,
+  patch: RunPatch,
+) {
+  const updated = await db
+    .update(agencyRuns)
+    .set(runPatchValues(patch))
+    .where(and(eq(agencyRuns.id, runId), eq(agencyRuns.status, expected)))
+    .returning({ id: agencyRuns.id });
+  return updated.length === 1;
 }
 
 async function getTasks(runId: string) {
@@ -267,6 +286,7 @@ export const agencyStore: AgencyStore = {
   listDueRuns,
   listRuns,
   updateRun,
+  updateRunIfStatus,
   getTasks,
   updateTask,
   getFindings,
