@@ -1,0 +1,325 @@
+{
+  "kind": "LIVE",
+  "generatedAt": "2026-11-19T16:25:22.625Z",
+  "siteUrl": "https://text-humanize.com",
+  "snapshot": {
+    "run": {
+      "id": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+      "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926",
+      "objective": "Audit https://text-humanize.com and report what hurts indexing or search appearance.",
+      "targetUrl": "https://text-humanize.com/",
+      "status": "completed",
+      "stage": "approved",
+      "nextActionKind": null,
+      "nextActionAt": null,
+      "summaryJson": "{\"verdict\":\"pass\",\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"pagesCrawled\":28,\"counts\":{\"critical\":0,\"warning\":0,\"info\":2,\"validated\":2,\"rejected\":0,\"total\":2},\"topFindings\":[{\"issueType\":\"meta-description-too-long\",\"title\":\"Meta description too long\",\"severity\":\"info\",\"affectedPages\":6},{\"issueType\":\"title-too-long\",\"title\":\"Title too long\",\"severity\":\"info\",\"affectedPages\":1}],\"recommendedNextActions\":[\"Approved next step: turn the validated findings into a client report. This slice does not generate or send it.\"],\"generatedAt\":\"2026-11-19T16:25:22.370Z\"}",
+      "lastErrorCode": null,
+      "lastErrorDetail": null,
+      "createdByUserId": "local-admin",
+      "createdAt": "2026-11-19T16:24:48.970Z",
+      "updatedAt": "2026-11-19T16:25:22.560Z",
+      "completedAt": "2026-11-19T16:25:22.560Z",
+      "summary": {
+        "verdict": "pass",
+        "auditId": "b268f246-46f6-4992-94fa-1426453f5ac2",
+        "pagesCrawled": 28,
+        "counts": {
+          "critical": 0,
+          "warning": 0,
+          "info": 2,
+          "validated": 2,
+          "rejected": 0,
+          "total": 2
+        },
+        "topFindings": [
+          {
+            "issueType": "meta-description-too-long",
+            "title": "Meta description too long",
+            "severity": "info",
+            "affectedPages": 6
+          },
+          {
+            "issueType": "title-too-long",
+            "title": "Title too long",
+            "severity": "info",
+            "affectedPages": 1
+          }
+        ],
+        "recommendedNextActions": [
+          "Approved next step: turn the validated findings into a client report. This slice does not generate or send it."
+        ],
+        "generatedAt": "2026-11-19T16:25:22.370Z"
+      }
+    },
+    "tasks": [
+      {
+        "id": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "seq": 1,
+        "kind": "site_audit",
+        "status": "completed",
+        "inputJson": "{\"url\":\"https://text-humanize.com/\",\"maxPages\":50,\"lighthouseStrategy\":\"none\"}",
+        "outputJson": "{\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"auditStatus\":\"completed\",\"pagesCrawled\":28,\"pagesTotal\":28,\"issueTypes\":2,\"findings\":2,\"errorCode\":null}",
+        "providerRef": "b268f246-46f6-4992-94fa-1426453f5ac2",
+        "attempt": 1,
+        "errorCode": null,
+        "startedAt": "2026-11-19T16:24:49.068Z",
+        "finishedAt": "2026-11-19T16:25:21.548Z",
+        "createdAt": "2026-11-19T16:24:48.970Z",
+        "outcome": {
+          "auditId": "b268f246-46f6-4992-94fa-1426453f5ac2",
+          "auditStatus": "completed",
+          "pagesCrawled": 28,
+          "pagesTotal": 28,
+          "issueTypes": 2,
+          "findings": 2,
+          "errorCode": null
+        }
+      },
+      {
+        "id": "task_5e5a506d-cd05-404a-bb66-baabfee4d516",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "seq": 2,
+        "kind": "quality_review",
+        "status": "completed",
+        "inputJson": "{\"auditTaskSeq\":1}",
+        "outputJson": "{\"verdict\":\"pass\",\"checks\":[{\"id\":\"audit_reference_present\",\"ok\":true,\"detail\":\"Findings reference audit b268f246-46f6-4992-94fa-1426453f5ac2.\"},{\"id\":\"target_host_identified\",\"ok\":true,\"detail\":\"Evidence must stay on text-humanize.com.\"},{\"id\":\"audit_crawl_finished\",\"ok\":true,\"detail\":\"The crawl reported completion.\"},{\"id\":\"findings_have_evidence\",\"ok\":true,\"detail\":\"2 of 2 findings are backed by the audit record.\"}],\"decisions\":[{\"findingId\":\"find_431f7bce-aafd-4294-a18d-4d0694cd8a7f\",\"status\":\"validated\",\"note\":\"Matches 6 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2.\"},{\"findingId\":\"find_9da0890d-9982-476c-b396-458578361a6d\",\"status\":\"validated\",\"note\":\"Matches 1 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2.\"}],\"counts\":{\"validated\":2,\"rejected\":0,\"total\":2}}",
+        "providerRef": null,
+        "attempt": 1,
+        "errorCode": null,
+        "startedAt": "2026-11-19T16:25:21.955Z",
+        "finishedAt": "2026-11-19T16:25:22.009Z",
+        "createdAt": "2026-11-19T16:24:48.970Z",
+        "outcome": {
+          "verdict": "pass",
+          "checks": [
+            {
+              "id": "audit_reference_present",
+              "ok": true,
+              "detail": "Findings reference audit b268f246-46f6-4992-94fa-1426453f5ac2."
+            },
+            {
+              "id": "target_host_identified",
+              "ok": true,
+              "detail": "Evidence must stay on text-humanize.com."
+            },
+            {
+              "id": "audit_crawl_finished",
+              "ok": true,
+              "detail": "The crawl reported completion."
+            },
+            {
+              "id": "findings_have_evidence",
+              "ok": true,
+              "detail": "2 of 2 findings are backed by the audit record."
+            }
+          ],
+          "decisions": [
+            {
+              "findingId": "find_431f7bce-aafd-4294-a18d-4d0694cd8a7f",
+              "status": "validated",
+              "note": "Matches 6 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2."
+            },
+            {
+              "findingId": "find_9da0890d-9982-476c-b396-458578361a6d",
+              "status": "validated",
+              "note": "Matches 1 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2."
+            }
+          ],
+          "counts": {
+            "validated": 2,
+            "rejected": 0,
+            "total": 2
+          }
+        }
+      },
+      {
+        "id": "task_df0876d4-638e-408a-b26f-016aaf8834f5",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "seq": 3,
+        "kind": "director_review",
+        "status": "completed",
+        "inputJson": "{\"qualityTaskSeq\":2}",
+        "outputJson": "{\"verdict\":\"pass\",\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"pagesCrawled\":28,\"counts\":{\"critical\":0,\"warning\":0,\"info\":2,\"validated\":2,\"rejected\":0,\"total\":2},\"topFindings\":[{\"issueType\":\"meta-description-too-long\",\"title\":\"Meta description too long\",\"severity\":\"info\",\"affectedPages\":6},{\"issueType\":\"title-too-long\",\"title\":\"Title too long\",\"severity\":\"info\",\"affectedPages\":1}],\"recommendedNextActions\":[\"Approved next step: turn the validated findings into a client report. This slice does not generate or send it.\"],\"generatedAt\":\"2026-11-19T16:25:22.370Z\"}",
+        "providerRef": null,
+        "attempt": 1,
+        "errorCode": null,
+        "startedAt": "2026-11-19T16:25:22.370Z",
+        "finishedAt": "2026-11-19T16:25:22.370Z",
+        "createdAt": "2026-11-19T16:24:48.970Z",
+        "outcome": {
+          "verdict": "pass",
+          "auditId": "b268f246-46f6-4992-94fa-1426453f5ac2",
+          "pagesCrawled": 28,
+          "counts": {
+            "critical": 0,
+            "warning": 0,
+            "info": 2,
+            "validated": 2,
+            "rejected": 0,
+            "total": 2
+          },
+          "topFindings": [
+            {
+              "issueType": "meta-description-too-long",
+              "title": "Meta description too long",
+              "severity": "info",
+              "affectedPages": 6
+            },
+            {
+              "issueType": "title-too-long",
+              "title": "Title too long",
+              "severity": "info",
+              "affectedPages": 1
+            }
+          ],
+          "recommendedNextActions": [
+            "Approved next step: turn the validated findings into a client report. This slice does not generate or send it."
+          ],
+          "generatedAt": "2026-11-19T16:25:22.370Z"
+        }
+      }
+    ],
+    "findings": [
+      {
+        "id": "find_431f7bce-aafd-4294-a18d-4d0694cd8a7f",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "kind": "audit_issue",
+        "severity": "info",
+        "title": "Meta description too long",
+        "detail": "Trim the description to roughly 70–160 characters while keeping the core message and call to action.",
+        "evidenceJson": "{\"source\":\"site_audit\",\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"issueType\":\"meta-description-too-long\",\"severity\":\"info\",\"count\":6,\"sampleUrls\":[\"https://text-humanize.com/blog/best-ai-humanizers\",\"https://text-humanize.com/blog/how-to-improve-readability\",\"https://text-humanize.com/blog/how-to-write-argumentative-essay\",\"https://text-humanize.com/cookie-policy\",\"https://text-humanize.com/how-it-works\"],\"collectedAt\":\"2026-11-19T16:25:21.548Z\"}",
+        "status": "validated",
+        "qcNote": "Matches 6 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2.",
+        "createdAt": "2026-11-19T16:25:21.548Z",
+        "evidence": {
+          "source": "site_audit",
+          "auditId": "b268f246-46f6-4992-94fa-1426453f5ac2",
+          "issueType": "meta-description-too-long",
+          "severity": "info",
+          "count": 6,
+          "sampleUrls": [
+            "https://text-humanize.com/blog/best-ai-humanizers",
+            "https://text-humanize.com/blog/how-to-improve-readability",
+            "https://text-humanize.com/blog/how-to-write-argumentative-essay",
+            "https://text-humanize.com/cookie-policy",
+            "https://text-humanize.com/how-it-works"
+          ],
+          "collectedAt": "2026-11-19T16:25:21.548Z"
+        }
+      },
+      {
+        "id": "find_9da0890d-9982-476c-b396-458578361a6d",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "kind": "audit_issue",
+        "severity": "info",
+        "title": "Title too long",
+        "detail": "Shorten the title to roughly 50–60 characters, front-loading the most important words.",
+        "evidenceJson": "{\"source\":\"site_audit\",\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"issueType\":\"title-too-long\",\"severity\":\"info\",\"count\":1,\"sampleUrls\":[\"https://text-humanize.com/\"],\"collectedAt\":\"2026-11-19T16:25:21.548Z\"}",
+        "status": "validated",
+        "qcNote": "Matches 1 affected page(s) in audit b268f246-46f6-4992-94fa-1426453f5ac2.",
+        "createdAt": "2026-11-19T16:25:21.548Z",
+        "evidence": {
+          "source": "site_audit",
+          "auditId": "b268f246-46f6-4992-94fa-1426453f5ac2",
+          "issueType": "title-too-long",
+          "severity": "info",
+          "count": 1,
+          "sampleUrls": [
+            "https://text-humanize.com/"
+          ],
+          "collectedAt": "2026-11-19T16:25:21.548Z"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "evt_45178e8b-6f50-4e39-a2fb-e251f544521d",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": null,
+        "type": "run_planned",
+        "message": "Director planned 3 tasks for https://text-humanize.com/.",
+        "dataJson": "{\"objective\":\"Audit https://text-humanize.com and report what hurts indexing or search appearance.\",\"tasks\":[{\"seq\":1,\"kind\":\"site_audit\"},{\"seq\":2,\"kind\":\"quality_review\"},{\"seq\":3,\"kind\":\"director_review\"}]}",
+        "createdAt": "2026-11-19T16:24:48.970Z"
+      },
+      {
+        "id": "evt_83fded1a-5d38-4d95-a137-67ec88696718",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": null,
+        "type": "run_started",
+        "message": "Director accepted the objective and queued the first task.",
+        "dataJson": "{\"nextActionKind\":\"site_audit\"}",
+        "createdAt": "2026-11-19T16:24:48.995Z"
+      },
+      {
+        "id": "evt_03eddf37-41c6-42e7-a062-2c833a5ff0ac",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "type": "audit_started",
+        "message": "Started site audit b268f246-46f6-4992-94fa-1426453f5ac2 for https://text-humanize.com/ (50 pages, tier self_hosted).",
+        "dataJson": "{\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"limitTier\":\"self_hosted\",\"maxPages\":50}",
+        "createdAt": "2026-11-19T16:24:49.714Z"
+      },
+      {
+        "id": "evt_c110d639-fafb-440a-8c89-7a79b1997fec",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "type": "audit_progress",
+        "message": "Crawl progress: 5/28 pages (crawling).",
+        "dataJson": "{\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"pagesCrawled\":5}",
+        "createdAt": "2026-11-19T16:25:00.248Z"
+      },
+      {
+        "id": "evt_f3d449b4-1d2d-4834-a6af-a07891ddba9e",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_31034880-3b64-409d-8dcf-fc9e01edefce",
+        "type": "audit_collected",
+        "message": "Audit b268f246-46f6-4992-94fa-1426453f5ac2 finished: 28 pages, 2 findings across 2 issue types.",
+        "dataJson": "{\"auditId\":\"b268f246-46f6-4992-94fa-1426453f5ac2\",\"auditStatus\":\"completed\",\"pagesCrawled\":28,\"findings\":2}",
+        "createdAt": "2026-11-19T16:25:21.656Z"
+      },
+      {
+        "id": "evt_4c427f13-2a87-46b8-b1fe-373c2c89b442",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_5e5a506d-cd05-404a-bb66-baabfee4d516",
+        "type": "quality_review_completed",
+        "message": "Quality verdict: pass (2 validated, 0 rejected).",
+        "dataJson": "{\"verdict\":\"pass\",\"counts\":{\"validated\":2,\"rejected\":0,\"total\":2}}",
+        "createdAt": "2026-11-19T16:25:22.033Z"
+      },
+      {
+        "id": "evt_af5e6bf5-5062-4734-a1a8-34c3c38257b0",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": "task_df0876d4-638e-408a-b26f-016aaf8834f5",
+        "type": "director_review_completed",
+        "message": "Director verdict: pass. 2 validated finding(s), 0 critical / 0 warning.",
+        "dataJson": "{\"verdict\":\"pass\",\"counts\":{\"critical\":0,\"warning\":0,\"info\":2,\"validated\":2,\"rejected\":0,\"total\":2}}",
+        "createdAt": "2026-11-19T16:25:22.393Z"
+      },
+      {
+        "id": "evt_d005880c-3e5f-476e-958c-4338c18ddccc",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": null,
+        "type": "awaiting_approval",
+        "message": "Waiting for a human to approve the next step. Nothing was published and no external message was sent.",
+        "dataJson": "{\"nextActions\":[\"Approved next step: turn the validated findings into a client report. This slice does not generate or send it.\"]}",
+        "createdAt": "2026-11-19T16:25:22.403Z"
+      },
+      {
+        "id": "evt_a17dd42e-7cfe-42f1-931f-38e2b3b0421d",
+        "runId": "run_bbe5db1b-b86d-475a-bf41-ca6cc4e03cba",
+        "taskId": null,
+        "type": "approval_granted",
+        "message": "A human approved the findings. Nothing was executed, published, or sent.",
+        "dataJson": "{\"decision\":\"approve\",\"decidedBy\":\"local-admin\",\"decidedAt\":\"2026-11-19T16:25:22.560Z\",\"note\":null}",
+        "createdAt": "2026-11-19T16:25:22.571Z"
+      }
+    ],
+    "meta": {
+      "url": "http://localhost:3001/p/2e902e5f-f385-42ef-8f69-df10b4265926",
+      "projectId": "2e902e5f-f385-42ef-8f69-df10b4265926"
+    }
+  }
+}

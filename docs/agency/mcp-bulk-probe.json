@@ -1,18 +1,52 @@
 {
   "endpoint": "http://localhost:3001/mcp",
-  "generatedAt": "2026-11-19T06:11:57.596Z",
-  "toolsListed": 85,
-  "readOnlyTools": 39,
+  "generatedAt": "2026-11-19T16:23:22.165Z",
+  "toolsListed": 90,
+  "readOnlyTools": 41,
   "summary": {
-    "skipped": 46,
-    "executed": 28,
-    "reachable-argcheck": 8,
+    "skipped": 49,
+    "reachable-argcheck": 9,
+    "executed": 29,
     "runtime-error": 2,
     "blocked-credential": 1
   },
   "rows": [
     {
       "tool": "whoami",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "agency_start_run",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "agency_tick_run",
+      "readOnly": false,
+      "verdict": "skipped",
+      "detail": "write or destructive - not executed in bulk probe"
+    },
+    {
+      "tool": "agency_get_run",
+      "readOnly": true,
+      "verdict": "reachable-argcheck",
+      "detail": "requires projectId, runId - contract advertised, not exercised",
+      "required": [
+        "projectId",
+        "runId"
+      ]
+    },
+    {
+      "tool": "agency_list_runs",
+      "readOnly": true,
+      "verdict": "executed",
+      "detail": "Agency runs (2): - run_c9609ea6-9e5d-42d9-b643-b1f42c99fb87 completed https://example.com/ next:none - run_157874f9-6587-4ecf-9690-14eb09eb92a8 completed https://example.com/ next:none"
+    },
+    {
+      "tool": "agency_decide_run",
       "readOnly": false,
       "verdict": "skipped",
       "detail": "write or destructive - not executed in bulk probe"
@@ -469,7 +503,7 @@
       "tool": "list_site_audits",
       "readOnly": true,
       "verdict": "executed",
-      "detail": "4bcd6693-77e2-456a-bd4e-4ab268964dc9 https://text-humanize.com/ completed 28 pages no Lighthouse 2026-11-19 06:11:19 71769a97-516b-4ab6-b88e-2154ff074fbe https://text-humanize.com/ completed 28 pages no Lighthouse 2026-1"
+      "detail": "ecae1340-8dde-4f57-ac6f-7667e544b841 https://text-humanize.com/ completed 28 pages no Lighthouse 2026-11-19 16:22:42 33ade27d-88d7-4881-95b5-3659c8fb761d https://example.com/ completed 1 pages no Lighthouse 2026-11-19 15"
     },
     {
       "tool": "delete_site_audit",
@@ -487,19 +521,19 @@
       "tool": "get_audit_issues",
       "readOnly": true,
       "verdict": "executed",
-      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 (https://text-humanize.com/): 7 issues across 2 issue types. [info] Meta description too long (meta-description-too-long): 6 affected pages Fix: Trim the description to roughly "
+      "detail": "Audit ecae1340-8dde-4f57-ac6f-7667e544b841 (https://text-humanize.com/): 11 issues across 3 issue types. [info] Meta description too long (meta-description-too-long): 6 affected pages Fix: Trim the description to roughly"
     },
     {
       "tool": "get_audit_pages",
       "readOnly": true,
       "verdict": "executed",
-      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9: 28 pages. url | status | fetch | title | description | words | indexable | depth | in sitemap | internal links | ms | redirect https://text-humanize.com/ | 200 | ok | Free AI H"
+      "detail": "Audit ecae1340-8dde-4f57-ac6f-7667e544b841: 28 pages. url | status | fetch | title | description | words | indexable | depth | in sitemap | internal links | ms | redirect https://text-humanize.com/ | 200 | ok | Free AI H"
     },
     {
       "tool": "get_audit_lighthouse",
       "readOnly": true,
       "verdict": "executed",
-      "detail": "Audit 4bcd6693-77e2-456a-bd4e-4ab268964dc9 ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true."
+      "detail": "Audit ecae1340-8dde-4f57-ac6f-7667e544b841 ran without Lighthouse, so it has no results. Call list_site_audits to find an audit that ran it, or start one with run_site_audit and runLighthouse: true."
     },
     {
       "tool": "save_report",
