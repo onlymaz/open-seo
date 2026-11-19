@@ -43,8 +43,9 @@ function SeoApiStatusBanners({
             </>
           ) : (
             <>
-              Setup needed: add your DataForSEO API key to use OpenSEO features.
-              See the quick steps on the {helpLink}.
+              This page needs a DataForSEO API key (a paid data service). Site
+              Audit, Reports, Context and Agency work without it. Setup steps
+              are on the {helpLink}.
             </>
           )}
         </AppBanner>
@@ -125,7 +126,7 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
                   setup guide has the steps.
                 </>
               ) : (
-                "Add your DataForSEO API key to start using OpenSEO."
+                "Keyword, domain, backlink, rank and local data come from DataForSEO, a paid data service. Add its API key to use this page. Site Audit, Reports, Context and Agency work without it."
               )}
             </DialogDescription>
           </div>

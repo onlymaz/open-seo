@@ -14,6 +14,11 @@ import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import {
+  isDataforseoModalDismissed,
+  pageNeedsDataforseo,
+  rememberDataforseoModalDismissed,
+} from "@/client/layout/dataforseo-pages";
+import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
@@ -65,9 +70,12 @@ export function AuthenticatedAppLayout({
     sidebarProjectId === null && projectsQuery.isPending;
   // The setup guide is where the modal and banners send the user, so it shows
   // neither: a banner there would link to the page the user is already on.
+  // Only pages that use DataForSEO prompt for its key: the free features
+  // (Site Audit, Reports, Context, dashboard, agency) must not look broken.
   const shouldCheckSeoApiKeyStatus =
     location.pathname !== BILLING_ROUTE &&
-    location.pathname !== dataforseoHelpLinkOptions.to;
+    location.pathname !== dataforseoHelpLinkOptions.to &&
+    pageNeedsDataforseo(location.pathname);
   const seoApiKeyStatusQuery = useQuery({
     queryKey: ["seoApiKeyStatus"],
     queryFn: () => getSeoApiKeyStatus(),
@@ -91,7 +99,9 @@ export function AuthenticatedAppLayout({
     }
 
     if (!seoApiKeyStatusQuery.isSuccess) return;
-    setShowMissingSeoApiKeyModal(!seoApiKeyStatusQuery.data.configured);
+    setShowMissingSeoApiKeyModal(
+      !seoApiKeyStatusQuery.data.configured && !isDataforseoModalDismissed(),
+    );
   }, [
     location.pathname,
     seoApiKeyStatusQuery.data,
@@ -125,7 +135,10 @@ export function AuthenticatedAppLayout({
 
       {showMissingSeoApiKeyModal ? (
         <MissingSeoSetupModal
-          onClose={() => setShowMissingSeoApiKeyModal(false)}
+          onClose={() => {
+            rememberDataforseoModalDismissed();
+            setShowMissingSeoApiKeyModal(false);
+          }}
         />
       ) : null}
 

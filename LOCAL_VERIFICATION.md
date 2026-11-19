@@ -34,10 +34,17 @@ Every result here comes from a live run today. Nothing was mocked.
 | Prompt Tracking, Prompt Explorer | ✅ load | Ask for an OpenRouter key (paid AI) |
 | GSC Insights | ✅ load | "Google Search Console not configured" |
 
-**Usability problems found (not fixed yet):**
-1. The "One quick setup step: add your DataForSEO key" pop-up opens on **every** page, including Site Audit, which doesn't need the key. It makes the free features look broken.
-2. The Backlinks card on the dashboard shows a red error instead of "needs DataForSEO".
-3. There are no agency pages in the web app; the agency runs only through MCP.
+**Usability problems found, and fixed the same day (commit after `2dcc4b9`):**
+1. ~~The DataForSEO pop-up opened on every page.~~ It now shows only on Keywords, Saved, Rank Tracking, Local SEO, Domain, Backlinks and Brand lookup, and **only once**: after Dismiss, those pages show a banner instead. Verified in the browser: no pop-up on Dashboard or Site Audit; pop-up on Keywords; after Dismiss, only the banner on Backlinks.
+2. ~~Red "Something went wrong" on the dashboard.~~ The "New backlinks" card and the Backlinks tab now say "This card needs a DataForSEO API key… Everything else on this dashboard works without it", with a link to the setup steps. Verified: no red error on the dashboard.
+3. ~~No agency page.~~ New **Agency** page in the sidebar (AI Tools → Agency). Verified in the browser:
+   - "Start agency run" on text-humanize.com moved by itself through crawl → check findings → waiting for approval in about 2 minutes, with no script needed
+   - findings show severity, page count, sample URLs and "checked"
+   - **Approve findings** closed the run ("Run approved and closed…") and the badge changed to Approved
+   - a bug found during the test was fixed: the status badge lagged until the run finished, and now it updates at each step ("Crawling the site" → "Checking findings")
+   - **Reject** (it needs a note) is covered by the decision tests and the live approval script. It was **not** clicked in the browser, because you were using the page at the time.
+
+Still seen in the browser console: `GET /api/auth/get-session → 404`, once per page load. This is expected with no login (`local_noauth`) and harmless.
 
 ## 3. Site Audit, used the way a person would
 

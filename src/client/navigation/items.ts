@@ -91,6 +91,11 @@ const projectNavItems = [
     label: "Context",
     icon: Brain,
   },
+  {
+    to: "/p/$projectId/agency" as const,
+    label: "Agency",
+    icon: Bot,
+  },
 ] as const;
 
 // Project-independent. Rendered inside the project "AI Tools" group when a project
@@ -159,6 +164,7 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "AI Tools",
       items: [
+        byPath("/p/$projectId/agency"),
         byPath("/p/$projectId/reports"),
         byPath("/p/$projectId/context"),
         aiNavItem,

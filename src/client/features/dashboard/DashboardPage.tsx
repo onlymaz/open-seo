@@ -12,6 +12,10 @@ import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { DashboardNewQueries } from "./DashboardNewQueries";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
+import {
+  NeedsDataforseoCard,
+  useDataforseoMissing,
+} from "./NeedsDataforseoCard";
 import { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
 import type { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
@@ -57,6 +61,8 @@ export function DashboardPage({
     refetchInterval: (query) =>
       query.state.data?.audit?.status === "running" ? 3000 : false,
   });
+
+  const dataforseoMissing = useDataforseoMissing();
 
   const activation = activationQuery.data;
   const overview = overviewQuery.data;
@@ -208,10 +214,14 @@ export function DashboardPage({
               />
             ) : null}
             {showBacklinks ? (
-              <DashboardLinkActivity
-                projectId={projectId}
-                domain={activation.domain!}
-              />
+              dataforseoMissing ? (
+                <NeedsDataforseoCard title="New backlinks" />
+              ) : (
+                <DashboardLinkActivity
+                  projectId={projectId}
+                  domain={activation.domain!}
+                />
+              )
             ) : null}
           </TabsContent>
 
@@ -224,7 +234,9 @@ export function DashboardPage({
             />
           </TabsContent>
           <TabsContent value="backlinks" keepMounted={false}>
-            {activation.domain ? (
+            {activation.domain && dataforseoMissing ? (
+              <NeedsDataforseoCard title="Backlinks" />
+            ) : activation.domain ? (
               <DashboardBacklinks
                 key={activation.domain}
                 projectId={projectId}
