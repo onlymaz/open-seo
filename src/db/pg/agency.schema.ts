@@ -140,3 +140,21 @@ export const agencyEvents = pgTable(
   },
   (table) => [index("agency_events_run_id_idx").on(table.runId)],
 );
+
+export const checkupSchedules = pgTable(
+  "checkup_schedules",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    intervalDays: integer("interval_days").notNull().default(7),
+    nextCheckAt: text("next_check_at").notNull(),
+    lastAuditId: text("last_audit_id"),
+    lastErrorCode: text("last_error_code"),
+    enabledByUserId: text("enabled_by_user_id").notNull(),
+    enabledByEmail: text("enabled_by_email").notNull().default(""),
+    createdAt: text("created_at").notNull().default(isoNow),
+    updatedAt: text("updated_at").notNull().default(isoNow),
+  },
+  (table) => [index("checkup_schedules_next_check_idx").on(table.nextCheckAt)],
+);

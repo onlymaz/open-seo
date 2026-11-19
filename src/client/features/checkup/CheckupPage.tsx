@@ -27,6 +27,7 @@ import {
   scoreVerdict,
   sortForAction,
 } from "@/shared/checkup";
+import { AutopilotCard } from "./AutopilotCard";
 import { CheckupIssueCard } from "./CheckupIssueCard";
 import { downloadCheckupReport } from "./checkup-report";
 
@@ -250,6 +251,8 @@ function Results({
           {notes.map((note) => plainHeadline(note.issueType, note.count)).join(". ")}.
         </p>
       ) : null}
+
+      <AutopilotCard projectId={projectId} />
 
       <NextSteps projectId={projectId} />
     </>

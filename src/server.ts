@@ -363,6 +363,18 @@ export default {
         const advanced = results.filter((result) => result.advanced).length;
         if (advanced > 0) console.log(`[agency] advanced ${advanced} run(s)`);
       }),
+      // Weekly Website check-up autopilot: starts the free site audit for
+      // projects whose scheduled check is due. Claim-before-work, so an
+      // overlapping tick never starts the same check twice.
+      withPgClient(async () => {
+        const { runDueCheckups } = await import("@/server/features/checkup/autopilot");
+        const { createAutopilotDeps } = await import(
+          "@/server/features/checkup/autopilotRuntime"
+        );
+        const outcomes = await runDueCheckups(createAutopilotDeps(), { limit: 5 });
+        const started = outcomes.filter((o) => o.result === "started").length;
+        if (started > 0) console.log(`[checkup] started ${started} weekly check(s)`);
+      }),
     ]);
     for (const result of checks)
       if (result.status === "rejected") throw result.reason;

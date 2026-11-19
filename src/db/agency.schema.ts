@@ -169,3 +169,29 @@ export const agencyEvents = sqliteTable(
   },
   (table) => [index("agency_events_run_id_idx").on(table.runId)],
 );
+
+// Weekly autopilot for the Website check-up. A row means "check this project's
+// site on a schedule"; deleting it turns the autopilot off. The scheduler
+// claims a due row by moving next_check_at forward before starting the check,
+// so a failing site moves on instead of being retried every five minutes.
+export const checkupSchedules = sqliteTable(
+  "checkup_schedules",
+  {
+    projectId: text("project_id")
+      .primaryKey()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    intervalDays: integer("interval_days").notNull().default(7),
+    nextCheckAt: text("next_check_at").notNull(),
+    lastAuditId: text("last_audit_id"),
+    lastErrorCode: text("last_error_code"),
+    enabledByUserId: text("enabled_by_user_id").notNull(),
+    enabledByEmail: text("enabled_by_email").notNull().default(""),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (table) => [index("checkup_schedules_next_check_idx").on(table.nextCheckAt)],
+);

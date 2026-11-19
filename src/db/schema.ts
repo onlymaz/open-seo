@@ -158,4 +158,5 @@ export const {
   agencyTasks,
   agencyFindings,
   agencyEvents,
+  checkupSchedules,
 } = schema;

@@ -5,6 +5,10 @@ import {
   getAuditIssueGroups,
   listAuditIssues,
 } from "@/server/features/audit/repositories/auditResultsQueries";
+import {
+  getCheckupSchedule,
+  setCheckupSchedule,
+} from "@/server/features/checkup/autopilotRuntime";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import type { CheckupIssueGroup } from "@/shared/checkup";
 
@@ -119,3 +123,34 @@ export const getCheckup = createServerFn({ method: "POST" })
   });
 
 export type CheckupView = Awaited<ReturnType<typeof getCheckup>>;
+
+function viewSchedule(schedule: Awaited<ReturnType<typeof getCheckupSchedule>>) {
+  return schedule
+    ? {
+        enabled: true as const,
+        nextCheckAt: schedule.nextCheckAt,
+        lastErrorCode: schedule.lastErrorCode,
+      }
+    : { enabled: false as const, nextCheckAt: null, lastErrorCode: null };
+}
+
+export const getCheckupAutopilot = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.string().min(1) }))
+  .handler(async ({ context }) =>
+    viewSchedule(await getCheckupSchedule(context.projectId)),
+  );
+
+export const setCheckupAutopilot = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.string().min(1), enabled: z.boolean() }))
+  .handler(async ({ data, context }) =>
+    viewSchedule(
+      await setCheckupSchedule({
+        projectId: context.projectId,
+        enabled: data.enabled,
+        userId: context.userId,
+        userEmail: context.userEmail,
+      }),
+    ),
+  );

@@ -104,3 +104,27 @@ pnpm dev                                                           # leave runni
 node scripts/agency/run-agency-cycle.mjs https://your-site.com 50 none   # audit + QC, waits for you
 node scripts/agency/mcp-bulk-probe.mjs                             # tool check
 ```
+
+---
+
+## 8. Simple mode for non-experts (added 2026-11-19, evening)
+
+**Website check-up** is now the landing page (`/` → `/p/<project>/checkup`). The sidebar shows only *Your website*: Check-up, Agency, Reports. Everything else is behind **Show advanced tools**.
+
+| Feature | Verified in the browser |
+| --- | --- |
+| Score 0–100 with a plain verdict | text-humanize.com: **98, "Your site is in good shape"**, 2 things to fix |
+| Plain-language problem cards (what, why, minutes, who) | "6 description(s) are too long · about 3 min · You can do this" |
+| **Show me how** | numbered steps + the actual pages to fix (5 of 6 shown) |
+| **Check again** | started a real 28-page check, the page showed live progress and updated on its own when it finished |
+| Since your last check | compares only checks of the **same** site (a bug comparing against an example.com test run was found and fixed) |
+| **Download report** | standalone HTML file, print to PDF; page addresses are escaped (tested) |
+| Show / hide advanced tools | 3 items → 17 items → 3 items; the choice is remembered |
+| **Weekly autopilot** switch | on → "Next check: Thursday, November 26" |
+| Autopilot scheduler | made the schedule due, triggered the 5-minute cron: `[checkup] started 1 weekly check(s)`, audit ran, next check moved a week ahead; triggered again: **no duplicate** |
+
+Plain-language copy exists for **all 33** audit issue types (a test fails if one is missing). Score formula: 100 minus, per problem type, 15 (critical) / 6 (warning) / 2 (minor) × (0.5 + 0.5 × share of pages affected).
+
+Tests: `src/shared/checkup.test.ts` (11), `src/client/features/checkup/checkup-report.test.ts` (4), `src/server/features/checkup/autopilot.test.ts` (7, mocked), schema parity (304) with the new `checkup_schedules` table.
+
+**Not built yet (free, but larger):** applying fixes for you (needs a WordPress plugin or similar on the customer's site). Search Console and Analytics connect from the check-up page, but the one-time Google app setup is still needed.
