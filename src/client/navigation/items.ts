@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FileText,
   Globe,
+  HeartPulse,
   LayoutDashboard,
   Link2,
   MapPin,
@@ -17,6 +18,11 @@ import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 
 const projectNavItems = [
+  {
+    to: "/p/$projectId/checkup" as const,
+    label: "Website check-up",
+    icon: HeartPulse,
+  },
   {
     to: "/p/$projectId" as const,
     label: "Dashboard",
@@ -124,7 +130,9 @@ function getProjectNavItems(projectId: string) {
 }
 
 // Grouped by scope: "My Site" is the project's own domain (tracked data),
-// "Research" is point-at-anything lookup tools.
+// "Research" is point-at-anything lookup tools. "Your website" is the simple
+// set a non-expert needs; every other group is `advanced` and hidden from the
+// sidebar until the user asks for advanced tools.
 export function getProjectNavGroups(projectId: string) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
@@ -132,11 +140,22 @@ export function getProjectNavGroups(projectId: string) {
 
   return [
     {
+      label: "Your website",
+      advanced: false,
+      items: [
+        byPath("/p/$projectId/checkup"),
+        byPath("/p/$projectId/agency"),
+        byPath("/p/$projectId/reports"),
+      ],
+    },
+    {
       label: "Overview",
+      advanced: true,
       items: [byPath("/p/$projectId")],
     },
     {
       label: "Research",
+      advanced: true,
       items: [
         byPath("/p/$projectId/keywords"),
         byPath("/p/$projectId/domain"),
@@ -145,6 +164,7 @@ export function getProjectNavGroups(projectId: string) {
     },
     {
       label: "AI Visibility",
+      advanced: true,
       items: [
         byPath("/p/$projectId/ai-visibility/research"),
         byPath("/p/$projectId/prompt-explorer"),
@@ -153,6 +173,7 @@ export function getProjectNavGroups(projectId: string) {
     },
     {
       label: "My Site",
+      advanced: true,
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
@@ -163,12 +184,8 @@ export function getProjectNavGroups(projectId: string) {
     },
     {
       label: "AI Tools",
-      items: [
-        byPath("/p/$projectId/agency"),
-        byPath("/p/$projectId/reports"),
-        byPath("/p/$projectId/context"),
-        aiNavItem,
-      ],
+      advanced: true,
+      items: [byPath("/p/$projectId/context"), aiNavItem],
     },
   ];
 }

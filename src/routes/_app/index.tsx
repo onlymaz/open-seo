@@ -34,8 +34,10 @@ function IndexRedirect() {
     // getProjects always returns at least one project.
     const projectId = lastProjectId ?? data?.[0]?.id;
     if (!projectId) return;
+    // Land on the plain-language Website check-up; the expert dashboard is
+    // one click away under advanced tools.
     void navigate({
-      to: "/p/$projectId",
+      to: "/p/$projectId/checkup",
       params: { projectId },
       replace: true,
     });

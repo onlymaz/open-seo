@@ -21,6 +21,10 @@ import {
   connectNavGroup,
   getProjectNavGroups,
 } from "@/client/navigation/items";
+import {
+  AdvancedToolsToggle,
+  useAdvancedTools,
+} from "@/client/navigation/advanced-tools";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import {
   SamChatListSkeleton,
@@ -143,6 +147,15 @@ export function Sidebar({
   // SAM is hidden from navigation: the chat route is only reachable by URL,
   // and while it is open its chat list takes the nav's place.
   const onSamRoute = pathname.includes("/sam");
+  const simpleGroups = navGroups.filter(
+    (group) => !("advanced" in group && group.advanced),
+  );
+  const onAdvancedPage =
+    simpleGroups.length < navGroups.length &&
+    /^\/p\/[^/]+(\/|$)/.test(pathname) &&
+    !/^\/p\/[^/]+\/(checkup|agency|reports)(\/|$)/.test(pathname);
+  const advanced = useAdvancedTools(onAdvancedPage);
+  const visibleGroups = advanced.show ? navGroups : simpleGroups;
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
@@ -181,7 +194,7 @@ export function Sidebar({
             aria-label="Main navigation"
             aria-busy={navPlaceholder || undefined}
           >
-            {navGroups.map((group) => (
+            {visibleGroups.map((group) => (
               <SidebarGroup key={group.label} className="py-1">
                 <SidebarGroupLabel className="h-7 uppercase tracking-wider">
                   {group.label}
@@ -204,6 +217,13 @@ export function Sidebar({
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
+            {simpleGroups.length < navGroups.length ? (
+              <AdvancedToolsToggle
+                show={advanced.show}
+                forced={advanced.forced}
+                onToggle={advanced.toggle}
+              />
+            ) : null}
           </nav>
         )}
       </SidebarContent>
