@@ -18,7 +18,7 @@ export async function isStandaloneSignUpOpen(
 ): Promise<boolean> {
   if (await isFirstAccountOpen()) return true;
   const brand = await getPortalBrandConfig();
-  if (brand.allowSelfServeSignup !== false) return true;
+  if (brand.allowSelfServeSignup) return true;
   if (!email) return false;
   return AuthRepository.hasPendingInvitationForEmail(email);
 }

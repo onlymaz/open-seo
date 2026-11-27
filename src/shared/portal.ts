@@ -20,7 +20,7 @@ export const portalBrandSchema = z.object({
     ),
   supportEmail: z.string().trim().max(120).optional().default(""),
   portalUrl: z.string().trim().max(200).optional().default(""),
-  allowSelfServeSignup: z.boolean().optional().default(true),
+  allowSelfServeSignup: z.boolean().optional().default(false),
 });
 
 export type PortalBrandConfig = z.infer<typeof portalBrandSchema>;
@@ -32,7 +32,7 @@ export const DEFAULT_PORTAL_BRAND: PortalBrandConfig = {
   logoUrl: "",
   supportEmail: "",
   portalUrl: "",
-  allowSelfServeSignup: true,
+  allowSelfServeSignup: false,
 };
 
 export const workspaceStatusSchema = z.enum(["active", "trial", "paused"]);

@@ -155,10 +155,10 @@ function createAuthenticatedFetch(
       } catch (error) {
         // If it is a transient network / socket error (and not an intentional deadline abort),
         // retry if attempts remain before giving up.
-        const isTimeoutOrAbort =
-          error instanceof Error &&
-          (error.name === "TimeoutError" || error.name === "AbortError");
-        if (!isTimeoutOrAbort && attempt < maxServerErrorRetries) {
+        // fetch rejects with a TypeError for network failures; anything else
+        // (a gateway's own AppError, an abort) is final and must surface.
+        const isNetworkError = error instanceof TypeError;
+        if (isNetworkError && attempt < maxServerErrorRetries) {
           await new Promise((resolve) =>
             setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
           );

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isStandaloneSignUpOpen } from "@/server/standalone/sign-up";
 
 const mocks = vi.hoisted(() => ({
-  hasAnyUser: vi.fn(),
+  getFounderUserId: vi.fn(),
   hasPendingInvitationForEmail: vi.fn(),
 }));
 
@@ -13,12 +13,12 @@ vi.mock("@/server/auth/repositories/AuthRepository", () => ({
 
 describe("isStandaloneSignUpOpen", () => {
   beforeEach(() => {
-    mocks.hasAnyUser.mockResolvedValue(true);
+    mocks.getFounderUserId.mockResolvedValue("founder");
     mocks.hasPendingInvitationForEmail.mockResolvedValue(false);
   });
 
   it("lets the first account through on a fresh installation", async () => {
-    mocks.hasAnyUser.mockResolvedValue(false);
+    mocks.getFounderUserId.mockResolvedValue(null);
 
     await expect(isStandaloneSignUpOpen("stranger@example.com")).resolves.toBe(
       true,

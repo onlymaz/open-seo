@@ -3,12 +3,16 @@ import {
   integrationFetch,
   integrationStatus,
 } from "@every-app/sdk/server";
-import { isEveryAppAuthMode } from "@/lib/auth-mode";
+import { getAuthMode, isEveryAppAuthMode } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
-import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
+import {
+  getOptionalEnvValue,
+  getRequiredEnvValue,
+  getWorkersEnv,
+} from "@/server/lib/runtime-env";
 import { getActiveProviderOrganizationId } from "@/server/lib/dataforseo/workspaceContext";
 import {
   getAgencySharedDataforseoKey,
@@ -82,7 +86,7 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     return providerFetch;
   }
 
-  const activeOrgId = getActiveProviderOrganizationId();
+  const activeOrgId = await getPortalWorkspaceId();
   if (activeOrgId) {
     const policy = await getWorkspacePlanPolicy(activeOrgId);
     if (policy.status === "paused") {
@@ -131,17 +135,18 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     );
   }
 
+  // A key saved in the portal settings wins; otherwise the deployment's own.
   const agency = await getAgencySharedDataforseoKey();
-  if (!agency.apiKey) {
+  if (agency.source === "kv" && agency.apiKey) {
+    return withAuthorization(`Basic ${agency.apiKey}`);
+  }
+  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) {
     // No DataForSEO account of its own: buy the calls through treg instead.
     const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
     if (tregKey) return createTregDataforseoFetch(tregKey);
-    throw new AppError(
-      "DATAFORSEO_AUTH_FAILED",
-      "Missing DATAFORSEO_API_KEY or TREG_API_TOKEN.",
-    );
   }
-  return withAuthorization(`Basic ${agency.apiKey}`);
+  const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
+  return withAuthorization(`Basic ${apiKey}`);
 }
 
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
@@ -171,7 +176,7 @@ export async function hasProviderAccess(
     return status.ready;
   }
   if (provider === "dataforseo") {
-    const activeOrgId = getActiveProviderOrganizationId();
+    const activeOrgId = await getPortalWorkspaceId();
     if (activeOrgId) {
       const policy = await getWorkspacePlanPolicy(activeOrgId);
       if (policy.status === "paused") return false;
@@ -187,4 +192,13 @@ export async function hasProviderAccess(
 
 export function hasDataforseoAccess(): Promise<boolean> {
   return hasProviderAccess("dataforseo");
+}
+
+// The portal's per-workspace keys and quotas are for self-hosted agency
+// deployments. Hosted deployments bill every workspace through Autumn, so
+// the portal policy (whose default trial allows 50 calls a month) must not
+// cap a paying customer there.
+async function getPortalWorkspaceId() {
+  const authMode = getAuthMode(await getOptionalEnvValue("AUTH_MODE"));
+  return authMode === "hosted" ? null : getActiveProviderOrganizationId();
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { getAuthMode } from "@/lib/auth-mode";
 import {
   DEFAULT_PORTAL_BRAND,
@@ -75,19 +75,44 @@ export function currentBillingMonth(now = new Date()): string {
   return now.toISOString().slice(0, 7); // YYYY-MM
 }
 
+function isKvNamespace(value: unknown): value is KVNamespace {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "get" in value &&
+    "put" in value &&
+    typeof value.get === "function"
+  );
+}
+
+// Imported lazily and tolerated when absent (Node scripts, unit tests that
+// don't mock the Workers runtime): no KV simply means no portal settings.
 async function getKvNamespace(): Promise<KVNamespace | null> {
-  const env = await getWorkersEnv();
-  const kv = env && Reflect.get(env, "KV");
-  if (
-    kv &&
-    typeof kv === "object" &&
-    "get" in kv &&
-    "put" in kv &&
-    typeof kv.get === "function"
-  ) {
-    return kv as KVNamespace;
+  try {
+    const { env } = await import("cloudflare:workers");
+    const kv: unknown = Reflect.get(env, "KV");
+    return isKvNamespace(kv) ? kv : null;
+  } catch {
+    return null;
   }
-  return null;
+}
+
+// Stored JSON is parsed, not trusted: a malformed value reads as empty.
+const storedSecretSchema = z.object({
+  encrypted: z.string().optional(),
+  hint: z.string().optional(),
+});
+const storedUsageSchema = z.object({
+  usedCalls: z.number().optional(),
+  lastCallAt: z.string().nullable().optional(),
+});
+function parseStored<T>(schema: z.ZodType<T>, raw: string): T | null {
+  try {
+    const result = schema.safeParse(JSON.parse(raw));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
 }
 
 async function getVaultAesKey(): Promise<CryptoKey> {
@@ -122,7 +147,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToBytes(b64: string): Uint8Array {
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -137,11 +162,7 @@ export async function encryptPortalSecret(plaintext: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encoded = new TextEncoder().encode(plaintext);
   const cipher = new Uint8Array(
-    await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv: iv as Uint8Array<ArrayBuffer> },
-      key,
-      encoded as Uint8Array<ArrayBuffer>,
-    ),
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded),
   );
   return `v1:${bytesToBase64(iv)}:${bytesToBase64(cipher)}`;
 }
@@ -151,16 +172,14 @@ export async function decryptPortalSecret(
   ciphertext: string,
 ): Promise<string | null> {
   if (!ciphertext.startsWith("v1:")) return null;
-  const parts = ciphertext.split(":");
-  if (parts.length !== 3) return null;
+  const [, ivB64, cipherB64, ...rest] = ciphertext.split(":");
+  if (!ivB64 || !cipherB64 || rest.length > 0) return null;
   try {
     const key = await getVaultAesKey();
-    const iv = base64ToBytes(parts[1]!);
-    const cipher = base64ToBytes(parts[2]!);
     const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: iv as Uint8Array<ArrayBuffer> },
+      { name: "AES-GCM", iv: base64ToBytes(ivB64) },
       key,
-      cipher as Uint8Array<ArrayBuffer>,
+      base64ToBytes(cipherB64),
     );
     return new TextDecoder().decode(plain);
   } catch {
@@ -205,21 +224,16 @@ export async function getAgencySharedDataforseoKey(): Promise<{
   if (kv) {
     try {
       const raw = await kv.get(KV_AGENCY_DFSEO_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          encrypted?: string;
-          hint?: string;
+      const parsed = raw ? parseStored(storedSecretSchema, raw) : null;
+      const decrypted = parsed?.encrypted
+        ? await decryptPortalSecret(parsed.encrypted)
+        : null;
+      if (decrypted) {
+        return {
+          apiKey: decrypted,
+          hint: parsed?.hint ?? maskSecretHint(decrypted),
+          source: "kv",
         };
-        if (parsed.encrypted) {
-          const decrypted = await decryptPortalSecret(parsed.encrypted);
-          if (decrypted) {
-            return {
-              apiKey: decrypted,
-              hint: parsed.hint ?? maskSecretHint(decrypted),
-              source: "kv",
-            };
-          }
-        }
       }
     } catch {
       // Fall back to env below
@@ -318,7 +332,7 @@ export async function ensureNewCustomerTrialPolicy(input: {
   if (existingRaw) return null;
 
   const plans = await getSaasPlansConfig();
-  const trialPlan = plans.find((plan) => plan.isDefaultTrial) ?? plans[0]!;
+  const trialPlan = plans.find((plan) => plan.isDefaultTrial) ?? plans[0];
   return saveWorkspacePlanPolicy({
     organizationId: input.organizationId,
     clientName: input.clientName,
@@ -375,14 +389,10 @@ export async function getWorkspaceMonthlyUsage(
   try {
     const raw = await kv.get(kvUsageKey(organizationId, month));
     if (!raw) return { usedCalls: 0, lastCallAt: null };
-    const parsed = JSON.parse(raw) as {
-      usedCalls?: number;
-      lastCallAt?: string | null;
-    };
+    const parsed = parseStored(storedUsageSchema, raw);
     return {
-      usedCalls: typeof parsed.usedCalls === "number" ? parsed.usedCalls : 0,
-      lastCallAt:
-        typeof parsed.lastCallAt === "string" ? parsed.lastCallAt : null,
+      usedCalls: parsed?.usedCalls ?? 0,
+      lastCallAt: parsed?.lastCallAt ?? null,
     };
   } catch {
     return { usedCalls: 0, lastCallAt: null };

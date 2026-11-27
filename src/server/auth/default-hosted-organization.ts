@@ -1,7 +1,16 @@
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { markDubReferredOrganization } from "@/server/referrals/dub";
 import { ensureNewCustomerTrialPolicy } from "@/server/portal/workspaceVault";
+import { getAuthMode } from "@/lib/auth-mode";
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { toHex } from "./org-slug";
+
+// The portal layer (default trial policy, adopting the local admin's
+// workspace) belongs to self-hosted password mode. On a hosted deployment
+// the first public sign-up must not inherit anything, and billing is Autumn.
+async function isPasswordMode() {
+  return getAuthMode(await getOptionalEnvValue("AUTH_MODE")) === "password";
+}
 
 type HostedUser = {
   id: string;
@@ -116,11 +125,12 @@ async function createActiveHostedOrganization(
   );
 
   // Provision default Free/Trial SaaS policy on newly created customer orgs.
-  await ensureNewCustomerTrialPolicy({
-    organizationId,
-    clientEmail: hostedUser.email,
-    clientName: hostedUser.name ?? undefined,
-  }).catch(() => undefined);
+  if (await isPasswordMode())
+    await ensureNewCustomerTrialPolicy({
+      organizationId,
+      clientEmail: hostedUser.email,
+      clientName: hostedUser.name ?? undefined,
+    }).catch(() => undefined);
 
   // Read the role instead of asserting "owner": a create that lost a race
   // falls back to whatever membership won, which may not be owner-created.
@@ -152,7 +162,9 @@ export async function resolveActiveHostedOrganization(
     await repairDubReferralPin(userId);
     return existing;
   }
-  const founderId = await AuthRepository.getFounderUserId();
+  const founderId = (await isPasswordMode())
+    ? await AuthRepository.getFounderUserId()
+    : null;
   if (founderId === userId) {
     const adopted =
       await AuthRepository.adoptDelegatedLocalWorkspaceForFounder(userId);
@@ -190,7 +202,9 @@ export async function resolveSignInHostedOrganization(
     return null;
   }
 
-  const founderId = await AuthRepository.getFounderUserId();
+  const founderId = (await isPasswordMode())
+    ? await AuthRepository.getFounderUserId()
+    : null;
   if (founderId === userId) {
     const adopted =
       await AuthRepository.adoptDelegatedLocalWorkspaceForFounder(userId);
