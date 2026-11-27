@@ -20,8 +20,6 @@ export const strikingDistanceInputSchema = z.object({
   endDate: z.string().optional(),
 });
 
-type StrikingDistanceInput = z.infer<typeof strikingDistanceInputSchema>;
-
 /** `evidenceJson` on a striking_distance finding. */
 export const strikingDistanceEvidenceSchema = z.object({
   source: z.literal("gsc"),
@@ -40,15 +38,11 @@ export const strikingDistanceEvidenceSchema = z.object({
   collectedAt: z.string(),
 });
 
-type StrikingDistanceEvidence = z.infer<typeof strikingDistanceEvidenceSchema>;
-
 /** `inputJson` on a competitor_analysis task. */
 export const competitorAnalysisInputSchema = z.object({
   targetUrl: z.string().min(1),
   focusKeyword: z.string().optional(),
 });
-
-type CompetitorAnalysisInput = z.infer<typeof competitorAnalysisInputSchema>;
 
 /** `evidenceJson` on a competitor_gap finding. */
 export const competitorAnalysisEvidenceSchema = z
@@ -85,18 +79,12 @@ export const competitorAnalysisEvidenceSchema = z
   })
   .passthrough();
 
-type CompetitorAnalysisEvidence = z.infer<
-  typeof competitorAnalysisEvidenceSchema
->;
-
 /** `inputJson` on a blog_generation task. */
 export const blogPostInputSchema = z.object({
   targetUrl: z.string().min(1),
   keyword: z.string().optional(),
   topic: z.string().optional(),
 });
-
-type BlogPostInput = z.infer<typeof blogPostInputSchema>;
 
 /** `evidenceJson` on a blog_post_ready finding. */
 export const blogPostEvidenceSchema = z.object({
@@ -118,8 +106,6 @@ export const blogPostEvidenceSchema = z.object({
   fullHtml: z.string(),
   collectedAt: z.string(),
 });
-
-type BlogPostEvidence = z.infer<typeof blogPostEvidenceSchema>;
 
 /** `evidenceJson` on an audit finding. */
 export const auditFindingEvidenceSchema = z.object({
@@ -153,8 +139,6 @@ export const qualityOutputSchema = z.object({
   }),
 });
 
-type QualityOutput = z.infer<typeof qualityOutputSchema>;
-
 /** `summaryJson` on a run, and `outputJson` on a director_review task. */
 const directorSummarySchema = z.object({
   verdict: z.enum(["pass", "warn", "fail"]),
@@ -173,8 +157,6 @@ const directorSummarySchema = z.object({
   generatedAt: z.string(),
 });
 
-type DirectorSummary = z.infer<typeof directorSummarySchema>;
-
 /** The terminal audit state recorded on a site_audit task's `outputJson`. */
 export const auditTaskOutputSchema = z.object({
   auditId: z.string().optional(),
@@ -186,8 +168,6 @@ export const auditTaskOutputSchema = z.object({
   limitTier: z.string().optional(),
   maxPages: z.number().optional(),
 });
-
-type AuditTaskOutput = z.infer<typeof auditTaskOutputSchema>;
 
 /**
  * Parse a text column through a schema. A parse failure is data, not an

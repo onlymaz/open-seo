@@ -359,9 +359,3 @@ function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return String(error);
 }
-
-/** Exported so the Quality Controller can reuse the same truncation rule. */
-function boundDetail(value: string | null, max = 600): string | null {
-  if (!value) return null;
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
-}

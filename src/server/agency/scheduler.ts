@@ -14,7 +14,6 @@ import { appendEvent } from "./events";
 import type { AgencyBillingContext, AgencyDeps, AgencyRun } from "./types";
 
 const missionKindSchema = z.enum(["striking_distance", "technical_audit"]);
-type MissionKind = z.infer<typeof missionKindSchema>;
 
 export interface ProjectCadenceConfig {
   projectId: string;

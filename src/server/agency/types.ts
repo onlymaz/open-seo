@@ -29,15 +29,6 @@ export type AgencyFindingStatus = "proposed" | "validated" | "rejected";
 
 export type AgencySeverity = "critical" | "warning" | "info";
 
-/** The task kinds this slice knows how to execute. */
-type AgencyTaskKind =
-  | "site_audit"
-  | "striking_distance"
-  | "competitor_analysis"
-  | "blog_generation"
-  | "quality_review"
-  | "director_review";
-
 export type AgencyRun = {
   id: string;
   projectId: string;
@@ -94,17 +85,6 @@ export type AgencyEvent = {
   message: string;
   dataJson: string | null;
   createdAt: string;
-};
-
-/** What one audit finding points at. Stored verbatim as `evidenceJson`. */
-type AuditFindingEvidence = {
-  source: "site_audit";
-  auditId: string;
-  issueType: string;
-  severity: AgencySeverity;
-  count: number;
-  sampleUrls: string[];
-  collectedAt: string;
 };
 
 /** Evidence for a striking-distance CTR optimization opportunity. */
