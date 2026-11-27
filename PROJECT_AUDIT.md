@@ -53,10 +53,16 @@ Severity: **C** critical, **H** high, **M** medium, **L** low.
 | 7 | H | Customer support email hardcoded to the upstream company (4 places) | **Fixed**: `VITE_SUPPORT_EMAIL` |
 | 8 | H | Product branding is upstream's ("OpenSEO" name, logo, ~20 links to openseo.so docs/blog) | **Open**: needs your brand name and domain |
 | 9 | M | Two pricing systems coexist: upstream Autumn tiers and the earlier session's KV "portal" plans with payment links and manual approval (no webhook enforcement) | **Open**: hosted mode uses Autumn; the portal plan editor should be hidden or removed in hosted mode |
-| 10 | M | 12 lint errors in `src/server/portal/workspaceVault.ts` (earlier session code) | **Open**: CI `ci:check` fails on them |
+| 10 | M | 12 lint errors in `src/server/portal/workspaceVault.ts` (earlier session code) | **Fixed** |
 | 11 | M | `scripts/agency/*` are personal operations scripts for other sites, mixed into the product repo | Excluded from Git; move them to a separate private repo |
 | 12 | M | Full unit-test suite takes > 15 min on this Windows machine | See `TEST_REPORT.md` |
 | 13 | L | 30-day money-back guarantee text is upstream's business promise | Hidden on the Team plan screen; still shown in the legacy tier flow |
+| 14 | C | Portal policy applied on hosted deployments: every new workspace got a "Free Trial" policy capping SEO-data calls at 50/month, even for paying customers | **Fixed**: portal policy only outside hosted mode |
+| 15 | H | First hosted sign-up could adopt the local admin's leftover workspace | **Fixed**: password mode only |
+| 16 | H | Self-hosted (Docker) installs opened public registration by default | **Fixed**: closed by default, operator opts in |
+| 17 | H | Account erasure failed on any hosted deployment without PostHog configured (GDPR deletion never completed) | **Fixed**, tested |
+| 18 | M | DataForSEO client retried on every thrown error, including "treg balance empty" | **Fixed**: retries only network errors |
+| 19 | M | ~89 unit tests were failing on the branch (earlier-session changes never run against the suite) | **Fixed** except environment timeouts; see `TEST_REPORT.md` |
 
 ## 5. What cannot be done from code alone
 

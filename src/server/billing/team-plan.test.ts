@@ -5,6 +5,7 @@ import { sort } from "remeda";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTeamPlanCheckoutUrl,
+  reconcileTeamPlanSeats,
   recordTeamTrialRedemption,
   scheduleTeamPlanSeatSync,
 } from "./team-plan";
@@ -171,5 +172,21 @@ describe("Team plan seat sync", () => {
     await scheduleTeamPlanSeatSync("org-a");
 
     expect(billing.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("Team plan seat reconciliation", () => {
+  it("re-syncs every Team workspace and keeps going past a failure", async () => {
+    state.database?.exec(`
+      INSERT INTO billing_customer_status (organization_id, paid_plan_id, customer_json, synced_at) VALUES
+        ('org-a', 'team-plan', '{}', '2026-11-27'),
+        ('org-b', 'team-plan', '{}', '2026-11-27');
+    `);
+    billing.update.mockRejectedValueOnce(new Error("Autumn down"));
+
+    const result = await reconcileTeamPlanSeats();
+
+    expect(result).toEqual({ checked: 2, updated: 1, failed: 1 });
+    expect(billing.update).toHaveBeenCalledTimes(2);
   });
 });

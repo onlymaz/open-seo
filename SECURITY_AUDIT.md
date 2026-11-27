@@ -14,6 +14,9 @@ building blocks for one.
 | SSH runner auto-accepted unknown host keys (MITM) | `known_hosts` or pinned `SHA256:` fingerprint, else `HOST_KEY_UNVERIFIED` | Python check of the policy (accept pinned, reject unknown) |
 | Repeat free trials via new workspace or Gmail aliases | Card required; one trial per org and per canonical email | `team-plan.test.ts` |
 | Live Hugging Face token in an untracked script | Kept out of Git via `.git/info/exclude` | — **Revoke it** |
+| First hosted sign-up could adopt the local admin's workspace | Password mode only | full suite |
+| Docker edition opened public registration by default | Closed by default; operator opt-in | `sign-up.test.ts` |
+| GDPR erasure failed without PostHog configured | PostHog step skipped when never configured | `vendors.test.ts` |
 
 ## Controls verified in code
 
@@ -41,8 +44,7 @@ building blocks for one.
 
 ## Open items
 
-1. 12 lint errors in `src/server/portal/workspaceVault.ts` (unsafe JSON
-   casts) — should parse with Zod.
+1. (Fixed) Unsafe JSON casts in the vault now parse with Zod.
 2. The vault uses `BETTER_AUTH_SECRET` as encryption key when
    `STORAGE_SECRET_KEY` is unset; rotating the auth secret would make stored
    keys unreadable. Set a separate `STORAGE_SECRET_KEY`.

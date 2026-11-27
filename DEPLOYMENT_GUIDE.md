@@ -35,7 +35,10 @@ Required in hosted mode: `AUTH_MODE=hosted` (var), `BETTER_AUTH_URL`,
 `AUTUMN_WEBHOOK_SECRET`, `DATAFORSEO_API_KEY`, `LOOPS_API_KEY` (and the Loops
 transactional template IDs the app uses), `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `PLATFORM_ADMIN_EMAILS`.
-Build-time: `TURNSTILE_SITE_KEY`, `VITE_SUPPORT_EMAIL`. See `.env.example`
+Build-time: `TURNSTILE_SITE_KEY`, `VITE_SUPPORT_EMAIL`.
+Optional analytics: `POSTHOG_PUBLIC_KEY`, `POSTHOG_HOST`; if you set them,
+also set `POSTHOG_PROJECT_ID` and `POSTHOG_ACCOUNT_DELETION_API_KEY`, or
+account deletion (GDPR erasure) will fail. See `.env.example`
 for the full list and comments. Never commit them.
 
 ## 4. Database migrations

@@ -303,6 +303,17 @@ export default {
           console.error("[cron] Dub referral sale sweep failed:", err);
         }
 
+        // Team plan seats match the member counts (safety net for a seat
+        // sync lost when a member joined or left).
+        try {
+          const { reconcileTeamPlanSeats } =
+            await import("@/server/billing/team-plan");
+          const result = await withPgClient(() => reconcileTeamPlanSeats());
+          console.log("[billing] team seat reconcile", result);
+        } catch (err) {
+          console.error("[cron] Team seat reconcile failed:", err);
+        }
+
         // Daily cleanup of Google grants no project uses any more, as the
         // hosted privacy policy promises.
         try {
@@ -367,13 +378,16 @@ export default {
       // projects whose scheduled check is due. Claim-before-work, so an
       // overlapping tick never starts the same check twice.
       withPgClient(async () => {
-        const { runDueCheckups } = await import("@/server/features/checkup/autopilot");
-        const { createAutopilotDeps } = await import(
-          "@/server/features/checkup/autopilotRuntime"
-        );
-        const outcomes = await runDueCheckups(createAutopilotDeps(), { limit: 5 });
+        const { runDueCheckups } =
+          await import("@/server/features/checkup/autopilot");
+        const { createAutopilotDeps } =
+          await import("@/server/features/checkup/autopilotRuntime");
+        const outcomes = await runDueCheckups(createAutopilotDeps(), {
+          limit: 5,
+        });
         const started = outcomes.filter((o) => o.result === "started").length;
-        if (started > 0) console.log(`[checkup] started ${started} weekly check(s)`);
+        if (started > 0)
+          console.log(`[checkup] started ${started} weekly check(s)`);
       }),
     ]);
     for (const result of checks)

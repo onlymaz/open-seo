@@ -23,9 +23,10 @@ Priority order. Status as of 27.11.2026; details in `PROGRESS.md`.
 
 | # | Task | Status |
 | --- | --- | --- |
-| 13 | Hide the KV "portal" plan editor and payment-link plans in hosted mode (Autumn is the single source of truth) | Open |
-| 14 | Fix the 12 pre-existing lint errors in `workspaceVault.ts` so CI passes | Open |
-| 15 | Daily job that re-syncs Team seat counts (safety net for a missed sync) | Open |
+| 13 | Portal plans/quotas out of hosted mode (Autumn is the single source of truth) | Enforcement done (quotas, trial policy, adoption); the portal plan **editor UI** is still reachable by platform admins and should be hidden in hosted mode |
+| 14 | Fix the 12 pre-existing lint errors in `workspaceVault.ts` | Done |
+| 14b | GDPR erasure without PostHog; Docker sign-up closed by default; DataForSEO retry bug | Done, tested |
+| 15 | Daily job that re-syncs Team seat counts (safety net for a missed sync) | Done, unit-tested |
 | 16 | Landing page `web/` pricing section: €15/user, free month | Open (web/ still shows upstream copy) |
 | 17 | Enable Stripe trial-ending and failed-payment emails | **You** (Stripe settings) |
 

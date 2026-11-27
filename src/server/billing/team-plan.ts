@@ -1,6 +1,10 @@
 import { count, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { billingTrialRedemptions, member } from "@/db/schema";
+import {
+  billingCustomerStatus,
+  billingTrialRedemptions,
+  member,
+} from "@/db/schema";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
@@ -178,4 +182,29 @@ async function syncTeamPlanSeats(organizationId: string) {
     ],
   });
   return { updated: true as const, seats };
+}
+
+/** Daily safety net (hosted cron): re-sends the member count of every Team
+ *  workspace, so a seat sync lost to an Autumn outage is billed correctly by
+ *  the next day. One workspace's failure doesn't stop the others. */
+export async function reconcileTeamPlanSeats() {
+  const rows = await db
+    .select({ organizationId: billingCustomerStatus.organizationId })
+    .from(billingCustomerStatus)
+    .where(eq(billingCustomerStatus.paidPlanId, AUTUMN_TEAM_PLAN_ID));
+  let updated = 0;
+  let failed = 0;
+  for (const { organizationId } of rows) {
+    try {
+      if ((await syncTeamPlanSeats(organizationId)).updated) updated += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(
+        "billing.team-seat-reconcile failed",
+        organizationId,
+        error,
+      );
+    }
+  }
+  return { checked: rows.length, updated, failed };
 }
