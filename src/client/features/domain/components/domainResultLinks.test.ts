@@ -69,7 +69,11 @@ describe("domain result links", () => {
       ),
     );
 
-    expect($("tbody a").attr("href")).toBe(expectedHref);
-    expect($("tbody a").text()).toBe("/pounds-to-ounces/");
+    // The keyword cell also links to Google's results; this is the page link.
+    const pageLink = $("tbody a").filter(
+      (_, el) => $(el).text() === "/pounds-to-ounces/",
+    );
+    expect(pageLink).toHaveLength(1);
+    expect(pageLink.attr("href")).toBe(expectedHref);
   });
 });
