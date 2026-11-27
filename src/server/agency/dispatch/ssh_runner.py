@@ -8,7 +8,30 @@ import json
 import os
 import socket
 import sys
+import base64
+import hashlib
 import paramiko
+
+
+class UnknownHostKey(Exception):
+    pass
+
+
+class PinnedFingerprintPolicy(paramiko.MissingHostKeyPolicy):
+    """Accepts an unknown host key only when it matches a pinned fingerprint."""
+
+    def __init__(self, fingerprint):
+        self.fingerprint = (fingerprint or "").strip()
+
+    def missing_host_key(self, client, hostname, key):
+        digest = hashlib.sha256(key.asbytes()).digest()
+        actual = "SHA256:" + base64.b64encode(digest).decode().rstrip("=")
+        if self.fingerprint and self.fingerprint == actual:
+            return
+        raise UnknownHostKey(
+            f"Unknown SSH host key for {hostname} ({actual}). Add the host to "
+            "known_hosts or pass its hostKeyFingerprint."
+        )
 
 
 def load_private_key(key_str_or_path):
@@ -56,7 +79,17 @@ def main():
         sys.exit(0)
 
     client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    # Never trust an unknown server key (that would let anyone on the path
+    # impersonate the customer's server and receive its password). Accept a
+    # key already in ~/.ssh/known_hosts, or one matching the SHA-256
+    # fingerprint the caller pinned ("SHA256:..." as `ssh-keygen -lf` prints).
+    try:
+        client.load_system_host_keys()
+    except Exception:
+        pass
+    client.set_missing_host_key_policy(
+        PinnedFingerprintPolicy(req.get("hostKeyFingerprint"))
+    )
 
     pkey = None
     if private_key_val:
@@ -84,6 +117,15 @@ def main():
             look_for_keys=False,
             allow_agent=False,
         )
+    except UnknownHostKey as exc:
+        print(json.dumps({
+            "success": False,
+            "error": str(exc),
+            "errorType": "HOST_KEY_UNVERIFIED",
+            "exitCode": 1,
+            "stderr": str(exc),
+        }))
+        sys.exit(0)
     except paramiko.AuthenticationException as exc:
         print(json.dumps({
             "success": False,

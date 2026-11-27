@@ -21,6 +21,8 @@ export interface SshConnectionConfig {
   username: string;
   password?: string;
   privateKey?: string;
+  /** "SHA256:..." host key fingerprint, for a host not in known_hosts. */
+  hostKeyFingerprint?: string;
 }
 
 export interface PageMetaUpdatePayload {
@@ -66,6 +68,7 @@ export class SshDispatchError extends Error {
     public readonly code:
       | "AUTH_FAILED"
       | "UNREACHABLE_HOST"
+      | "HOST_KEY_UNVERIFIED"
       | "FILE_NOT_FOUND"
       | "BACKUP_FAILED"
       | "WRITE_FAILED"
@@ -331,6 +334,7 @@ export class PythonParamikoExecutor implements SshExecutor {
       username: config.username,
       password: config.password,
       privateKey: config.privateKey,
+      hostKeyFingerprint: config.hostKeyFingerprint,
       action: "exec",
       command,
     });
@@ -349,6 +353,7 @@ export class PythonParamikoExecutor implements SshExecutor {
       username: config.username,
       password: config.password,
       privateKey: config.privateKey,
+      hostKeyFingerprint: config.hostKeyFingerprint,
       action: "exists",
       path: remotePath,
     });
@@ -362,6 +367,7 @@ export class PythonParamikoExecutor implements SshExecutor {
       username: config.username,
       password: config.password,
       privateKey: config.privateKey,
+      hostKeyFingerprint: config.hostKeyFingerprint,
       action: "read",
       path: remotePath,
     });
@@ -375,6 +381,7 @@ export class PythonParamikoExecutor implements SshExecutor {
       username: config.username,
       password: config.password,
       privateKey: config.privateKey,
+      hostKeyFingerprint: config.hostKeyFingerprint,
       action: "write",
       path: remotePath,
       content,
@@ -388,6 +395,7 @@ export class PythonParamikoExecutor implements SshExecutor {
       username: config.username,
       password: config.password,
       privateKey: config.privateKey,
+      hostKeyFingerprint: config.hostKeyFingerprint,
       action: "copy",
       sourcePath,
       destinationPath: destPath,

@@ -91,10 +91,20 @@ async function getKvNamespace(): Promise<KVNamespace | null> {
 }
 
 async function getVaultAesKey(): Promise<CryptoKey> {
-  const secret =
+  const configured =
     (await getOptionalEnvValue("STORAGE_SECRET_KEY")) ||
-    (await getOptionalEnvValue("BETTER_AUTH_SECRET")) ||
-    DEV_FALLBACK_KEY_MATERIAL;
+    (await getOptionalEnvValue("BETTER_AUTH_SECRET"));
+  // A public deployment must never encrypt customer API keys with a key
+  // that is printed in this source file.
+  if (
+    !configured &&
+    getAuthMode(await getOptionalEnvValue("AUTH_MODE")) === "hosted"
+  ) {
+    throw new Error(
+      "STORAGE_SECRET_KEY (or BETTER_AUTH_SECRET) must be set to store API keys.",
+    );
+  }
+  const secret = configured || DEV_FALLBACK_KEY_MATERIAL;
 
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -424,6 +434,11 @@ export async function isPlatformSuperAdmin(args: {
     );
     return allowlist.has(args.userEmail.trim().toLowerCase());
   }
+
+  // Public sign-up: "the first account" is whoever registers first on a
+  // fresh deployment, so hosted mode has no admin until the operator names
+  // one in PLATFORM_ADMIN_EMAILS.
+  if (authMode === "hosted") return false;
 
   const kv = await getKvNamespace();
   if (kv) {

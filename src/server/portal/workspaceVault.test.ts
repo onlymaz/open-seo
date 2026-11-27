@@ -223,6 +223,36 @@ describe("portal workspaceVault & provider isolation", () => {
     ).toBe(true);
   });
 
+  it("gives the first account no admin rights on a public hosted deployment", async () => {
+    workerEnv.AUTH_MODE = "hosted";
+
+    expect(
+      await isPlatformSuperAdmin({
+        userId: "user-founder-1",
+        userEmail: "first-signup@example.com",
+        getFounderUserId: async () => "user-founder-1",
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses to encrypt with the built-in key on a hosted deployment", async () => {
+    workerEnv.AUTH_MODE = "hosted";
+    const saved = {
+      auth: workerEnv.BETTER_AUTH_SECRET,
+      storage: workerEnv.STORAGE_SECRET_KEY,
+    };
+    workerEnv.BETTER_AUTH_SECRET = "";
+    workerEnv.STORAGE_SECRET_KEY = "";
+    try {
+      await expect(encryptPortalSecret("dfs-key")).rejects.toThrow(
+        /STORAGE_SECRET_KEY/,
+      );
+    } finally {
+      workerEnv.BETTER_AUTH_SECRET = saved.auth;
+      workerEnv.STORAGE_SECRET_KEY = saved.storage;
+    }
+  });
+
   it("stores editable SaaS plan tiers and provisions default Free Trial on customer signup", async () => {
     expect(await getSaasPlansConfig()).toEqual(DEFAULT_SAAS_PLANS);
 
