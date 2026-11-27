@@ -76,7 +76,7 @@ export const TEAM_PLAN_TRIAL_MONTHS = 1;
 export const TEAM_PLAN_CREDITS_PER_SEAT = 4000;
 // The organization's member count, clamped: a seat count below 1 is not a
 // subscription, and the cap bounds what one checkout can bill.
-export const TEAM_PLAN_MAX_SEATS = 500;
+const TEAM_PLAN_MAX_SEATS = 500;
 export function teamPlanSeatCount(memberCount: number) {
   return Math.min(TEAM_PLAN_MAX_SEATS, Math.max(1, Math.floor(memberCount)));
 }
