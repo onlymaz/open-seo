@@ -28,13 +28,19 @@ export type AutopilotDeps = {
   now: () => Date;
   listDue: (nowIso: string, limit: number) => Promise<CheckupSchedule[]>;
   /** Move nextCheckAt from `observed` to `next`; false if another tick won. */
-  claim: (projectId: string, observed: string, next: string) => Promise<boolean>;
+  claim: (
+    projectId: string,
+    observed: string,
+    next: string,
+  ) => Promise<boolean>;
   recordResult: (
     projectId: string,
     result: { auditId: string | null; errorCode: string | null },
   ) => Promise<void>;
   /** The project's site, or null when it has none to check. */
-  siteFor: (projectId: string) => Promise<{ domain: string; organizationId: string } | null>;
+  siteFor: (
+    projectId: string,
+  ) => Promise<{ domain: string; organizationId: string } | null>;
   startCheck: (input: {
     projectId: string;
     organizationId: string;
@@ -45,12 +51,18 @@ export type AutopilotDeps = {
 };
 
 export function nextCheckAfter(from: Date, intervalDays: number): string {
-  return new Date(from.getTime() + Math.max(1, intervalDays) * DAY_MS).toISOString();
+  return new Date(
+    from.getTime() + Math.max(1, intervalDays) * DAY_MS,
+  ).toISOString();
 }
 
-export type AutopilotOutcome =
+type AutopilotOutcome =
   | { projectId: string; result: "started"; auditId: string }
-  | { projectId: string; result: "skipped"; reason: "claimed_elsewhere" | "no_site" }
+  | {
+      projectId: string;
+      result: "skipped";
+      reason: "claimed_elsewhere" | "no_site";
+    }
   | { projectId: string; result: "failed"; errorCode: string };
 
 function errorCodeOf(error: unknown): string {
@@ -58,7 +70,8 @@ function errorCodeOf(error: unknown): string {
     const { code } = error;
     if (typeof code === "string") return code;
   }
-  if (error instanceof Error && /^[A-Z_]+$/.test(error.message)) return error.message;
+  if (error instanceof Error && /^[A-Z_]+$/.test(error.message))
+    return error.message;
   return "CHECK_START_FAILED";
 }
 
@@ -87,7 +100,11 @@ export async function runDueCheckups(
         auditId: null,
         errorCode: "NO_WEBSITE",
       });
-      outcomes.push({ projectId: schedule.projectId, result: "skipped", reason: "no_site" });
+      outcomes.push({
+        projectId: schedule.projectId,
+        result: "skipped",
+        reason: "no_site",
+      });
       continue;
     }
 
@@ -100,11 +117,19 @@ export async function runDueCheckups(
         startUrl: `https://${site.domain}`,
       });
       await deps.recordResult(schedule.projectId, { auditId, errorCode: null });
-      outcomes.push({ projectId: schedule.projectId, result: "started", auditId });
+      outcomes.push({
+        projectId: schedule.projectId,
+        result: "started",
+        auditId,
+      });
     } catch (error) {
       const errorCode = errorCodeOf(error);
       await deps.recordResult(schedule.projectId, { auditId: null, errorCode });
-      outcomes.push({ projectId: schedule.projectId, result: "failed", errorCode });
+      outcomes.push({
+        projectId: schedule.projectId,
+        result: "failed",
+        errorCode,
+      });
     }
   }
   return outcomes;

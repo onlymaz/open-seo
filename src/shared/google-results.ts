@@ -19,7 +19,7 @@ export type ChangeTone = "up" | "down" | "same";
 
 export type PlainChange = { tone: ChangeTone; text: string };
 
-export type QuickWin = {
+type QuickWin = {
   query: string;
   page: string;
   impressions: number;
@@ -90,7 +90,8 @@ export function googleHeadline(current: Totals, previous: Totals): string {
     return `${shown} You're showing up more often, but fewer people click. The quick wins below help with that.`;
   }
   if (trend.tone === "up") return `${shown} You're getting seen more often.`;
-  if (trend.tone === "down") return `${shown} You're being seen less than before.`;
+  if (trend.tone === "down")
+    return `${shown} You're being seen less than before.`;
   return shown;
 }
 
@@ -98,7 +99,10 @@ export function googleHeadline(current: Totals, previous: Totals): string {
  * The searches closest to a click-worthy spot: one row per search phrase,
  * most-seen first. Rows come pre-filtered to positions 5..20.
  */
-export function quickWins(rows: QuickWinRow[], limit = QUICK_WIN_LIMIT): QuickWin[] {
+export function quickWins(
+  rows: QuickWinRow[],
+  limit = QUICK_WIN_LIMIT,
+): QuickWin[] {
   const best = new Map<string, QuickWinRow>();
   for (const row of rows) {
     const query = row.query.trim();

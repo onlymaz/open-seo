@@ -18,10 +18,14 @@ import type {
   AuditIssueGroup,
 } from "./types";
 import { appendEvent, newId } from "./events";
-import { parseJsonObject, parseJsonWithSchema, siteAuditInputSchema } from "./json";
+import {
+  parseJsonObject,
+  parseJsonWithSchema,
+  siteAuditInputSchema,
+} from "./json";
 
 /** How long to wait before looking at a running audit again. */
-export const AUDIT_POLL_INTERVAL_MS = 60_000;
+const AUDIT_POLL_INTERVAL_MS = 60_000;
 /** Bounded: a sprawling audit must not turn into an unbounded findings table. */
 const MAX_FINDINGS_PER_RUN = 50;
 const SAMPLE_URLS_PER_FINDING = 5;
@@ -207,7 +211,10 @@ export async function collectAuditTask(
   });
 
   await deps.store.updateTask(task.id, {
-    status: status.status === "failed" && groups.length === 0 ? "failed" : "completed",
+    status:
+      status.status === "failed" && groups.length === 0
+        ? "failed"
+        : "completed",
     outputJson: JSON.stringify({
       auditId,
       auditStatus: status.status,
@@ -218,19 +225,28 @@ export async function collectAuditTask(
       errorCode: status.errorCode,
     }),
     finishedAt: now.toISOString(),
-    errorCode: status.status === "failed" ? status.errorCode ?? "audit_failed" : null,
+    errorCode:
+      status.status === "failed" ? (status.errorCode ?? "audit_failed") : null,
   });
 
   await deps.store.updateRun(run.id, {
-    status: status.status === "failed" && groups.length === 0 ? "failed" : "running",
+    status:
+      status.status === "failed" && groups.length === 0 ? "failed" : "running",
     stage: "quality_review",
     nextActionKind:
-      status.status === "failed" && groups.length === 0 ? null : "quality_review",
+      status.status === "failed" && groups.length === 0
+        ? null
+        : "quality_review",
     nextActionAt:
-      status.status === "failed" && groups.length === 0 ? null : now.toISOString(),
+      status.status === "failed" && groups.length === 0
+        ? null
+        : now.toISOString(),
     completedAt:
-      status.status === "failed" && groups.length === 0 ? now.toISOString() : null,
-    lastErrorCode: status.status === "failed" ? status.errorCode ?? "audit_failed" : null,
+      status.status === "failed" && groups.length === 0
+        ? now.toISOString()
+        : null,
+    lastErrorCode:
+      status.status === "failed" ? (status.errorCode ?? "audit_failed") : null,
     lastErrorDetail:
       status.status === "failed"
         ? "The crawl stopped early. Findings cover only the pages it reached."
@@ -345,7 +361,7 @@ function errorMessage(error: unknown): string {
 }
 
 /** Exported so the Quality Controller can reuse the same truncation rule. */
-export function boundDetail(value: string | null, max = 600): string | null {
+function boundDetail(value: string | null, max = 600): string | null {
   if (!value) return null;
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }

@@ -10,6 +10,7 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { dismissDashboardAgentCard } from "@/serverFunctions/dashboard";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
 
+import { BRAND_NAME } from "@/shared/brand";
 const actionClassName = "h-9 px-3 text-xs sm:text-sm";
 
 // For people who haven't connected an agent.
@@ -65,7 +66,7 @@ export function DashboardAgentPromptCard({
     ({ agent }) =>
       grants.length === 0 || grants.some((grant) => grant.webChat === agent),
   );
-  const prompt = `Use OpenSEO to audit ${domain ?? "my website"} and tell me the 3 most important next steps.`;
+  const prompt = `Use ${BRAND_NAME} to audit ${domain ?? "my website"} and tell me the 3 most important next steps.`;
 
   return (
     <AgentCard

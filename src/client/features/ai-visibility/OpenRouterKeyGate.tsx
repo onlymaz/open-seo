@@ -7,6 +7,7 @@ import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { useSamAccess } from "@/client/features/sam/useSamAccess";
 
+import { BRAND_NAME } from "@/shared/brand";
 /**
  * AI visibility setup researches the brand and suggests prompts through
  * OpenRouter, so a self-hosted install without a key would only fail after
@@ -48,8 +49,8 @@ export function OpenRouterKeyGate({
             </p>
             <p>
               Create a key on OpenRouter, set it as{" "}
-              <code>OPENROUTER_API_KEY</code>, restart OpenSEO, then confirm
-              here. The{" "}
+              <code>OPENROUTER_API_KEY</code>, restart {BRAND_NAME}, then
+              confirm here. The{" "}
               <Link
                 className="underline underline-offset-2 hover:text-foreground"
                 to="/help/openrouter-api-key"

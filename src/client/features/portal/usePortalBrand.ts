@@ -3,7 +3,8 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getPortalBrand } from "@/serverFunctions/portal";
 import { DEFAULT_PORTAL_BRAND, type PortalBrandConfig } from "@/shared/portal";
 
-export const portalBrandQueryOptions = () =>
+import { BRAND_NAME } from "@/shared/brand";
+const portalBrandQueryOptions = () =>
   queryOptions({
     queryKey: ["portal", "brand"] as const,
     queryFn: () => getPortalBrand(),
@@ -27,7 +28,7 @@ export function usePortalBrand(): PortalBrandConfig {
       new Set([
         previousBrandRef.current,
         DEFAULT_PORTAL_BRAND.brandName,
-        "OpenSEO",
+        BRAND_NAME,
       ]),
     );
     for (const prev of candidates) {
@@ -56,7 +57,8 @@ export function usePortalBrand(): PortalBrandConfig {
         link.href = iconHref;
       } else {
         const size = link.getAttribute("sizes");
-        link.href = size === "16x16" ? "/favicon-16x16.png" : "/favicon-32x32.png";
+        link.href =
+          size === "16x16" ? "/favicon-16x16.png" : "/favicon-32x32.png";
       }
     });
   }, [brand.logoUrl]);

@@ -37,7 +37,7 @@ import type {
 } from "./types";
 
 /** How long a finished run waits for a human before it is only a record. */
-export const APPROVAL_WINDOW_MS = 24 * 60 * 60_000;
+const APPROVAL_WINDOW_MS = 24 * 60 * 60_000;
 
 const TERMINAL_STATUSES = new Set<AgencyRun["status"]>([
   "completed",
@@ -80,7 +80,11 @@ export async function tickRun(
   }
 
   const now = deps.now();
-  if (options.dueOnly && run.nextActionAt && run.nextActionAt > now.toISOString()) {
+  if (
+    options.dueOnly &&
+    run.nextActionAt &&
+    run.nextActionAt > now.toISOString()
+  ) {
     return result(
       false,
       `Not due until ${run.nextActionAt}.`,
@@ -230,7 +234,8 @@ async function runQualityReview(
     auditTaskOutputSchema,
   );
   const auditStatus =
-    auditOutput?.auditStatus === "completed" || auditOutput?.auditStatus === "failed"
+    auditOutput?.auditStatus === "completed" ||
+    auditOutput?.auditStatus === "failed"
       ? auditOutput.auditStatus
       : "unknown";
 
@@ -415,7 +420,9 @@ export async function runObjective(
   const started = await startRun(deps, input);
   let last: AgencyTickResult = {
     advanced: false,
-    note: started.created ? "Run planned." : "An open run already covered this.",
+    note: started.created
+      ? "Run planned."
+      : "An open run already covered this.",
     snapshot: started.snapshot,
   };
   const maxSteps = input.maxSteps ?? 4;
@@ -450,4 +457,3 @@ async function resolveBilling(
 }
 
 export { startRun, getSnapshot };
-export type { PlanInput };

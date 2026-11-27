@@ -19,8 +19,6 @@ export {
   saasPlansListSchema,
   workspaceStatusSchema,
   type PortalBrandConfig,
-  type SaasPlanTier,
-  type WorkspaceStatus,
 };
 
 const KV_BRAND_KEY = "portal:brand:v1";

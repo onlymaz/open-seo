@@ -6,6 +6,7 @@ import {
 } from "@/client/features/help/SecretHelpPage";
 import { pageHead } from "@/client/lib/pageHead";
 
+import { BRAND_NAME } from "@/shared/brand";
 const OPENROUTER_KEYS_URL = "https://openrouter.ai/settings/keys";
 
 export const Route = createFileRoute("/_app/help/openrouter-api-key")({
@@ -47,9 +48,9 @@ function OpenrouterApiKeyHelpPage() {
       title="Set up your OpenRouter API key"
       intro={
         <>
-          OpenSEO needs the <code>OPENROUTER_API_KEY</code> secret before AI
-          features like SAM, the in-app SEO agent, can run. It is optional —
-          everything else in OpenSEO works without it.
+          {BRAND_NAME} needs the <code>OPENROUTER_API_KEY</code> secret before
+          AI features like SAM, the in-app SEO agent, can run. It is optional —
+          everything else in {BRAND_NAME} works without it.
         </>
       }
       everyAppIntro="SAM, prompt suggestions and website research run on OpenRouter. On Every App the gateway holds the key once, for every app."
@@ -71,7 +72,7 @@ function OpenrouterApiKeyHelpPage() {
               </li>
             </ul>
           </li>
-          <li>Restart OpenSEO.</li>
+          <li>Restart {BRAND_NAME}.</li>
         </>
       }
       everyAppSteps={
@@ -83,7 +84,7 @@ function OpenrouterApiKeyHelpPage() {
             the key:
             <CommandBlock command="pnpm everyapp secret set OPENROUTER_API_KEY" />
           </li>
-          <li>Reload OpenSEO.</li>
+          <li>Reload {BRAND_NAME}.</li>
         </>
       }
       dashboardPasteStep="Paste your OpenRouter API key and save."

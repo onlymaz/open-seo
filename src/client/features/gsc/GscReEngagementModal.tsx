@@ -17,6 +17,7 @@ import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getGscGrantStatus } from "@/serverFunctions/gsc";
 import { dismissGscNudge } from "@/serverFunctions/onboarding";
 
+import { BRAND_NAME } from "@/shared/brand";
 /**
  * One-time prompt nudging users who finished onboarding without the Search
  * Console step (legacy users, and users onboarded by an agent) to connect GSC. Hosted-only because this is
@@ -117,8 +118,8 @@ export function GscReEngagementModal({
             Connect Google Search Console
           </DialogTitle>
           <DialogDescription>
-            Bring your real clicks, impressions, and rankings into OpenSEO and
-            query them from Claude or Codex over MCP. It never uses credits.
+            Bring your real clicks, impressions, and rankings into {BRAND_NAME}{" "}
+            and query them from Claude or Codex over MCP. It never uses credits.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

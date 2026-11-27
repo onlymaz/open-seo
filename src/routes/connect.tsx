@@ -10,6 +10,7 @@ import {
 import { getSignInHref, OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { pageHead } from "@/client/lib/pageHead";
 
+import { BRAND_NAME } from "@/shared/brand";
 export const Route = createFileRoute("/connect")({
   head: () => pageHead("Connect"),
   // Reads the authorize params from window.location, which only the browser
@@ -68,11 +69,11 @@ function ConnectPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Connecting OpenSEO"
+        title={`Connecting ${BRAND_NAME}`}
         helperText="This takes a few seconds. You'll go back to your AI app when it's done."
         footer={
           <p className="text-center text-sm text-muted-foreground">
-            Already have an OpenSEO account?{" "}
+            Already have an account?{" "}
             <a href={signInHref} className="underline">
               Sign in
             </a>

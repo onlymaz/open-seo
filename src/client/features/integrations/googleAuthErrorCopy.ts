@@ -2,6 +2,7 @@ import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { ACCOUNT_DELETION_SCHEDULED_ERROR } from "@/shared/account-deletion";
 import { CHATGPT_EMAIL_NOT_VERIFIED_CODE } from "@/shared/chatgpt-sign-in";
 
+import { BRAND_NAME } from "@/shared/brand";
 /**
  * Plain-language copy for OAuth failures, shared by the connect-surface
  * inline alert (GoogleLinkErrorAlert) and the /auth-error fallback page.
@@ -24,8 +25,7 @@ export function googleAuthErrorCopy(
     case ACCOUNT_DELETION_SCHEDULED_ERROR:
       return {
         title: "This account is being deleted",
-        description:
-          `You asked us to delete this account, so it can't be signed in to. To keep it, email ${SUPPORT_EMAIL} before the deletion date.`,
+        description: `You asked us to delete this account, so it can't be signed in to. To keep it, email ${SUPPORT_EMAIL} before the deletion date.`,
       };
     // Sign-in with Google or ChatGPT reached an existing account it may not
     // be attached to: the provider hasn't verified the email, or the account
@@ -39,8 +39,7 @@ export function googleAuthErrorCopy(
     case CHATGPT_EMAIL_NOT_VERIFIED_CODE:
       return {
         title: "Verify your email with ChatGPT first",
-        description:
-          "OpenAI hasn't verified the email on your ChatGPT account, so we can't create an OpenSEO account from it. Verify it in ChatGPT, or sign up with Google or email.",
+        description: `OpenAI hasn't verified the email on your ChatGPT account, so we can't create an ${BRAND_NAME} account from it. Verify it in ChatGPT, or sign up with Google or email.`,
       };
     case "state_mismatch":
       return {
@@ -57,7 +56,7 @@ export function googleAuthErrorCopy(
     case "scope_not_granted":
       return {
         title: `${what} is missing a permission`,
-        description: `OpenSEO didn't get access to your ${providerLabel ?? "Google"} data because a box on Google's permission screen wasn't checked. Try again and check every box before you continue.`,
+        description: `${BRAND_NAME} didn't get access to your ${providerLabel ?? "Google"} data because a box on Google's permission screen wasn't checked. Try again and check every box before you continue.`,
       };
     case "connection_save_failed":
       return {

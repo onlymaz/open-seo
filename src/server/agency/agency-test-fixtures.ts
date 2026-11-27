@@ -30,7 +30,7 @@ export const BILLING: AgencyBillingContext = {
 
 export const TARGET = "https://example.com/";
 
-export function clone<T>(value: T): T {
+function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
@@ -46,7 +46,10 @@ export const summarySchema = z.object({
 });
 
 /** Read a JSON column the way production code does, failing loudly in tests. */
-export function readJson<S extends z.ZodType>(raw: string | null, schema: S): z.output<S> {
+export function readJson<S extends z.ZodType>(
+  raw: string | null,
+  schema: S,
+): z.output<S> {
   const parsed = parseJsonWithSchema(raw, schema);
   if (!parsed) throw new Error(`unexpected JSON in test: ${raw ?? "null"}`);
   return parsed;
@@ -77,16 +80,19 @@ export class MemoryStore implements AgencyStore {
   }
 
   async findOpenRun(projectId: string, targetUrl: string) {
-    const open = ["planning", "awaiting_external", "running", "awaiting_approval"];
-    return (
-      clone(
-        [...this.runs.values()].find(
-          (run) =>
-            run.projectId === projectId &&
-            run.targetUrl === targetUrl &&
-            open.includes(run.status),
-        ) ?? null,
-      )
+    const open = [
+      "planning",
+      "awaiting_external",
+      "running",
+      "awaiting_approval",
+    ];
+    return clone(
+      [...this.runs.values()].find(
+        (run) =>
+          run.projectId === projectId &&
+          run.targetUrl === targetUrl &&
+          open.includes(run.status),
+      ) ?? null,
     );
   }
 
@@ -145,13 +151,12 @@ export class MemoryStore implements AgencyStore {
   }
 
   async getFindings(runId: string) {
-    return clone(
-      [...this.findings.values()].filter((f) => f.runId === runId),
-    );
+    return clone([...this.findings.values()].filter((f) => f.runId === runId));
   }
 
   async insertFindings(findings: AgencyFinding[]) {
-    for (const finding of findings) this.findings.set(finding.id, clone(finding));
+    for (const finding of findings)
+      this.findings.set(finding.id, clone(finding));
   }
 
   async updateFinding(findingId: string, patch: Partial<AgencyFinding>) {
@@ -172,7 +177,8 @@ export class MemoryStore implements AgencyStore {
 }
 
 export class FakeAudit implements AuditGateway {
-  started: Array<{ projectId: string; startUrl: string; maxPages: number }> = [];
+  started: Array<{ projectId: string; startUrl: string; maxPages: number }> =
+    [];
   auditId = "audit_fixture_1";
   failStart: Error | null = null;
   state: AuditStatusView = {

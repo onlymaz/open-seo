@@ -24,6 +24,7 @@ import {
   isCrawlerAccessExpired,
 } from "@/shared/crawler-access";
 
+import { BRAND_NAME } from "@/shared/brand";
 /**
  * Shown instead of the generic crawl warnings when a Shopify storefront
  * throttled or refused the crawl. Shopify's own fix is a crawler-access
@@ -190,7 +191,7 @@ export function ShopifyCrawlWarning({
               Shopify rate-limits crawlers it hasn't authorized, so parts of
               this report are missing.
               {canStoreCrawlerAccess
-                ? " If you own this store, authorizing OpenSEO takes about a minute."
+                ? ` If you own this store, authorizing ${BRAND_NAME} takes about a minute.`
                 : null}
             </p>
           </>

@@ -34,7 +34,7 @@ export interface PageMetaUpdatePayload {
   previousDescription?: string;
 }
 
-export interface DispatchResult {
+interface DispatchResult {
   success: boolean;
   backupPath?: string;
   error?: string;
@@ -49,17 +49,30 @@ export interface SshCommandOutput {
 }
 
 export interface SshExecutor {
-  runCommand(config: SshConnectionConfig, command: string): Promise<SshCommandOutput>;
+  runCommand(
+    config: SshConnectionConfig,
+    command: string,
+  ): Promise<SshCommandOutput>;
   readFile(config: SshConnectionConfig, remotePath: string): Promise<string>;
-  writeFile(config: SshConnectionConfig, remotePath: string, content: string): Promise<void>;
-  copyFile(config: SshConnectionConfig, sourcePath: string, destPath: string): Promise<void>;
+  writeFile(
+    config: SshConnectionConfig,
+    remotePath: string,
+    content: string,
+  ): Promise<void>;
+  copyFile(
+    config: SshConnectionConfig,
+    sourcePath: string,
+    destPath: string,
+  ): Promise<void>;
   fileExists(config: SshConnectionConfig, remotePath: string): Promise<boolean>;
 }
 
-export interface SshDispatcherDeps {
+interface SshDispatcherDeps {
   executor?: SshExecutor;
   now?: () => Date;
-  verifyHttp?: (url: string) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+  verifyHttp?: (
+    url: string,
+  ) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
 }
 
 export class SshDispatchError extends Error {
@@ -95,15 +108,15 @@ export function formatBackupTimestamp(date: Date): string {
 }
 
 /** Generates a timestamped backup path (e.g. /path/to/index.html.bak-20261119-223000) */
-export function generateBackupPath(pagePath: string, date: Date = new Date()): string {
+export function generateBackupPath(
+  pagePath: string,
+  date: Date = new Date(),
+): string {
   return `${pagePath}.bak-${formatBackupTimestamp(date)}`;
 }
 
 export function escapeHtmlText(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 export function escapeHtmlAttr(str: string): string {
@@ -115,11 +128,12 @@ export function escapeHtmlAttr(str: string): string {
 }
 
 const TITLE_TAG_REGEX = /<title\b([^>]*)>([\s\S]*?)<\/title>/i;
-const META_DESC_REGEX = /<meta\b(?=[^>]*\bname\s*=\s*(["'])description\1)[^>]*\/?>/i;
+const META_DESC_REGEX =
+  /<meta\b(?=[^>]*\bname\s*=\s*(["'])description\1)[^>]*\/?>/i;
 const HEAD_TAG_REGEX = /<head\b([^>]*)>/i;
 const HTML_TAG_REGEX = /<html\b([^>]*)>/i;
 
-export interface HtmlMetaUpdateResult {
+interface HtmlMetaUpdateResult {
   updatedHtml: string;
   titleUpdated: boolean;
   titleInserted: boolean;
@@ -220,7 +234,7 @@ export function updateHtmlMetaTags(
 /**
  * Default executor that delegates SSH & SFTP operations to python paramiko runner.
  */
-export class PythonParamikoExecutor implements SshExecutor {
+class PythonParamikoExecutor implements SshExecutor {
   private scriptPath: string;
 
   constructor(scriptPath?: string) {
@@ -300,8 +314,10 @@ export class PythonParamikoExecutor implements SshExecutor {
           };
 
           if (!parsed.success) {
-            const errorMsg = parsed.error || (parsed.stderr as string) || "Unknown error";
-            const code = (parsed.errorType as SshDispatchError["code"]) || "GENERIC";
+            const errorMsg =
+              parsed.error || (parsed.stderr as string) || "Unknown error";
+            const code =
+              (parsed.errorType as SshDispatchError["code"]) || "GENERIC";
             reject(new SshDispatchError(errorMsg, code));
             return;
           }
@@ -322,7 +338,10 @@ export class PythonParamikoExecutor implements SshExecutor {
     });
   }
 
-  async runCommand(config: SshConnectionConfig, command: string): Promise<SshCommandOutput> {
+  async runCommand(
+    config: SshConnectionConfig,
+    command: string,
+  ): Promise<SshCommandOutput> {
     const res = await this.callRunner<{
       success: boolean;
       exitCode: number;
@@ -346,7 +365,10 @@ export class PythonParamikoExecutor implements SshExecutor {
     };
   }
 
-  async fileExists(config: SshConnectionConfig, remotePath: string): Promise<boolean> {
+  async fileExists(
+    config: SshConnectionConfig,
+    remotePath: string,
+  ): Promise<boolean> {
     const res = await this.callRunner<{ exists: boolean }>({
       host: config.host,
       port: config.port,
@@ -360,7 +382,10 @@ export class PythonParamikoExecutor implements SshExecutor {
     return Boolean(res.exists);
   }
 
-  async readFile(config: SshConnectionConfig, remotePath: string): Promise<string> {
+  async readFile(
+    config: SshConnectionConfig,
+    remotePath: string,
+  ): Promise<string> {
     const res = await this.callRunner<{ content: string }>({
       host: config.host,
       port: config.port,
@@ -374,7 +399,11 @@ export class PythonParamikoExecutor implements SshExecutor {
     return res.content;
   }
 
-  async writeFile(config: SshConnectionConfig, remotePath: string, content: string): Promise<void> {
+  async writeFile(
+    config: SshConnectionConfig,
+    remotePath: string,
+    content: string,
+  ): Promise<void> {
     await this.callRunner({
       host: config.host,
       port: config.port,
@@ -388,7 +417,11 @@ export class PythonParamikoExecutor implements SshExecutor {
     });
   }
 
-  async copyFile(config: SshConnectionConfig, sourcePath: string, destPath: string): Promise<void> {
+  async copyFile(
+    config: SshConnectionConfig,
+    sourcePath: string,
+    destPath: string,
+  ): Promise<void> {
     await this.callRunner({
       host: config.host,
       port: config.port,
@@ -472,7 +505,8 @@ export async function applyMetaTagsViaSsh(
     try {
       await executor.writeFile(config, payload.pagePath, updatedHtml);
     } catch (writeErr) {
-      const msg = writeErr instanceof Error ? writeErr.message : String(writeErr);
+      const msg =
+        writeErr instanceof Error ? writeErr.message : String(writeErr);
       return {
         success: false,
         backupPath,
@@ -488,16 +522,19 @@ export async function applyMetaTagsViaSsh(
     const escapedDesc = escapeHtmlAttr(payload.newDescription);
 
     const titleVerified =
-      readBackHtml.includes(escapedTitle) || readBackHtml.includes(payload.newTitle);
+      readBackHtml.includes(escapedTitle) ||
+      readBackHtml.includes(payload.newTitle);
     const descVerified =
-      readBackHtml.includes(escapedDesc) || readBackHtml.includes(payload.newDescription);
+      readBackHtml.includes(escapedDesc) ||
+      readBackHtml.includes(payload.newDescription);
 
     if (!titleVerified || !descVerified) {
       return {
         success: false,
         backupPath,
         verified: false,
-        error: "Verification failed: updated content on disk did not contain expected title or description",
+        error:
+          "Verification failed: updated content on disk did not contain expected title or description",
         deployedAt,
       };
     }
@@ -511,7 +548,8 @@ export async function applyMetaTagsViaSsh(
           const body = await httpRes.text();
           httpVerified =
             (body.includes(escapedTitle) || body.includes(payload.newTitle)) &&
-            (body.includes(escapedDesc) || body.includes(payload.newDescription));
+            (body.includes(escapedDesc) ||
+              body.includes(payload.newDescription));
         } else {
           httpVerified = false;
         }
@@ -545,7 +583,7 @@ export interface BlogPostDeployPayload {
   basePath?: string;
 }
 
-export interface BlogDeployResult {
+interface BlogDeployResult {
   success: boolean;
   publishedUrl: string;
   targetFilePath: string;
@@ -603,12 +641,18 @@ export async function publishBlogPostViaSsh(
 
   try {
     // 1. Write the blog post file to disk
-    await executor.writeFile(config, payload.targetFilePath, payload.htmlContent);
+    await executor.writeFile(
+      config,
+      payload.targetFilePath,
+      payload.htmlContent,
+    );
 
     // 2. Update sitemap.xml if present (derive base dir from targetFilePath when omitted)
     let sitemapUpdated = false;
     const derivedBase = payload.targetFilePath.replace(/\/blog\/[^/]+$/, "/");
-    const basePath = payload.basePath || (derivedBase !== payload.targetFilePath ? derivedBase : "");
+    const basePath =
+      payload.basePath ||
+      (derivedBase !== payload.targetFilePath ? derivedBase : "");
     const sitemapPath = basePath
       ? `${basePath.replace(/\/+$/, "")}/sitemap.xml`
       : "sitemap.xml";

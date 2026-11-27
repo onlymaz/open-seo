@@ -11,14 +11,10 @@ import { z } from "zod";
 import { startRun } from "./director";
 import { tickRun } from "./orchestrator";
 import { appendEvent } from "./events";
-import type {
-  AgencyBillingContext,
-  AgencyDeps,
-  AgencyRun,
-} from "./types";
+import type { AgencyBillingContext, AgencyDeps, AgencyRun } from "./types";
 
-export const missionKindSchema = z.enum(["striking_distance", "technical_audit"]);
-export type MissionKind = z.infer<typeof missionKindSchema>;
+const missionKindSchema = z.enum(["striking_distance", "technical_audit"]);
+type MissionKind = z.infer<typeof missionKindSchema>;
 
 export interface ProjectCadenceConfig {
   projectId: string;
@@ -28,7 +24,7 @@ export interface ProjectCadenceConfig {
   enabledMissions: Array<"striking_distance" | "technical_audit">;
 }
 
-export interface ScheduledMissionTrigger {
+interface ScheduledMissionTrigger {
   projectId: string;
   kind: "striking_distance" | "technical_audit";
   reason: string;
@@ -36,7 +32,7 @@ export interface ScheduledMissionTrigger {
   triggeredAt: string;
 }
 
-export interface AutonomousDecision {
+interface AutonomousDecision {
   shouldRun: boolean;
   reason: string;
   plannedObjective?: string;
@@ -96,9 +92,10 @@ export function evaluateProjectSchedule(
   const isCadenceDue = isInitialRun || elapsedHours >= config.intervalHours;
 
   if (isCadenceDue) {
-    const missionKind: "striking_distance" | "technical_audit" = config.enabledMissions.includes("technical_audit")
-      ? "technical_audit"
-      : "striking_distance";
+    const missionKind: "striking_distance" | "technical_audit" =
+      config.enabledMissions.includes("technical_audit")
+        ? "technical_audit"
+        : "striking_distance";
 
     const reason = isInitialRun
       ? `No previous run exists; initial cadence trigger.`
@@ -152,13 +149,16 @@ export async function scheduleAutonomousMissions(
     const runs = await deps.store.listRuns(config.projectId, 20);
     const sortedRuns = sort(
       runs,
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
     const lastRun = sortedRuns[0] ?? null;
     const lastRunAt = lastRun ? new Date(lastRun.createdAt) : null;
 
     // Check GSC summary if GSC gateway is available and striking distance is enabled
-    let gscDataSummary: { totalQueries: number; strikingDistanceCount: number } | undefined;
+    let gscDataSummary:
+      | { totalQueries: number; strikingDistanceCount: number }
+      | undefined;
     if (deps.gsc && config.enabledMissions.includes("striking_distance")) {
       try {
         const performanceRows = await deps.gsc.getPerformance({
@@ -182,20 +182,29 @@ export async function scheduleAutonomousMissions(
     }
 
     const now = deps.now();
-    const decision = evaluateProjectSchedule(config, lastRunAt, gscDataSummary, now);
+    const decision = evaluateProjectSchedule(
+      config,
+      lastRunAt,
+      gscDataSummary,
+      now,
+    );
 
     if (!decision.shouldRun) {
       continue;
     }
 
     // Skip if an open run already exists for this project and URL
-    const openRun = await deps.store.findOpenRun(config.projectId, config.gscSiteUrl);
+    const openRun = await deps.store.findOpenRun(
+      config.projectId,
+      config.gscSiteUrl,
+    );
     if (openRun) {
       continue;
     }
 
     const missionKind = decision.trigger?.kind ?? "technical_audit";
-    const objectiveKind = missionKind === "striking_distance" ? "striking_distance" : "site_audit";
+    const objectiveKind =
+      missionKind === "striking_distance" ? "striking_distance" : "site_audit";
     const objective =
       decision.plannedObjective ??
       (missionKind === "striking_distance"
@@ -228,7 +237,11 @@ export async function scheduleAutonomousMissions(
     });
 
     // Advance the mission through initial specialist collection
-    await tickRun(deps, run.id, options?.billing ? { billing: options.billing } : {});
+    await tickRun(
+      deps,
+      run.id,
+      options?.billing ? { billing: options.billing } : {},
+    );
 
     const updated = (await deps.store.getRun(run.id)) ?? run;
     scheduledRuns.push(updated);

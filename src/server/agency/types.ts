@@ -30,7 +30,7 @@ export type AgencyFindingStatus = "proposed" | "validated" | "rejected";
 export type AgencySeverity = "critical" | "warning" | "info";
 
 /** The task kinds this slice knows how to execute. */
-export type AgencyTaskKind =
+type AgencyTaskKind =
   | "site_audit"
   | "striking_distance"
   | "competitor_analysis"
@@ -97,7 +97,7 @@ export type AgencyEvent = {
 };
 
 /** What one audit finding points at. Stored verbatim as `evidenceJson`. */
-export type AuditFindingEvidence = {
+type AuditFindingEvidence = {
   source: "site_audit";
   auditId: string;
   issueType: string;
@@ -257,7 +257,9 @@ export type AuditStatusView = {
  * adapter in `runtime.ts` binds it to AuditService; tests bind it to fixtures.
  */
 export type AuditGateway = {
-  resolveLimitTier: (customer: AgencyBillingContext) => Promise<AuditLimitTierName>;
+  resolveLimitTier: (
+    customer: AgencyBillingContext,
+  ) => Promise<AuditLimitTierName>;
   start: (input: {
     actorUserId: string;
     billingCustomer: AgencyBillingContext;

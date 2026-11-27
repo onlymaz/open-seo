@@ -2,8 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { Package } from "lucide-react";
 import { CopyButton } from "@/client/components/CopyButton";
 
-export const AGENT_SETUP_DESCRIPTION =
-  "Paste this prompt into your agent to automatically configure OpenSEO for you.";
+import { BRAND_NAME } from "@/shared/brand";
+export const AGENT_SETUP_DESCRIPTION = `Paste this prompt into your agent to automatically configure ${BRAND_NAME} for you.`;
 
 export function AgentSetupPanel({
   prompt,

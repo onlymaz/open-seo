@@ -8,14 +8,14 @@
  * Falls back gracefully to heuristic formulation if offline or during unit tests.
  */
 
-export interface StrategicAngle {
+interface StrategicAngle {
   angleName: string;
   title: string;
   description: string;
   rationale: string;
 }
 
-export interface AgentDeliberationResult {
+interface AgentDeliberationResult {
   intentAnalysis: string;
   angles: StrategicAngle[];
   chosenTitle: string;
@@ -55,12 +55,15 @@ export async function runAgenticSeoStrategist(
 
   // 1. In dev server / worker environment, bridge to Node Vite middleware to bypass Miniflare sandbox restrictions
   try {
-    const bridgeRes = await fetch("http://127.0.0.1:3001/api/agency/ai-deliberate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input }),
-      signal: AbortSignal.timeout(12000),
-    });
+    const bridgeRes = await fetch(
+      "http://127.0.0.1:3001/api/agency/ai-deliberate",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input }),
+        signal: AbortSignal.timeout(12000),
+      },
+    );
     if (bridgeRes.ok) {
       const result = (await bridgeRes.json()) as AgentDeliberationResult;
       if (result && result.chosenTitle) {
@@ -288,12 +291,15 @@ export async function runAgenticBlogDrafter(
 
   // 1. Try local Node Vite bridge
   try {
-    const bridgeRes = await fetch("http://127.0.0.1:3001/api/agency/ai-blog-draft", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input }),
-      signal: AbortSignal.timeout(20000),
-    });
+    const bridgeRes = await fetch(
+      "http://127.0.0.1:3001/api/agency/ai-blog-draft",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input }),
+        signal: AbortSignal.timeout(20000),
+      },
+    );
     if (bridgeRes.ok) {
       const result = (await bridgeRes.json()) as BlogDrafterResult;
       if (result && result.title && result.contentHtml) {
@@ -402,7 +408,9 @@ Return ONLY valid JSON matching this schema with NO markdown fences:
       faqList?: Array<{ question: string; answer: string }>;
     };
 
-    let title = (parsed.title || `${input.focusKeyword} Guide | Text Humanize`).trim();
+    let title = (
+      parsed.title || `${input.focusKeyword} Guide | Text Humanize`
+    ).trim();
     if (title.length > 60) title = title.slice(0, 57) + "...";
 
     let desc = (parsed.metaDescription || "").trim();

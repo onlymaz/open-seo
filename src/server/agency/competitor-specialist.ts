@@ -19,13 +19,13 @@ import type {
   CompetitorGap,
 } from "./types";
 
-export interface AnalyzeCompetitorGapsParams {
+interface AnalyzeCompetitorGapsParams {
   targetUrl: string;
   focusKeyword: string;
   fetchHtml?: (url: string) => Promise<string>;
 }
 
-export type CompetitorAnalysisResult = CompetitorAnalysisEvidence;
+type CompetitorAnalysisResult = CompetitorAnalysisEvidence;
 
 function capitalizeWords(text: string): string {
   return text.trim().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -52,8 +52,12 @@ export function extractTitle(html: string): { title: string; length: number } {
 }
 
 /** Extracts clean content from <meta name="description"> tag. */
-export function extractMetaDescription(html: string): { description: string; length: number } {
-  const tagMatch = /<meta\b(?=[^>]*\bname\s*=\s*(["'])description\1)[^>]*\/?>/i.exec(html);
+export function extractMetaDescription(html: string): {
+  description: string;
+  length: number;
+} {
+  const tagMatch =
+    /<meta\b(?=[^>]*\bname\s*=\s*(["'])description\1)[^>]*\/?>/i.exec(html);
   if (!tagMatch) return { description: "", length: 0 };
   const contentMatch = /\bcontent\s*=\s*(["'])([\s\S]*?)\1/i.exec(tagMatch[0]);
   if (!contentMatch) return { description: "", length: 0 };
@@ -75,11 +79,15 @@ export function extractHeadings(html: string, level: "h1" | "h2"): string[] {
 
 /** Checks for presence of application/ld+json schema scripts. */
 export function checkJsonLdSchema(html: string): boolean {
-  return /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i.test(html);
+  return /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i.test(
+    html,
+  );
 }
 
 /** Returns competitor benchmarks for a target keyword. */
-export function getCompetitorBenchmarks(focusKeyword: string): CompetitorBenchmark[] {
+export function getCompetitorBenchmarks(
+  focusKeyword: string,
+): CompetitorBenchmark[] {
   const kw = focusKeyword.toLowerCase();
   if (/humaniz|bypass.*ai|undetectable/i.test(kw)) {
     return [
@@ -87,22 +95,38 @@ export function getCompetitorBenchmarks(focusKeyword: string): CompetitorBenchma
         domain: "undetectable.ai",
         url: "https://undetectable.ai/",
         title: "Undetectable AI — #1 AI Humanizer & Bypass AI Detection",
-        description: "Bypass all AI detectors with our award-winning AI humanizer. Turn AI text into natural human writing. Free online tool — try it now!",
-        strengths: ["Front-loads keyword", "Authority proof (#1)", "Explicit CTA", "SoftwareApplication schema"],
+        description:
+          "Bypass all AI detectors with our award-winning AI humanizer. Turn AI text into natural human writing. Free online tool — try it now!",
+        strengths: [
+          "Front-loads keyword",
+          "Authority proof (#1)",
+          "Explicit CTA",
+          "SoftwareApplication schema",
+        ],
       },
       {
         domain: "quillbot.com",
         url: "https://quillbot.com/ai-humanizer",
         title: "AI Humanizer — Convert AI to Human Text | QuillBot",
-        description: "Humanize AI text in seconds with QuillBot's free AI Humanizer. Make writing undetectable, fluent, and authentic. Get started today.",
-        strengths: ["Brand recall", "Action-oriented description", "FAQ & Breadcrumb structured data"],
+        description:
+          "Humanize AI text in seconds with QuillBot's free AI Humanizer. Make writing undetectable, fluent, and authentic. Get started today.",
+        strengths: [
+          "Brand recall",
+          "Action-oriented description",
+          "FAQ & Breadcrumb structured data",
+        ],
       },
       {
         domain: "phrasly.ai",
         url: "https://phrasly.ai/",
         title: "Phrasly.AI: Bypass AI Detection & Humanize Text",
-        description: "Transform AI generated content into undetectable human-grade text. Beat Turnitin, GPTZero, and Originality. Fast, easy, and accurate.",
-        strengths: ["Targets search intent", "Mentions detector targets", "Concise benefits"],
+        description:
+          "Transform AI generated content into undetectable human-grade text. Beat Turnitin, GPTZero, and Originality. Fast, easy, and accurate.",
+        strengths: [
+          "Targets search intent",
+          "Mentions detector targets",
+          "Concise benefits",
+        ],
       },
     ];
   }
@@ -114,7 +138,11 @@ export function getCompetitorBenchmarks(focusKeyword: string): CompetitorBenchma
       url: `https://top-ranker.com/${encodeURIComponent(focusKeyword)}`,
       title: `${cap} — Best Free Online Tool | Top Solutions`,
       description: `Looking for ${focusKeyword}? Discover top-rated features, instant setup, and maximum accuracy. Free online tool — try it now!`,
-      strengths: ["Optimal Title length", "Clear benefit statement", "Structured JSON-LD schema"],
+      strengths: [
+        "Optimal Title length",
+        "Clear benefit statement",
+        "Structured JSON-LD schema",
+      ],
     },
     {
       domain: "industry-leader.com",
@@ -127,7 +155,10 @@ export function getCompetitorBenchmarks(focusKeyword: string): CompetitorBenchma
 }
 
 /** Formulates an optimized Title (40–60 characters) engineered to beat competitors. */
-export function formulateCompetitiveTitle(focusKeyword: string, siteName = "Text Humanize"): string {
+export function formulateCompetitiveTitle(
+  focusKeyword: string,
+  siteName = "Text Humanize",
+): string {
   const cap = capitalizeWords(focusKeyword.trim());
   const candidate = `${cap} — Free Online Tool | ${siteName}`;
   if (candidate.length >= 40 && candidate.length <= 60) return candidate;
@@ -171,47 +202,113 @@ export function identifyGaps(params: {
   focusKeyword: string;
 }): CompetitorGap[] {
   const gaps: CompetitorGap[] = [];
-  const { title, titleLength, description, descriptionLength, h1Tags, hasJsonLdSchema, focusKeyword } = params;
+  const {
+    title,
+    titleLength,
+    description,
+    descriptionLength,
+    h1Tags,
+    hasJsonLdSchema,
+    focusKeyword,
+  } = params;
 
   if (titleLength === 0) {
-    gaps.push({ type: "title_length", issue: "Missing <title> tag on target page.", recommendation: "Add an optimized Title tag between 40 and 60 characters containing the focus keyword." });
+    gaps.push({
+      type: "title_length",
+      issue: "Missing <title> tag on target page.",
+      recommendation:
+        "Add an optimized Title tag between 40 and 60 characters containing the focus keyword.",
+    });
   } else if (titleLength > 60) {
-    gaps.push({ type: "title_length", issue: `Title tag exceeds recommended maximum (${titleLength} characters vs 60 max) and will be truncated with ellipsis in Google SERPs.`, recommendation: `Shorten Title tag to <= 60 characters while front-loading the target keyword "${focusKeyword}".` });
+    gaps.push({
+      type: "title_length",
+      issue: `Title tag exceeds recommended maximum (${titleLength} characters vs 60 max) and will be truncated with ellipsis in Google SERPs.`,
+      recommendation: `Shorten Title tag to <= 60 characters while front-loading the target keyword "${focusKeyword}".`,
+    });
   } else if (titleLength < 35) {
-    gaps.push({ type: "title_length", issue: `Title tag is too short (${titleLength} characters), underutilizing SERP pixel width.`, recommendation: "Expand Title tag to 40–60 characters to include CTR search modifiers and branding." });
+    gaps.push({
+      type: "title_length",
+      issue: `Title tag is too short (${titleLength} characters), underutilizing SERP pixel width.`,
+      recommendation:
+        "Expand Title tag to 40–60 characters to include CTR search modifiers and branding.",
+    });
   }
 
-  const titleHasKeyword = title.toLowerCase().includes(focusKeyword.toLowerCase());
-  const titleHasModifiers = /\b(free|online|tool|best|humanize|converter|bypass|detector|fast|easy|ai)\b/i.test(title);
+  const titleHasKeyword = title
+    .toLowerCase()
+    .includes(focusKeyword.toLowerCase());
+  const titleHasModifiers =
+    /\b(free|online|tool|best|humanize|converter|bypass|detector|fast|easy|ai)\b/i.test(
+      title,
+    );
   if (titleLength > 0 && (!titleHasKeyword || !titleHasModifiers)) {
     gaps.push({
       type: "title_modifiers",
-      issue: !titleHasKeyword ? `Title tag does not contain target keyword "${focusKeyword}".` : "Title tag lacks high-CTR search modifiers (such as 'Free', 'Online Tool', or 'Best').",
+      issue: !titleHasKeyword
+        ? `Title tag does not contain target keyword "${focusKeyword}".`
+        : "Title tag lacks high-CTR search modifiers (such as 'Free', 'Online Tool', or 'Best').",
       recommendation: `Front-load "${focusKeyword}" and include intent-matching modifiers to outrank competitors.`,
     });
   }
 
   if (descriptionLength === 0) {
-    gaps.push({ type: "description_length", issue: "Missing meta description tag.", recommendation: "Add a compelling meta description between 120 and 160 characters with a clear Call-to-Action." });
+    gaps.push({
+      type: "description_length",
+      issue: "Missing meta description tag.",
+      recommendation:
+        "Add a compelling meta description between 120 and 160 characters with a clear Call-to-Action.",
+    });
   } else if (descriptionLength > 160) {
-    gaps.push({ type: "description_length", issue: `Meta description exceeds optimal length (${descriptionLength} characters vs 160 max) and will be cut off on search results.`, recommendation: "Tighten meta description to 120–160 characters so the full message is visible." });
+    gaps.push({
+      type: "description_length",
+      issue: `Meta description exceeds optimal length (${descriptionLength} characters vs 160 max) and will be cut off on search results.`,
+      recommendation:
+        "Tighten meta description to 120–160 characters so the full message is visible.",
+    });
   } else if (descriptionLength < 100) {
-    gaps.push({ type: "description_length", issue: `Meta description is too brief (${descriptionLength} characters), leaving valuable snippet real estate unused.`, recommendation: "Expand meta description to 120–160 characters with clear benefits and a strong Call-to-Action." });
+    gaps.push({
+      type: "description_length",
+      issue: `Meta description is too brief (${descriptionLength} characters), leaving valuable snippet real estate unused.`,
+      recommendation:
+        "Expand meta description to 120–160 characters with clear benefits and a strong Call-to-Action.",
+    });
   }
 
-  const hasCta = /\b(try|get|start|convert|discover|explore|learn|check|use|sign up|bypass|now|today)\b/i.test(description);
+  const hasCta =
+    /\b(try|get|start|convert|discover|explore|learn|check|use|sign up|bypass|now|today)\b/i.test(
+      description,
+    );
   if (descriptionLength > 0 && !hasCta) {
-    gaps.push({ type: "description_cta", issue: "Meta description lacks a clear, persuasive Call-to-Action (CTA).", recommendation: "Add an explicit action prompt like 'Try it free now!' to improve organic click-through rates." });
+    gaps.push({
+      type: "description_cta",
+      issue: "Meta description lacks a clear, persuasive Call-to-Action (CTA).",
+      recommendation:
+        "Add an explicit action prompt like 'Try it free now!' to improve organic click-through rates.",
+    });
   }
 
   if (!hasJsonLdSchema) {
-    gaps.push({ type: "missing_schema", issue: "Target page lacks JSON-LD structured data (application/ld+json).", recommendation: "Implement JSON-LD schema (e.g. WebSite or SoftwareApplication) to qualify for Google rich snippet badges." });
+    gaps.push({
+      type: "missing_schema",
+      issue: "Target page lacks JSON-LD structured data (application/ld+json).",
+      recommendation:
+        "Implement JSON-LD schema (e.g. WebSite or SoftwareApplication) to qualify for Google rich snippet badges.",
+    });
   }
 
   if (h1Tags.length === 0) {
-    gaps.push({ type: "heading_structure", issue: "Target page lacks an <h1> heading tag.", recommendation: `Add a primary <h1> heading featuring "${focusKeyword}".` });
+    gaps.push({
+      type: "heading_structure",
+      issue: "Target page lacks an <h1> heading tag.",
+      recommendation: `Add a primary <h1> heading featuring "${focusKeyword}".`,
+    });
   } else if (h1Tags.length > 1) {
-    gaps.push({ type: "heading_structure", issue: `Target page has multiple <h1> headings (${h1Tags.length}), which dilutes keyword relevance.`, recommendation: "Maintain a single primary <h1> heading and convert secondary headers to <h2>." });
+    gaps.push({
+      type: "heading_structure",
+      issue: `Target page has multiple <h1> headings (${h1Tags.length}), which dilutes keyword relevance.`,
+      recommendation:
+        "Maintain a single primary <h1> heading and convert secondary headers to <h2>.",
+    });
   }
 
   return gaps;
@@ -219,7 +316,10 @@ export function identifyGaps(params: {
 
 async function defaultFetchHtml(url: string): Promise<string> {
   const response = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; OpenSEO-Bot/1.0; +https://openseo.dev)" },
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (compatible; OpenSEO-Bot/1.0; +https://openseo.dev)",
+    },
   });
   if (!response.ok) {
     throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
@@ -228,12 +328,15 @@ async function defaultFetchHtml(url: string): Promise<string> {
 }
 
 /** Analyzes competitor gaps for a target URL and focus keyword. */
-export async function analyzeCompetitorGaps(params: AnalyzeCompetitorGapsParams): Promise<CompetitorAnalysisResult> {
+export async function analyzeCompetitorGaps(
+  params: AnalyzeCompetitorGapsParams,
+): Promise<CompetitorAnalysisResult> {
   const fetcher = params.fetchHtml ?? defaultFetchHtml;
   const html = await fetcher(params.targetUrl);
 
   const { title, length: titleLength } = extractTitle(html);
-  const { description, length: descriptionLength } = extractMetaDescription(html);
+  const { description, length: descriptionLength } =
+    extractMetaDescription(html);
   const h1Tags = extractHeadings(html, "h1");
   const h2Tags = extractHeadings(html, "h2");
   const hasJsonLdSchema = checkJsonLdSchema(html);
@@ -263,7 +366,8 @@ export async function analyzeCompetitorGaps(params: AnalyzeCompetitorGapsParams)
   });
 
   const proposedTitle =
-    aiDeliberation.chosenTitle || formulateCompetitiveTitle(params.focusKeyword);
+    aiDeliberation.chosenTitle ||
+    formulateCompetitiveTitle(params.focusKeyword);
   const proposedDescription =
     aiDeliberation.chosenDescription ||
     formulateCompetitiveDescription(params.focusKeyword);
@@ -305,8 +409,14 @@ export async function runCompetitorAnalysisTask(
   const { run, task } = input;
   const now = deps.now();
 
-  const parsedInput = parseJsonWithSchema(task.inputJson, competitorAnalysisInputSchema);
-  const focusKeyword = parsedInput?.focusKeyword || extractKeywordFromObjective(run.objective) || "ai text humanizer";
+  const parsedInput = parseJsonWithSchema(
+    task.inputJson,
+    competitorAnalysisInputSchema,
+  );
+  const focusKeyword =
+    parsedInput?.focusKeyword ||
+    extractKeywordFromObjective(run.objective) ||
+    "ai text humanizer";
 
   await deps.store.updateTask(task.id, {
     status: "running",
@@ -316,8 +426,12 @@ export async function runCompetitorAnalysisTask(
   });
 
   try {
-    const analysis = await analyzeCompetitorGaps({ targetUrl: run.targetUrl, focusKeyword });
-    const severity = analysis.identifiedGaps.length >= 2 ? "critical" : "warning";
+    const analysis = await analyzeCompetitorGaps({
+      targetUrl: run.targetUrl,
+      focusKeyword,
+    });
+    const severity =
+      analysis.identifiedGaps.length >= 2 ? "critical" : "warning";
 
     const finding: AgencyFinding = {
       id: newId("finding"),
@@ -376,7 +490,10 @@ export async function runCompetitorAnalysisTask(
       updatedAt: now.toISOString(),
     });
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : "Failed to analyze competitor gaps";
+    const errorMsg =
+      error instanceof Error
+        ? error.message
+        : "Failed to analyze competitor gaps";
     await deps.store.updateTask(task.id, {
       status: "failed",
       errorCode: "competitor_analysis_failed",
@@ -401,16 +518,19 @@ export async function runCompetitorAnalysisTask(
   }
 }
 
-export function extractKeywordFromObjective(objective: string): string {
+function extractKeywordFromObjective(objective: string): string {
   const quoted = /["']([^"']+)["']/.exec(objective);
   if (quoted) return quoted[1].trim();
 
   // Semantic entity matching takes priority over greedy preposition matching
   if (/text\s*humaniz|humaniz/i.test(objective)) return "text humanizer";
-  if (/bypass\s*ai|ai\s*bypass|undetectable/i.test(objective)) return "bypass AI detection";
+  if (/bypass\s*ai|ai\s*bypass|undetectable/i.test(objective))
+    return "bypass AI detection";
   if (/ai\s*writer|ai\s*detector/i.test(objective)) return "AI detector";
 
-  const forMatch = /(?:for|keyword|query|term|on)\s+([^;,.\n]+)/i.exec(objective);
+  const forMatch = /(?:for|keyword|query|term|on)\s+([^;,.\n]+)/i.exec(
+    objective,
+  );
   if (forMatch) {
     let candidate = forMatch[1].trim();
     candidate = candidate.replace(/\s+(?:and|with|for)\s+.*$/i, "").trim();

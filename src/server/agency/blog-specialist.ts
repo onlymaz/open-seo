@@ -17,7 +17,7 @@ import type {
   BlogPostEvidence,
 } from "./types";
 
-export interface GenerateBlogPageOptions {
+interface GenerateBlogPageOptions {
   title: string;
   metaDescription: string;
   canonicalUrl: string;
@@ -30,7 +30,10 @@ export interface GenerateBlogPageOptions {
   siteOrigin?: string;
 }
 
-function resolveOriginFromUrl(rawUrl: string): { origin: string; brandName: string } {
+function resolveOriginFromUrl(rawUrl: string): {
+  origin: string;
+  brandName: string;
+} {
   try {
     const parsed = new URL(rawUrl);
     const host = parsed.hostname.replace(/^www\./, "");
@@ -136,7 +139,10 @@ ${opts.schemaJson}
 
 function extractKeywordFromFinding(f: AgencyFinding): string | null {
   try {
-    const evidence = JSON.parse(f.evidenceJson) as { focusKeyword?: string; query?: string };
+    const evidence = JSON.parse(f.evidenceJson) as {
+      focusKeyword?: string;
+      query?: string;
+    };
     return evidence.focusKeyword ?? evidence.query ?? null;
   } catch {
     return null;

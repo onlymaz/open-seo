@@ -27,7 +27,7 @@ import { auditFindingEvidenceSchema, parseJsonWithSchema } from "./json";
  * check (private-IP resolution, blocked hosts) when the specialist starts the
  * crawl, so the Director never blocks on DNS.
  */
-export function normalizeTargetUrl(raw: string): string {
+function normalizeTargetUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) {
     throw new AppError("VALIDATION_ERROR", "A target URL is required.");
@@ -84,7 +84,7 @@ function clampPages(requested: number | undefined): number {
  * objective with a site audit followed by review; a wider objective set is a
  * new branch here, not a new runtime.
  */
-export function planObjective(
+function planObjective(
   input: PlanInput & { targetUrl: string },
   at: Date = new Date(),
 ): { run: AgencyRun; tasks: AgencyTask[] } {
@@ -458,7 +458,7 @@ export async function getSnapshot(
   return { run, tasks, findings, events };
 }
 
-export type DirectorSummary = {
+type DirectorSummary = {
   verdict: "pass" | "warn" | "fail";
   auditId: string | null;
   pagesCrawled: number | null;
@@ -592,7 +592,7 @@ export function buildDirectorSummary(input: {
   };
 }
 
-export function severityRank(severity: AgencySeverity): number {
+function severityRank(severity: AgencySeverity): number {
   if (severity === "critical") return 0;
   if (severity === "warning") return 1;
   return 2;

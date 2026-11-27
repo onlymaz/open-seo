@@ -162,6 +162,8 @@ interface ImportMetaEnv {
   readonly VITE_OPENSEO_LEGACY_DOCKER?: string;
   /** Support address shown to customers (src/client/lib/support.ts). */
   readonly VITE_SUPPORT_EMAIL?: string;
+  /** Product name customers see (src/shared/brand.ts). */
+  readonly VITE_BRAND_NAME?: string;
 }
 
 interface ImportMeta {

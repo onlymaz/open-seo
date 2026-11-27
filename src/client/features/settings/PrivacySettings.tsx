@@ -9,6 +9,7 @@ import { Switch } from "@/client/components/ui/switch";
 import { useSession } from "@/lib/auth-client";
 import { setProductUpdatesOptIn } from "@/serverFunctions/product-updates";
 
+import { BRAND_NAME } from "@/shared/brand";
 export function PrivacySettings() {
   const choices = usePrivacyChoices();
   const { data: session, refetch } = useSession();
@@ -28,7 +29,8 @@ export function PrivacySettings() {
         <div>
           <p className="text-sm">Usage analytics</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Share usage analytics and session replays to help improve OpenSEO.
+            Share usage analytics and session replays to help improve{" "}
+            {BRAND_NAME}.
           </p>
         </div>
         <Switch

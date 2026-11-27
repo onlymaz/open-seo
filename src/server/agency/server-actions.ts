@@ -8,12 +8,7 @@ import { AppError } from "@/server/lib/errors";
 import { decideRun } from "./approval";
 import { startRun } from "./director";
 import { tickRun } from "./orchestrator";
-import type {
-  AgencyDeps,
-  AgencyFinding,
-  AgencyRun,
-  AgencyTask,
-} from "./types";
+import type { AgencyDeps, AgencyFinding, AgencyRun, AgencyTask } from "./types";
 
 /**
  * Resolves agency dependencies: returns injected deps or lazily imports
@@ -25,7 +20,7 @@ async function resolveDeps(deps?: AgencyDeps): Promise<AgencyDeps> {
   return createAgencyRuntime();
 }
 
-export type TriggerAgencyMissionParams = {
+type TriggerAgencyMissionParams = {
   projectId: string;
   objective: string;
   targetUrl: string;
@@ -34,27 +29,27 @@ export type TriggerAgencyMissionParams = {
   maxPages?: number;
 };
 
-export type TriggerAgencyMissionResult = {
+type TriggerAgencyMissionResult = {
   runId: string;
   status: string;
   stage: string;
 };
 
-export type ApprovalQueueItem = {
+type ApprovalQueueItem = {
   run: AgencyRun;
   tasks: AgencyTask[];
   findings: AgencyFinding[];
   summary: unknown;
 };
 
-export type SubmitRunDecisionParams = {
+type SubmitRunDecisionParams = {
   runId: string;
   decision: "approve" | "reject";
   reviewer: string;
   feedback?: string;
 };
 
-export type SubmitRunDecisionResult = {
+type SubmitRunDecisionResult = {
   success: boolean;
   newStatus: string;
 };

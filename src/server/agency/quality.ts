@@ -17,19 +17,19 @@ import {
   strikingDistanceEvidenceSchema,
 } from "./json";
 
-export type QualityCheck = {
+type QualityCheck = {
   id: string;
   ok: boolean;
   detail: string;
 };
 
-export type FindingDecision = {
+type FindingDecision = {
   findingId: string;
   status: "validated" | "rejected";
   note: string;
 };
 
-export type QualityResult = {
+type QualityResult = {
   verdict: "pass" | "warn" | "fail";
   checks: QualityCheck[];
   decisions: FindingDecision[];
@@ -310,14 +310,13 @@ export function reviewFindings(input: {
     {
       id: "audit_crawl_finished",
       ok: !hasAuditFindings || input.auditStatus === "completed",
-      detail:
-        !hasAuditFindings
-          ? "Performance query or competitor collection completed."
-          : input.auditStatus === "completed"
-            ? "The crawl reported completion."
-            : input.auditStatus === "failed"
-              ? "The crawl stopped early; findings cover part of the site."
-              : "The crawl's terminal state was not recorded.",
+      detail: !hasAuditFindings
+        ? "Performance query or competitor collection completed."
+        : input.auditStatus === "completed"
+          ? "The crawl reported completion."
+          : input.auditStatus === "failed"
+            ? "The crawl stopped early; findings cover part of the site."
+            : "The crawl's terminal state was not recorded.",
     },
   ];
 
@@ -371,5 +370,10 @@ export function reviewFindings(input: {
         : `${validated} of ${decisions.length} findings are backed by the audit record.`,
   });
 
-  return { verdict, checks, decisions, counts: { validated, rejected, total: decisions.length } };
+  return {
+    verdict,
+    checks,
+    decisions,
+    counts: { validated, rejected, total: decisions.length },
+  };
 }

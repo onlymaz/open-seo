@@ -40,6 +40,7 @@ import { BillingPeriodToggle } from "@/client/features/billing/BillingPeriodTogg
 import { TeamPlanCard } from "@/client/features/billing/TeamPlanCard";
 import { isMonthlyPlan } from "@/shared/billing";
 
+import { BRAND_NAME } from "@/shared/brand";
 // How long the post-checkout "finalizing" screen polls Autumn before giving
 // up and letting the user through anyway, and how often it polls.
 const FINALIZING_TIMEOUT_MS = 30_000;
@@ -299,7 +300,7 @@ function SubscribePage() {
         <div className="mx-auto max-w-md space-y-2 text-center">
           <img
             src="/transparent-logo.png"
-            alt="OpenSEO"
+            alt={BRAND_NAME}
             className="mx-auto mb-4 size-10 rounded-lg"
           />
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -308,8 +309,8 @@ function SubscribePage() {
               : isUpgradeFlow
                 ? "Upgrade your plan"
                 : firstName
-                  ? `Welcome to OpenSEO, ${firstName}!`
-                  : "Welcome to OpenSEO!"}
+                  ? `Welcome to ${BRAND_NAME}, ${firstName}!`
+                  : `Welcome to ${BRAND_NAME}!`}
           </h1>
           <p className="text-sm text-balance text-muted-foreground">
             SEO on your terms. All your SEO tools in one place at a fair price.

@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getStripeProjectsLoginAccount } from "@/serverFunctions/stripe-projects";
 
+import { BRAND_NAME } from "@/shared/brand";
 const loginResultSchema = z.object({ path: z.string() });
 
 /**
@@ -83,7 +84,7 @@ function StripeProjectsLoginPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Sign in to OpenSEO"
+        title={`Sign in to ${BRAND_NAME}`}
         helperText={`You opened this from Stripe Projects. You'll be signed in as ${account.email}.`}
       >
         <Button className="w-full" disabled={pending} onClick={signIn}>

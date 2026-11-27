@@ -33,11 +33,11 @@ export const BILLING_B: AgencyBillingContext = {
 
 export const TARGET_URL = "https://example.com/";
 
-export function clone<T>(value: T): T {
+function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
-export class VerificationMemoryStore implements AgencyStore {
+class VerificationMemoryStore implements AgencyStore {
   runs = new Map<string, AgencyRun>();
   tasks = new Map<string, AgencyTask>();
   findings = new Map<string, AgencyFinding>();
@@ -90,13 +90,12 @@ export class VerificationMemoryStore implements AgencyStore {
   }
 
   async insertFindings(findings: AgencyFinding[]) {
-    for (const finding of findings) this.findings.set(finding.id, clone(finding));
+    for (const finding of findings)
+      this.findings.set(finding.id, clone(finding));
   }
 
   async getFindings(runId: string) {
-    return clone(
-      [...this.findings.values()].filter((f) => f.runId === runId),
-    );
+    return clone([...this.findings.values()].filter((f) => f.runId === runId));
   }
 
   async updateFinding(findingId: string, patch: Partial<AgencyFinding>) {
@@ -110,9 +109,7 @@ export class VerificationMemoryStore implements AgencyStore {
   }
 
   async getEvents(runId: string, limit = 50) {
-    return clone(
-      this.events.filter((e) => e.runId === runId).slice(-limit),
-    );
+    return clone(this.events.filter((e) => e.runId === runId).slice(-limit));
   }
 
   async getProjectOrganizationId(projectId: string) {
@@ -122,16 +119,19 @@ export class VerificationMemoryStore implements AgencyStore {
   }
 
   async findOpenRun(projectId: string, targetUrl: string) {
-    const open = ["planning", "awaiting_external", "running", "awaiting_approval"];
-    return (
-      clone(
-        [...this.runs.values()].find(
-          (run) =>
-            run.projectId === projectId &&
-            run.targetUrl === targetUrl &&
-            open.includes(run.status),
-        ) ?? null,
-      )
+    const open = [
+      "planning",
+      "awaiting_external",
+      "running",
+      "awaiting_approval",
+    ];
+    return clone(
+      [...this.runs.values()].find(
+        (run) =>
+          run.projectId === projectId &&
+          run.targetUrl === targetUrl &&
+          open.includes(run.status),
+      ) ?? null,
     );
   }
 
@@ -159,9 +159,10 @@ export class VerificationMemoryStore implements AgencyStore {
   }
 }
 
-export class VerificationAuditGateway implements AuditGateway {
+class VerificationAuditGateway implements AuditGateway {
   auditId = "audit_verify_123";
-  started: Array<{ projectId: string; startUrl: string; maxPages: number }> = [];
+  started: Array<{ projectId: string; startUrl: string; maxPages: number }> =
+    [];
   failStart: Error | null = null;
   state: AuditStatusView = {
     id: this.auditId,
@@ -201,7 +202,10 @@ export class VerificationAuditGateway implements AuditGateway {
     return this.groups;
   }
 
-  async issues(_auditId: string, params: { issueType?: string; pageSize: number }) {
+  async issues(
+    _auditId: string,
+    params: { issueType?: string; pageSize: number },
+  ) {
     if (!params.issueType) return [];
     return (this.rows.get(params.issueType) ?? []).slice(0, params.pageSize);
   }

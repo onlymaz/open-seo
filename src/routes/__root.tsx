@@ -23,6 +23,7 @@ import appCss from "@/client/styles/app.css?url";
 import { Toaster } from "sonner";
 import { queryClient } from "@/client/tanstack-db";
 
+import { BRAND_NAME } from "@/shared/brand";
 // Capture Google link error params before the router starts — a route loader
 // redirect would otherwise replace the URL and lose them. See googleLinkError.ts.
 captureGoogleLinkError();
@@ -41,7 +42,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        title: "SEO Tracker",
+        title: BRAND_NAME,
       },
       {
         charSet: "utf-8",

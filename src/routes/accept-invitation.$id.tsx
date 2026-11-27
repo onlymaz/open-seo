@@ -12,6 +12,7 @@ import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
 
+import { BRAND_NAME } from "@/shared/brand";
 export const Route = createFileRoute("/accept-invitation/$id")({
   head: () => pageHead("Accept invitation"),
   beforeLoad: () => {
@@ -242,7 +243,7 @@ function InvitationCard({
         <span className="font-medium">
           {invitationQuery.data.organizationName}
         </span>{" "}
-        on OpenSEO.
+        on {BRAND_NAME}.
       </p>
       {actionError ? (
         <Alert variant="destructive">

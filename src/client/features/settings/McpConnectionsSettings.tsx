@@ -23,6 +23,7 @@ import {
   revokeMcpConnection,
 } from "@/serverFunctions/mcp-connections";
 
+import { BRAND_NAME } from "@/shared/brand";
 type McpConnection = Awaited<ReturnType<typeof listMcpConnections>>[number];
 
 export function McpConnectionsSettings() {
@@ -62,7 +63,7 @@ export function McpConnectionsSettings() {
     <section className="space-y-3">
       <SectionHeader title="Connected agents" />
       <p className="text-sm">
-        AI clients signed in to OpenSEO with OAuth or added through Stripe
+        AI clients signed in to {BRAND_NAME} with OAuth or added through Stripe
         Projects.
       </p>
 
@@ -134,7 +135,7 @@ export function McpConnectionsSettings() {
           onConfirm={() => disconnectMutation.mutate(disconnecting)}
         >
           {disconnecting.kind === "oauth"
-            ? "It will have to sign in to OpenSEO again."
+            ? `It will have to sign in to ${BRAND_NAME} again.`
             : "Stripe can't create new keys, and the keys it created stop working. Run stripe projects add openseo/api to connect again."}
         </ConfirmDialog>
       ) : null}

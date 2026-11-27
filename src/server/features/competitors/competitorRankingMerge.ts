@@ -1,13 +1,13 @@
 import { asAppError } from "@/server/lib/errors";
 
-export type RankingDataSource =
+type RankingDataSource =
   | "serp"
   | "domain_keywords"
   | "rank_tracking"
   | "gsc"
   | "saved";
 
-export type DomainKeywordRankEntry = {
+type DomainKeywordRankEntry = {
   position: number | null;
   url: string | null;
   title?: string | null;
@@ -17,14 +17,14 @@ export type DomainKeywordRankEntry = {
   source: RankingDataSource;
 };
 
-export type KeywordComparisonStatus =
+type KeywordComparisonStatus =
   | "winning"
   | "tied"
   | "losing"
   | "gap"
   | "tracked_only";
 
-export type TopSerpEntry = {
+type TopSerpEntry = {
   rank: number;
   domain: string;
   url: string;
@@ -225,7 +225,9 @@ export type KeywordComparisonInputSources = {
 export function mergeCompetitorKeywordRankings(
   input: KeywordComparisonInputSources,
 ): CompetitorKeywordComparisonRow[] {
-  const yourDomain = input.yourDomain ? normalizeHostname(input.yourDomain) : null;
+  const yourDomain = input.yourDomain
+    ? normalizeHostname(input.yourDomain)
+    : null;
   const competitors = input.competitors
     .map(normalizeHostname)
     .filter((d) => Boolean(d) && d !== yourDomain);
@@ -369,7 +371,9 @@ export function mergeCompetitorKeywordRankings(
   for (const bucket of buckets.values()) {
     const rankedCompetitors = Object.entries(bucket.competitorRanks)
       .filter(
-        (pair): pair is [string, DomainKeywordRankEntry & { position: number }] =>
+        (
+          pair,
+        ): pair is [string, DomainKeywordRankEntry & { position: number }] =>
           pair[1].position != null,
       )
       .sort((a, b) => a[1].position - b[1].position);

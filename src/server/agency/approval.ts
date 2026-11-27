@@ -19,9 +19,9 @@ import { getSnapshot } from "./director";
 import { appendEvent } from "./events";
 import type { AgencyDeps, AgencyRunSnapshot } from "./types";
 
-export type ApprovalDecision = "approve" | "reject";
+type ApprovalDecision = "approve" | "reject";
 
-export type DecideRunInput = {
+type DecideRunInput = {
   projectId: string;
   runId: string;
   decision: ApprovalDecision;
@@ -30,7 +30,7 @@ export type DecideRunInput = {
   note?: string;
 };
 
-export type DecideRunResult = {
+type DecideRunResult = {
   note: string;
   snapshot: AgencyRunSnapshot;
 };
