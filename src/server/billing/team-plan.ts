@@ -54,10 +54,7 @@ async function trialKeys(organizationId: string, email: string | null) {
 
 /** False once this organization, or anyone with the same canonical email,
  *  has started a trial. */
-async function isTeamTrialAvailable(
-  organizationId: string,
-  email: string,
-) {
+async function isTeamTrialAvailable(organizationId: string, email: string) {
   const rows = await db
     .select({ key: billingTrialRedemptions.key })
     .from(billingTrialRedemptions)
@@ -176,7 +173,9 @@ async function syncTeamPlanSeats(organizationId: string) {
   await autumn.billing.update({
     customerId: organizationId,
     planId: AUTUMN_TEAM_PLAN_ID,
-    featureQuantities: [{ featureId: AUTUMN_SEATS_FEATURE_ID, quantity: seats }],
+    featureQuantities: [
+      { featureId: AUTUMN_SEATS_FEATURE_ID, quantity: seats },
+    ],
   });
   return { updated: true as const, seats };
 }

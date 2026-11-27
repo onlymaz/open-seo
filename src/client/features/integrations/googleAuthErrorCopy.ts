@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { ACCOUNT_DELETION_SCHEDULED_ERROR } from "@/shared/account-deletion";
 import { CHATGPT_EMAIL_NOT_VERIFIED_CODE } from "@/shared/chatgpt-sign-in";
 
@@ -24,7 +25,7 @@ export function googleAuthErrorCopy(
       return {
         title: "This account is being deleted",
         description:
-          "You asked us to delete this account, so it can't be signed in to. To keep it, email support@openseo.so before the deletion date.",
+          `You asked us to delete this account, so it can't be signed in to. To keep it, email ${SUPPORT_EMAIL} before the deletion date.`,
       };
     // Sign-in with Google or ChatGPT reached an existing account it may not
     // be attached to: the provider hasn't verified the email, or the account

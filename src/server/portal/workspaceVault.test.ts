@@ -123,9 +123,9 @@ describe("portal workspaceVault & provider isolation", () => {
       const fetch1 = await getDataforseoFetch();
       await fetch1("https://api.dataforseo.com/v3/test");
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      const authHeader = new Headers(
-        fetchSpy.mock.calls[0]?.[1]?.headers,
-      ).get("Authorization");
+      const authHeader = new Headers(fetchSpy.mock.calls[0]?.[1]?.headers).get(
+        "Authorization",
+      );
       expect(authHeader).toBe(`Basic ${agencyKey}`);
 
       const fetch2 = await getDataforseoFetch();
@@ -158,9 +158,9 @@ describe("portal workspaceVault & provider isolation", () => {
       expect(await hasDataforseoAccess()).toBe(true);
       const fetcher = await getDataforseoFetch();
       await fetcher("https://api.dataforseo.com/v3/test");
-      const authHeader = new Headers(
-        fetchSpy.mock.calls[0]?.[1]?.headers,
-      ).get("Authorization");
+      const authHeader = new Headers(fetchSpy.mock.calls[0]?.[1]?.headers).get(
+        "Authorization",
+      );
       expect(authHeader).toBe(`Basic ${byoKey}`);
 
       // BYO credentials keep working even after the first call exceeds shared quota:

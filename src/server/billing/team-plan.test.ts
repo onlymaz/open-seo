@@ -96,7 +96,10 @@ describe("Team plan checkout", () => {
   it("bills one seat per member with a card-required one-month trial", async () => {
     const result = await checkout(owner("org-a", "a@example.com"));
 
-    expect(result).toEqual({ url: "https://checkout.test", trialOffered: true });
+    expect(result).toEqual({
+      url: "https://checkout.test",
+      trialOffered: true,
+    });
     expect(billing.attach).toHaveBeenCalledWith(
       expect.objectContaining({
         customerId: "org-a",

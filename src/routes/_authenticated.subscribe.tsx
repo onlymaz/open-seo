@@ -34,24 +34,16 @@ import { getSubscribeRouteState } from "@/client/features/billing/route-state";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
-import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/client/components/ui/toggle-group";
 import { pageHead } from "@/client/lib/pageHead";
+import { BillingPeriodToggle } from "@/client/features/billing/BillingPeriodToggle";
+import { TeamPlanCard } from "@/client/features/billing/TeamPlanCard";
 import { isMonthlyPlan } from "@/shared/billing";
 
 // How long the post-checkout "finalizing" screen polls Autumn before giving
 // up and letting the user through anyway, and how often it polls.
 const FINALIZING_TIMEOUT_MS = 30_000;
 const FINALIZING_POLL_MS = 1000;
-
-// The billing period switch is a segmented control: the chosen period sits
-// raised on the muted track.
-const PERIOD_ITEM_CLASS =
-  "h-8 gap-2 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
 
 export const Route = createFileRoute("/_authenticated/subscribe")({
   head: () => pageHead("Choose a plan"),
@@ -324,71 +316,65 @@ function SubscribePage() {
           </p>
         </div>
 
-        <ToggleGroup
-          spacing={0}
-          value={[yearly ? "yearly" : "monthly"]}
-          onValueChange={(next) => {
-            // A press on the active item empties the group. Keep one item on.
-            if (next[0]) setYearly(next[0] === "yearly");
-          }}
-          className="mx-auto rounded-lg bg-foreground/[0.06] p-1"
-          aria-label="Billing period"
-        >
-          <ToggleGroupItem value="monthly" className={PERIOD_ITEM_CLASS}>
-            Monthly
-          </ToggleGroupItem>
-          <ToggleGroupItem value="yearly" className={PERIOD_ITEM_CLASS}>
-            Yearly
-            <Badge variant="soft">2 months free</Badge>
-          </ToggleGroupItem>
-        </ToggleGroup>
+        {isChangingPlan ? (
+          <BillingPeriodToggle yearly={yearly} onChange={setYearly} />
+        ) : null}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {Object.keys(TIERS)
-          .filter(isTier)
-          .map((tier) => {
-            const { offer, annual, description, features } = TIERS[tier];
-            return (
-              <PlanOfferCard
-                key={tier}
-                offer={offer}
-                description={description}
-                priceUsd={yearly ? annual.priceUsd : offer.priceUsd}
-                period={yearly ? "year" : "month"}
-                features={features}
-                highlighted={tier === highlightedPlan}
-              >
-                {!canManageBilling ? null : isChangingPlan ? (
-                  <PlanChangeAction
-                    offer={offer}
-                    currentPlanId={paidPlanId}
-                    highlighted={tier === highlightedPlan}
-                    yearly={yearly}
-                    onUpgrade={() => {
-                      setUpgradeTier(tier);
-                      setUpgradeDialogOpen(true);
-                    }}
-                    onSwitchToYearly={() => openAnnualDialog(tier)}
-                  />
-                ) : (
-                  <Button
-                    className="w-full"
-                    variant={tier === highlightedPlan ? "default" : "outline"}
-                    pending={attachingPlan === tier}
-                    // One checkout at a time: a second one would replace the first.
-                    disabled={attachingPlan !== null}
-                    onClick={() => void handleSubscribe(tier)}
-                  >
-                    {attachingPlan === tier ? "Redirecting..." : "Subscribe"}
-                  </Button>
-                )}
-              </PlanOfferCard>
-            );
-          })}
-      </div>
+      {isChangingPlan ? null : (
+        <TeamPlanCard
+          canManageBilling={canManageBilling}
+          redirectTo={redirect ?? "/"}
+        />
+      )}
 
-      {error || !canManageBilling ? (
+      {isChangingPlan ? (
+        <div className="grid gap-4 md:grid-cols-3">
+          {Object.keys(TIERS)
+            .filter(isTier)
+            .map((tier) => {
+              const { offer, annual, description, features } = TIERS[tier];
+              return (
+                <PlanOfferCard
+                  key={tier}
+                  offer={offer}
+                  description={description}
+                  priceUsd={yearly ? annual.priceUsd : offer.priceUsd}
+                  period={yearly ? "year" : "month"}
+                  features={features}
+                  highlighted={tier === highlightedPlan}
+                >
+                  {!canManageBilling ? null : isChangingPlan ? (
+                    <PlanChangeAction
+                      offer={offer}
+                      currentPlanId={paidPlanId}
+                      highlighted={tier === highlightedPlan}
+                      yearly={yearly}
+                      onUpgrade={() => {
+                        setUpgradeTier(tier);
+                        setUpgradeDialogOpen(true);
+                      }}
+                      onSwitchToYearly={() => openAnnualDialog(tier)}
+                    />
+                  ) : (
+                    <Button
+                      className="w-full"
+                      variant={tier === highlightedPlan ? "default" : "outline"}
+                      pending={attachingPlan === tier}
+                      // One checkout at a time: a second one would replace the first.
+                      disabled={attachingPlan !== null}
+                      onClick={() => void handleSubscribe(tier)}
+                    >
+                      {attachingPlan === tier ? "Redirecting..." : "Subscribe"}
+                    </Button>
+                  )}
+                </PlanOfferCard>
+              );
+            })}
+        </div>
+      ) : null}
+
+      {isChangingPlan && (error || !canManageBilling) ? (
         <div className="mx-auto max-w-md space-y-2 text-center text-sm">
           {error ? (
             <p role="alert" className="text-destructive">
@@ -406,7 +392,7 @@ function SubscribePage() {
       ) : null}
 
       <div className="space-y-2">
-        <PlanGuarantee />
+        {isChangingPlan ? <PlanGuarantee /> : null}
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <a
             className={PLAN_FOOTER_LINK_CLASS}

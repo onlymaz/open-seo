@@ -160,6 +160,8 @@ interface ImportMetaEnv {
   readonly VITE_E2E_DOMAIN_FIXTURES?: string;
   readonly VITE_E2E_KEYWORD_FIXTURES?: string;
   readonly VITE_OPENSEO_LEGACY_DOCKER?: string;
+  /** Support address shown to customers (src/client/lib/support.ts). */
+  readonly VITE_SUPPORT_EMAIL?: string;
 }
 
 interface ImportMeta {

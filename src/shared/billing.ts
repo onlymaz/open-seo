@@ -70,6 +70,10 @@ export const AUTUMN_TEAM_PLAN_ID = "team-plan";
 export const AUTUMN_SEATS_FEATURE_ID = "seats";
 export const TEAM_PLAN_SEAT_PRICE_EUR = 15;
 export const TEAM_PLAN_TRIAL_MONTHS = 1;
+// The monthly `usage_credits` each seat grants (set on the Autumn plan to
+// match). At AUTUMN_SEO_DATA_CREDITS_PER_USD and the 1.28 markup this caps
+// paid-data spend at about USD 3.13 per seat, inside the EUR 15 price.
+export const TEAM_PLAN_CREDITS_PER_SEAT = 4000;
 // The organization's member count, clamped: a seat count below 1 is not a
 // subscription, and the cap bounds what one checkout can bill.
 export const TEAM_PLAN_MAX_SEATS = 500;
