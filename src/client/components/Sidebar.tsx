@@ -1,27 +1,18 @@
 import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ComponentType } from "react";
-import { toast } from "sonner";
+import { type ComponentType } from "react";
 import { cn } from "cn";
 import {
-  ArrowLeftRight,
-  Check,
   ChevronLeft,
   CircleHelp,
   CreditCard,
   KeyRound,
-  LogOut,
   Settings,
   ShieldCheck,
-  Sparkles,
-  User,
 } from "lucide-react";
-import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import { workspaceProviderSummaryQueryOptions } from "@/client/features/portal/WorkspaceProvidersSettings";
-import { switchOrganization } from "@/serverFunctions/organization";
-import { clearLastProjectId } from "@/client/lib/active-project";
 import {
   connectNavGroup,
   getProjectNavGroups,
@@ -35,9 +26,8 @@ import {
   SamChatListSkeleton,
   SamSidebarPanel,
 } from "@/client/features/sam/SamSidebarPanel";
-import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { signOutAndRedirect, useSession } from "@/lib/auth-client";
+import { SidebarAccountMenu } from "@/client/components/SidebarAccountMenu";
+import { useSession } from "@/lib/auth-client";
 import {
   isEveryAppClientAuthMode,
   isHostedClientAuthMode,
@@ -58,15 +48,6 @@ import {
   SidebarMenuSkeleton,
   useSidebar,
 } from "@/client/components/ui/sidebar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/client/components/ui/dropdown-menu";
 
 const navButtonClass =
   "relative h-8 font-normal text-[13px] text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground transition-colors duration-150 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium dark:data-active:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
@@ -168,9 +149,7 @@ export function Sidebar({
   const onAdvancedPage =
     simpleGroups.length < navGroups.length &&
     /^\/p\/[^/]+(\/|$)/.test(pathname) &&
-    !/^\/p\/[^/]+\/(checkup|agency|competitors|reports)(\/|$)/.test(
-      pathname,
-    );
+    !/^\/p\/[^/]+\/(checkup|agency|competitors|reports)(\/|$)/.test(pathname);
   const advanced = useAdvancedTools(onAdvancedPage);
   const brand = usePortalBrand();
   const portalSummaryQuery = useQuery({
@@ -272,21 +251,33 @@ export function Sidebar({
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarNavLink
-                    icon={CreditCard}
-                    label="Plans & Billing"
-                    linkProps={{
-                      to: "/plans",
-                      ...(portalSummary?.planName
-                        ? { badge: portalSummary.planName }
-                        : {}),
-                    }}
-                  />
-                  <SidebarNavLink
-                    icon={KeyRound}
-                    label="Data & Keys"
-                    linkProps={{ to: "/settings/providers" }}
-                  />
+                  {/* Hosted: Autumn billing is the only plan; the portal's
+                      plans and per-workspace keys are self-hosted features. */}
+                  {isHostedClientAuthMode() ? (
+                    <SidebarNavLink
+                      icon={CreditCard}
+                      label="Plans & Billing"
+                      linkProps={{ to: BILLING_ROUTE }}
+                    />
+                  ) : (
+                    <>
+                      <SidebarNavLink
+                        icon={CreditCard}
+                        label="Plans & Billing"
+                        linkProps={{
+                          to: "/plans",
+                          ...(portalSummary?.planName
+                            ? { badge: portalSummary.planName }
+                            : {}),
+                        }}
+                      />
+                      <SidebarNavLink
+                        icon={KeyRound}
+                        label="Data & Keys"
+                        linkProps={{ to: "/settings/providers" }}
+                      />
+                    </>
+                  )}
                   {portalSummary?.isSuperAdmin ? (
                     <SidebarNavLink
                       icon={ShieldCheck}
@@ -335,7 +326,6 @@ function EveryAppLink() {
 
 function AccountFooter({ ready }: { ready: boolean }) {
   const { data: session } = useSession();
-  const { setOpenMobile } = useSidebar();
   const everyAppAccountQuery = useQuery({
     ...everyAppAccountQueryOptions(),
     enabled: everyApp,
@@ -343,30 +333,6 @@ function AccountFooter({ ready }: { ready: boolean }) {
   const email = everyApp
     ? everyAppAccountQuery.data?.email
     : session?.user?.email;
-  const [isSwitching, setIsSwitching] = useState(false);
-  const orgContextQuery = useQuery({
-    ...organizationContextQueryOptions(),
-    enabled: Boolean(email) && !everyApp,
-  });
-  const organizations = everyApp
-    ? []
-    : (orgContextQuery.data?.organizations ?? []);
-  const activeOrganizationId = orgContextQuery.data?.organizationId;
-
-  async function handleSwitchOrganization(organizationId: string) {
-    if (isSwitching || organizationId === activeOrganizationId) return;
-    setIsSwitching(true);
-    try {
-      await switchOrganization({ data: { organizationId } });
-      // The remembered project belongs to the old workspace; without this,
-      // "/" would open it before the access check bounces back.
-      clearLastProjectId();
-      window.location.assign("/");
-    } catch (error) {
-      toast.error(getStandardErrorMessage(error));
-      setIsSwitching(false);
-    }
-  }
 
   return (
     <UiSidebarFooter className="gap-0 border-t border-sidebar-border pb-safe">
@@ -383,90 +349,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
             linkProps={{ to: "/settings" }}
           />
         ) : email ? (
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <SidebarMenuButton
-                    className={navButtonClass}
-                    aria-label="Open account menu"
-                  />
-                }
-              >
-                <User className="size-4" />
-                <span className="truncate" data-ph-mask>
-                  {email}
-                </span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" className="w-56">
-                {organizations.length > 1 ? (
-                  <>
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel className="flex items-center gap-1.5">
-                        <ArrowLeftRight className="size-3" />
-                        Organization
-                      </DropdownMenuLabel>
-                      {organizations.map((organization) => (
-                        <DropdownMenuItem
-                          key={organization.organizationId}
-                          disabled={isSwitching}
-                          onClick={() =>
-                            void handleSwitchOrganization(
-                              organization.organizationId,
-                            )
-                          }
-                        >
-                          <span className="truncate">
-                            {organization.organizationName}
-                          </span>
-                          {organization.organizationId ===
-                          activeOrganizationId ? (
-                            <Check className="ml-auto size-4" />
-                          ) : null}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                  </>
-                ) : null}
-                <DropdownMenuItem
-                  render={
-                    <Link to="/settings" onClick={() => setOpenMobile(false)} />
-                  }
-                >
-                  <Settings className="size-4" />
-                  Settings
-                </DropdownMenuItem>
-                {isHostedClientAuthMode() ? (
-                  <DropdownMenuItem
-                    render={
-                      <Link
-                        to={BILLING_ROUTE}
-                        onClick={() => setOpenMobile(false)}
-                      />
-                    }
-                  >
-                    <CreditCard className="size-4" />
-                    Billing
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Theme</DropdownMenuLabel>
-                  <div className="px-1 pb-1">
-                    <ThemePreferenceRadio />
-                  </div>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => signOutAndRedirect()}
-                >
-                  <LogOut className="size-4" />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
+          <SidebarAccountMenu email={email} buttonClassName={navButtonClass} />
         ) : ready ? (
           <SidebarNavLink
             icon={Settings}
