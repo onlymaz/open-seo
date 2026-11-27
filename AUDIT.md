@@ -4,45 +4,45 @@ Scanned locally at `C:\Users\onlym\development\open-seo` — commit `780782f` (2
 
 ## Verdict
 
-Not a thin MVP or a scrape of someone's SaaS. This is a full production SaaS codebase: ~198k lines, 293 test files, dual SQLite/Postgres schema, Cloudflare Workers runtime, a real MCP server with 87 tools, and 28 agent skills. It also still contains the *commercial* parts of the hosted business (billing, Stripe, referrals, telemetry), which are dead weight — and possible liability — in a self-host fork.
+Not a thin MVP or a scrape of someone's SaaS. This is a full production SaaS codebase: ~198k lines, 293 test files, dual SQLite/Postgres schema, Cloudflare Workers runtime, a real MCP server with 87 tools, and 28 agent skills. It also still contains the _commercial_ parts of the hosted business (billing, Stripe, referrals, telemetry), which are dead weight — and possible liability — in a self-host fork.
 
 ## Size
 
-| Metric | Value |
-| --- | --- |
-| TS/TSX files | 1,416 |
-| Lines (src) | ~197,600 (incl. 10,946 generated `worker-configuration.d.ts`, 1,645 generated `routeTree.gen.ts`) |
-| `src/server` | 598 files, 95,153 lines |
-| `src/client` | 534 files, 63,215 lines |
-| `src/routes` | 74 route files, 7,027 lines |
-| `src/shared` | 58 files, 5,653 lines |
-| `src/db` | 44 files, 4,771 lines |
-| Test files | 293 (vitest + @playwright/test) |
-| Runtime deps | 53 |
-| Dev deps | 34 |
+| Metric       | Value                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| TS/TSX files | 1,416                                                                                             |
+| Lines (src)  | ~197,600 (incl. 10,946 generated `worker-configuration.d.ts`, 1,645 generated `routeTree.gen.ts`) |
+| `src/server` | 598 files, 95,153 lines                                                                           |
+| `src/client` | 534 files, 63,215 lines                                                                           |
+| `src/routes` | 74 route files, 7,027 lines                                                                       |
+| `src/shared` | 58 files, 5,653 lines                                                                             |
+| `src/db`     | 44 files, 4,771 lines                                                                             |
+| Test files   | 293 (vitest + @playwright/test)                                                                   |
+| Runtime deps | 53                                                                                                |
+| Dev deps     | 34                                                                                                |
 
 ## Feature map (server LOC, non-test)
 
-| Feature | LOC | What it is |
-| --- | --- | --- |
-| ai-visibility | 4,103 | Prompt tracking across ChatGPT/Perplexity/Claude/etc., citations, share-of-voice |
-| keywords | 2,403 | Keyword research, clustering, volume/CPC/KD, SERP reads |
-| rank-tracking | 2,336 | Positions over time, workflows, retries, cost estimation |
-| audit | 2,298 | Site crawler, Lighthouse, issue detection |
-| ga4 | 1,961 | GA4 properties, traffic, ecommerce, key events |
-| sam | 1,836 | In-app AI chat over project data |
-| projects | 1,209 | Project/workspace + website research |
-| local-seo | 1,161 | Local rank grid, business profile, reviews, Maps |
-| ai-search | 1,160 | Prompt explorer, cited sources, share of voice |
-| reports | 1,113 | Dynamic reports, templates, public share links |
-| google | 1,086 | Google OAuth / Search Console / Analytics plumbing |
-| backlinks | 887 | Backlink profile, referring domains, rows |
-| project-context | 854 | Project memory / context docs |
-| dashboard | 703 | Website dashboard |
-| gsc | 702 | Search Console performance |
-| domain | 684 | Domain overview, ranked keywords, relevant pages |
-| activation | 420 | Onboarding |
-| indexnow | 260 | URL submission to IndexNow |
+| Feature         | LOC   | What it is                                                                       |
+| --------------- | ----- | -------------------------------------------------------------------------------- |
+| ai-visibility   | 4,103 | Prompt tracking across ChatGPT/Perplexity/Claude/etc., citations, share-of-voice |
+| keywords        | 2,403 | Keyword research, clustering, volume/CPC/KD, SERP reads                          |
+| rank-tracking   | 2,336 | Positions over time, workflows, retries, cost estimation                         |
+| audit           | 2,298 | Site crawler, Lighthouse, issue detection                                        |
+| ga4             | 1,961 | GA4 properties, traffic, ecommerce, key events                                   |
+| sam             | 1,836 | In-app AI chat over project data                                                 |
+| projects        | 1,209 | Project/workspace + website research                                             |
+| local-seo       | 1,161 | Local rank grid, business profile, reviews, Maps                                 |
+| ai-search       | 1,160 | Prompt explorer, cited sources, share of voice                                   |
+| reports         | 1,113 | Dynamic reports, templates, public share links                                   |
+| google          | 1,086 | Google OAuth / Search Console / Analytics plumbing                               |
+| backlinks       | 887   | Backlink profile, referring domains, rows                                        |
+| project-context | 854   | Project memory / context docs                                                    |
+| dashboard       | 703   | Website dashboard                                                                |
+| gsc             | 702   | Search Console performance                                                       |
+| domain          | 684   | Domain overview, ranked keywords, relevant pages                                 |
+| activation      | 420   | Onboarding                                                                       |
+| indexnow        | 260   | URL submission to IndexNow                                                       |
 
 Client mirrors this: ai-visibility 40 files/5.9k LOC, rank-tracking 30/5.1k, keywords 33/3.8k, audit 19/3.4k, backlinks 21/3.2k, billing 24/2.3k.
 
@@ -63,20 +63,20 @@ Client mirrors this: ai-visibility 40 files/5.9k LOC, rank-tracking 30/5.1k, key
 
 ## External services (what costs money)
 
-| Service | Role | Cost |
-| --- | --- | --- |
-| DataForSEO | Every SEO dataset: keywords, SERP, backlinks, domain, rank, LLM answers | **Paid, prepaid, per call** |
-| treg | Alternative reseller for the same DataForSEO data | Paid per call |
-| OpenRouter | SAM chat, website research | Paid (can repoint to Ollama/vLLM via `OPENROUTER_BASE_URL` + `OPENROUTER_MODEL`) |
-| Context.dev | JS rendering for audits (optional) | Paid |
-| Google OAuth + GSC/GA4 APIs | Search performance (optional) | Free, needs your own OAuth app |
-| Google Maps API | Local SEO map (optional) | Paid |
-| Loops | Transactional email (verify/reset) | Paid |
-| PostHog | Telemetry (optional; env-gated by `POSTHOG_PUBLIC_KEY`) | Free tier |
-| Cloudflare Turnstile | Bot protection on auth | Free |
-| IndexNow | URL submission | Free |
-| Trustpilot | Review API (hosted marketing) | — |
-| Stripe / Autumn | Billing + credits (hosted product) | — |
+| Service                     | Role                                                                    | Cost                                                                             |
+| --------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| DataForSEO                  | Every SEO dataset: keywords, SERP, backlinks, domain, rank, LLM answers | **Paid, prepaid, per call**                                                      |
+| treg                        | Alternative reseller for the same DataForSEO data                       | Paid per call                                                                    |
+| OpenRouter                  | SAM chat, website research                                              | Paid (can repoint to Ollama/vLLM via `OPENROUTER_BASE_URL` + `OPENROUTER_MODEL`) |
+| Context.dev                 | JS rendering for audits (optional)                                      | Paid                                                                             |
+| Google OAuth + GSC/GA4 APIs | Search performance (optional)                                           | Free, needs your own OAuth app                                                   |
+| Google Maps API             | Local SEO map (optional)                                                | Paid                                                                             |
+| Loops                       | Transactional email (verify/reset)                                      | Paid                                                                             |
+| PostHog                     | Telemetry (optional; env-gated by `POSTHOG_PUBLIC_KEY`)                 | Free tier                                                                        |
+| Cloudflare Turnstile        | Bot protection on auth                                                  | Free                                                                             |
+| IndexNow                    | URL submission                                                          | Free                                                                             |
+| Trustpilot                  | Review API (hosted marketing)                                           | —                                                                                |
+| Stripe / Autumn             | Billing + credits (hosted product)                                      | —                                                                                |
 
 ## Hosted-service leftovers to strip in a fork
 
@@ -91,7 +91,7 @@ branch    main @ 780782f, shallow (depth 1)
 ```
 
 - License MIT — modification and redistribution fine. `package.json` still says `"private": true` and the OpenSEO name/brand is the authors' — rename before publishing anything.
-- History is truncated: `git fetch --unshallow upstream` if you want to reverse-engineer *changes* over time rather than the current snapshot.
+- History is truncated: `git fetch --unshallow upstream` if you want to reverse-engineer _changes_ over time rather than the current snapshot.
 - Upstream is very active (1,127 commits, 64 open PRs) — a hard fork will drift fast; decide early whether you rebase or stop tracking.
 
 ## Key seams for reverse engineering

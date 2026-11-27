@@ -39,12 +39,12 @@ switch both Stripe and Autumn to live keys.
 1. Create an Autumn account and connect the Stripe account (test mode).
 2. Create these **features**:
 
-   | Feature ID               | Type                       | Purpose                          |
-   | ------------------------ | -------------------------- | -------------------------------- |
-   | `seats`                  | metered, non-consumable    | one unit per workspace member    |
-   | `paid_plan`              | boolean                    | already used by the app          |
-   | `managed_service_access` | boolean                    | already used by the app          |
-   | `usage_credits`          | metered, consumable        | already used by the app          |
+   | Feature ID               | Type                    | Purpose                       |
+   | ------------------------ | ----------------------- | ----------------------------- |
+   | `seats`                  | metered, non-consumable | one unit per workspace member |
+   | `paid_plan`              | boolean                 | already used by the app       |
+   | `managed_service_access` | boolean                 | already used by the app       |
+   | `usage_credits`          | metered, consumable     | already used by the app       |
 
 3. Create the **plan** `team-plan`:
    - `seats`: **prepaid**, **€15 per unit per month**, **0 included**. The app

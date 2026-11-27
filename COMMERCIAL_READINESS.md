@@ -6,22 +6,22 @@ branding and legal work that only you can do, plus one live test run.
 
 ## Acceptance criteria from the brief
 
-| Criterion | Status | Evidence / what is missing |
-| --- | --- | --- |
-| Critical functionality works | Partly verified | Unit tests (see `TEST_REPORT.md`); no end-to-end run against live Autumn/Stripe/DataForSEO |
-| Production build succeeds | See `TEST_REPORT.md` | |
-| Critical security issues resolved | Yes for those found | `SECURITY_AUDIT.md`; not a penetration test |
-| Multi-tenant isolation verified | Code-level only | Scoping by organization + existing isolation suite; the Playwright isolation suite was not run in this pass |
-| Registration and onboarding work | Inherited, not re-tested live | Upstream production code (openseo.so) |
-| One-month free trial works | Code + unit tests | Needs the Stripe test-mode run (`deploy/autumn/README.md` step 4) |
-| €15/user/month billing in test mode | Code + unit tests | Same: needs your Stripe/Autumn test accounts |
-| Automated SEO monitoring works | Inherited | Crons + Workflows for rank tracking, check-up autopilot, audits; not run live here |
-| Dashboards show real results | Yes by design | Data comes from DataForSEO, GSC, GA4 and the own crawler; no mock data in production paths found |
-| Automated tests pass | Mostly | Remaining failures are environment timeouts, see `TEST_REPORT.md` |
-| Commercially sustainable | Yes on paper | `COST_ANALYSIS.md`: ~82–87% gross margin typical, ~71% worst case |
-| Reproducible deployment | Yes | `DEPLOYMENT_GUIDE.md`, CI, migrations |
-| Licensing verified | Yes | MIT; rebrand needed for name/logo |
-| Documentation complete | Yes | the ten documents in the repo root |
+| Criterion                           | Status                        | Evidence / what is missing                                                                                  |
+| ----------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Critical functionality works        | Partly verified               | Unit tests (see `TEST_REPORT.md`); no end-to-end run against live Autumn/Stripe/DataForSEO                  |
+| Production build succeeds           | Yes                           | `pnpm build` passed 27.11.2026                                                                              |
+| Critical security issues resolved   | Yes for those found           | `SECURITY_AUDIT.md`; not a penetration test                                                                 |
+| Multi-tenant isolation verified     | Code-level only               | Scoping by organization + existing isolation suite; the Playwright isolation suite was not run in this pass |
+| Registration and onboarding work    | Inherited, not re-tested live | Upstream production code (openseo.so)                                                                       |
+| One-month free trial works          | Code + unit tests             | Needs the Stripe test-mode run (`deploy/autumn/README.md` step 4)                                           |
+| €15/user/month billing in test mode | Code + unit tests             | Same: needs your Stripe/Autumn test accounts                                                                |
+| Automated SEO monitoring works      | Inherited                     | Crons + Workflows for rank tracking, check-up autopilot, audits; not run live here                          |
+| Dashboards show real results        | Yes by design                 | Data comes from DataForSEO, GSC, GA4 and the own crawler; no mock data in production paths found            |
+| Automated tests pass                | Mostly                        | 2,248 pass; 9 Windows-environment failures; Knip fails on earlier agency code (`TEST_REPORT.md`)            |
+| Commercially sustainable            | Yes on paper                  | `COST_ANALYSIS.md`: ~82–87% gross margin typical, ~71% worst case                                           |
+| Reproducible deployment             | Yes                           | `DEPLOYMENT_GUIDE.md`, CI, migrations                                                                       |
+| Licensing verified                  | Yes                           | MIT; rebrand needed for name/logo                                                                           |
+| Documentation complete              | Yes                           | the ten documents in the repo root                                                                          |
 
 ## Blockers, in order
 

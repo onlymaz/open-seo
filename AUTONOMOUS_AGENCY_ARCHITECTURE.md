@@ -9,6 +9,7 @@
 ## 1. Architectural Philosophy
 
 The OpenSEO Autonomous Agency is designed around five core principles:
+
 1. **Deterministic Core:** Routing, task progression, data harvesting, and evidence verification are deterministic code paths, not stochastic LLM chains.
 2. **Three-Layer Reuse:** An agent’s public MCP tools (L2) and its execution logic (L1) always resolve to the exact same underlying service. Skills (L3) provide prompt templates only when human-readable prose is required.
 3. **No Direct Agent-to-Agent Messaging:** Agents never chat with each other. Communication occurs exclusively through relational state tables (`agency_runs`, `agency_tasks`, `agency_findings`).
@@ -39,12 +40,12 @@ The OpenSEO Autonomous Agency is designed around five core principles:
 
 ## 3. Agent Roles & Responsibilities
 
-| Role | Implementation | Responsibilities | Constraints & Prohibitions |
-| :--- | :--- | :--- | :--- |
-| **SEO Director** | `director.ts` | Validates objectives and URLs; generates the sequential task plan; compiles validated findings into executive summaries; sets final verdict. | Does not crawl websites; does not perform raw data extraction; cannot bypass Quality Controller verdicts. |
-| **Audit Specialist** | `audit-specialist.ts` | Invokes the underlying OpenSEO `AuditService.startAudit`; monitors crawl progress; harvests issue groups and sample URLs into structured proposed findings. | Does not judge evidence trustworthiness; cannot approve findings; does not communicate with external clients. |
-| **Quality Controller** | `quality.ts` | Validates proposed findings against the audit records; checks evidence schema, audit ID parity, URL domain match, positive counts, and crawl completion. | Does not judge SEO strategic priority; never modifies finding content; rejected findings are marked `rejected` and kept with reasons. |
-| **Orchestrator** | `orchestrator.ts` | Atomic execution coordinator; runs one task per tick (`tickRun`); manages background cron sweeps (`sweepDueRuns`); guarantees idempotent state transitions. | Never runs multiple steps in a single tick; never forces an awaiting approval run into completed. |
+| Role                   | Implementation        | Responsibilities                                                                                                                                            | Constraints & Prohibitions                                                                                                            |
+| :--------------------- | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **SEO Director**       | `director.ts`         | Validates objectives and URLs; generates the sequential task plan; compiles validated findings into executive summaries; sets final verdict.                | Does not crawl websites; does not perform raw data extraction; cannot bypass Quality Controller verdicts.                             |
+| **Audit Specialist**   | `audit-specialist.ts` | Invokes the underlying OpenSEO `AuditService.startAudit`; monitors crawl progress; harvests issue groups and sample URLs into structured proposed findings. | Does not judge evidence trustworthiness; cannot approve findings; does not communicate with external clients.                         |
+| **Quality Controller** | `quality.ts`          | Validates proposed findings against the audit records; checks evidence schema, audit ID parity, URL domain match, positive counts, and crawl completion.    | Does not judge SEO strategic priority; never modifies finding content; rejected findings are marked `rejected` and kept with reasons. |
+| **Orchestrator**       | `orchestrator.ts`     | Atomic execution coordinator; runs one task per tick (`tickRun`); manages background cron sweeps (`sweepDueRuns`); guarantees idempotent state transitions. | Never runs multiple steps in a single tick; never forces an awaiting approval run into completed.                                     |
 
 ---
 
@@ -143,6 +144,7 @@ erDiagram
 ## 6. Safety & Boundary Guarantees
 
 Enforced continuously by [src/server/agency/boundaries.test.ts](file:///C:/Users/onlym/development/open-seo/src/server/agency/boundaries.test.ts):
+
 1. **Zero External Communications:** No imports of `@/server/email`, `@/server/referrals`, or `@/server/trustpilot`.
 2. **Zero Unmonitored Network Calls:** Pure core contains zero `fetch()` calls. All network traffic routes through typed services.
 3. **Multi-Tenant Isolation:** Project IDs scope all task queries, runs, and MCP handlers.
