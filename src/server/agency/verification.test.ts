@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the verification step's behaviour matrix */
 /**
  * STEP 7 — COMPREHENSIVE VERIFICATION SUITE
  *
@@ -39,7 +40,6 @@ import {
   createHarness,
 } from "./verification-test-fixtures";
 import type { AgencyFinding } from "./types";
-
 
 describe("Step 7 — Verification Suite", () => {
   // 1. TASK PERSISTENCE
@@ -101,15 +101,26 @@ describe("Step 7 — Verification Suite", () => {
 
       // Complete the crawl
       advance(61_000);
-      audit.state = { ...audit.state, status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
-      audit.groups = [{ issueType: "broken-links", severity: "critical", count: 1 }];
-      audit.rows.set("broken-links", [{
-        id: "r1",
-        pageUrl: `${TARGET_URL}page1`,
-        issueType: "broken-links",
-        severity: "critical",
-        detailsJson: null,
-      }]);
+      audit.state = {
+        ...audit.state,
+        status: "completed",
+        pagesCrawled: 5,
+        currentPhase: "done",
+        pagesTotal: 5,
+        errorCode: null,
+      };
+      audit.groups = [
+        { issueType: "broken-links", severity: "critical", count: 1 },
+      ];
+      audit.rows.set("broken-links", [
+        {
+          id: "r1",
+          pageUrl: `${TARGET_URL}page1`,
+          issueType: "broken-links",
+          severity: "critical",
+          detailsJson: null,
+        },
+      ]);
 
       // Turn 2: Specialist collects audit and hands off to Quality Review
       const tick2 = await tickRun(deps, started.run.id, { billing: BILLING_A });
@@ -203,7 +214,13 @@ describe("Step 7 — Verification Suite", () => {
 
       // Check director summary reflects failure
       const summary = buildDirectorSummary({
-        findings: [{ ...offSiteFinding, status: "rejected", qcNote: result.decisions[0].note }],
+        findings: [
+          {
+            ...offSiteFinding,
+            status: "rejected",
+            qcNote: result.decisions[0].note,
+          },
+        ],
         auditId: "audit_123",
         pagesCrawled: 5,
         qualityVerdict: result.verdict,
@@ -212,7 +229,9 @@ describe("Step 7 — Verification Suite", () => {
       expect(summary.verdict).toBe("fail");
       expect(summary.counts.rejected).toBe(1);
       expect(summary.counts.validated).toBe(0);
-      expect(summary.recommendedNextActions.some((a) => a.includes("rejected"))).toBe(true);
+      expect(
+        summary.recommendedNextActions.some((a) => a.includes("rejected")),
+      ).toBe(true);
     });
 
     it("rejects evidence with auditId mismatch", () => {
@@ -268,20 +287,37 @@ describe("Step 7 — Verification Suite", () => {
 
       // Simulate interruption / re-tick while still crawling
       advance(30_000);
-      audit.state = { ...audit.state, status: "running", pagesCrawled: 2, currentPhase: "crawl", pagesTotal: 5, errorCode: null };
-      const resumeTick1 = await tickRun(deps, started.run.id, { billing: BILLING_A });
+      audit.state = {
+        ...audit.state,
+        status: "running",
+        pagesCrawled: 2,
+        currentPhase: "crawl",
+        pagesTotal: 5,
+        errorCode: null,
+      };
+      const resumeTick1 = await tickRun(deps, started.run.id, {
+        billing: BILLING_A,
+      });
       expect(resumeTick1.snapshot.run.status).toBe("awaiting_external");
       expect(audit.started).toHaveLength(1); // Crawl was NOT restarted!
 
       // Audit finishes
       advance(35_000);
-      audit.state = { ...audit.state, status: "completed", pagesCrawled: 5, currentPhase: "done", pagesTotal: 5, errorCode: null };
-      const resumeTick2 = await tickRun(deps, started.run.id, { billing: BILLING_A });
+      audit.state = {
+        ...audit.state,
+        status: "completed",
+        pagesCrawled: 5,
+        currentPhase: "done",
+        pagesTotal: 5,
+        errorCode: null,
+      };
+      const resumeTick2 = await tickRun(deps, started.run.id, {
+        billing: BILLING_A,
+      });
       expect(resumeTick2.snapshot.run.status).toBe("running");
       expect(resumeTick2.snapshot.run.stage).toBe("quality_review");
     });
   });
-
 });
 
 describe("Step 7 — Verification Suite (continued)", () => {
@@ -325,7 +361,14 @@ describe("Step 7 — Verification Suite (continued)", () => {
 
       // Audit completes
       advance(61_000);
-      audit.state = { ...audit.state, status: "completed", pagesCrawled: 1, currentPhase: "done", pagesTotal: 1, errorCode: null };
+      audit.state = {
+        ...audit.state,
+        status: "completed",
+        pagesCrawled: 1,
+        currentPhase: "done",
+        pagesTotal: 1,
+        errorCode: null,
+      };
 
       // Tick 2: collect audit -> running (stage: quality_review)
       await tickRun(deps, started.run.id, { billing: BILLING_A });
@@ -338,7 +381,9 @@ describe("Step 7 — Verification Suite (continued)", () => {
       expect(final.snapshot.run.status).toBe("awaiting_approval");
 
       // Ticking an awaiting_approval run must be a no-op
-      const reTick = await tickRun(deps, started.run.id, { billing: BILLING_A });
+      const reTick = await tickRun(deps, started.run.id, {
+        billing: BILLING_A,
+      });
       expect(reTick.advanced).toBe(false);
       expect(reTick.note).toContain("awaiting_approval");
     });
@@ -400,7 +445,9 @@ describe("Step 7 — Verification Suite (continued)", () => {
       const tick = await tickRun(deps, started.run.id, { billing: BILLING_A });
       expect(tick.snapshot.run.status).toBe("failed");
       expect(tick.snapshot.run.lastErrorCode).toBe("audit_start_failed");
-      expect(tick.snapshot.run.lastErrorDetail).toContain("DataForSEO upstream 503");
+      expect(tick.snapshot.run.lastErrorDetail).toContain(
+        "DataForSEO upstream 503",
+      );
       expect(tick.snapshot.tasks[0].status).toBe("failed");
     });
 

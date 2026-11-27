@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the SSH dispatcher's behaviour matrix */
 import { describe, expect, it, vi } from "vitest";
 import {
   applyMetaTagsViaSsh,
@@ -55,7 +56,9 @@ describe("HTML Meta Tag Replacement Logic", () => {
     expect(result.titleInserted).toBe(false);
     expect(result.descriptionInserted).toBe(false);
 
-    expect(result.updatedHtml).toContain("<title>New Optimized Title | OpenSEO</title>");
+    expect(result.updatedHtml).toContain(
+      "<title>New Optimized Title | OpenSEO</title>",
+    );
     expect(result.updatedHtml).toContain(
       '<meta name="description" content="New high-converting meta description with clear CTA." />',
     );
@@ -63,7 +66,9 @@ describe("HTML Meta Tag Replacement Logic", () => {
     expect(result.updatedHtml).not.toContain("Old description text");
     // Ensure other tags remain intact
     expect(result.updatedHtml).toContain('<meta charset="UTF-8">');
-    expect(result.updatedHtml).toContain('<meta name="viewport" content="width=device-width, initial-scale=1.0">');
+    expect(result.updatedHtml).toContain(
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    );
   });
 
   it("handles reversed attribute order in meta description (content before name)", () => {
@@ -72,18 +77,30 @@ describe("HTML Meta Tag Replacement Logic", () => {
   <meta content="Old reversed description" name="description">
 </head>`;
 
-    const result = updateHtmlMetaTags(inputHtml, "New Title", "New Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "New Title",
+      "New Description",
+    );
     expect(result.descriptionUpdated).toBe(true);
-    expect(result.updatedHtml).toContain('<meta name="description" content="New Description" />');
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="New Description" />',
+    );
     expect(result.updatedHtml).not.toContain("Old reversed description");
   });
 
   it("preserves title tag attributes when replacing", () => {
     const inputHtml = `<head><title data-rh="true" lang="en">Old Title</title></head>`;
-    const result = updateHtmlMetaTags(inputHtml, "New Title", "New Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "New Title",
+      "New Description",
+    );
 
     expect(result.titleUpdated).toBe(true);
-    expect(result.updatedHtml).toContain('<title data-rh="true" lang="en">New Title</title>');
+    expect(result.updatedHtml).toContain(
+      '<title data-rh="true" lang="en">New Title</title>',
+    );
   });
 
   it("does not overwrite og:description or twitter:description", () => {
@@ -94,11 +111,23 @@ describe("HTML Meta Tag Replacement Logic", () => {
   <meta name="description" content="Replace Standard Meta Description">
 </head>`;
 
-    const result = updateHtmlMetaTags(inputHtml, "Updated Title", "Updated Description");
-    expect(result.updatedHtml).toContain('<meta property="og:description" content="Keep OpenGraph Description">');
-    expect(result.updatedHtml).toContain('<meta name="twitter:description" content="Keep Twitter Description">');
-    expect(result.updatedHtml).toContain('<meta name="description" content="Updated Description" />');
-    expect(result.updatedHtml).not.toContain("Replace Standard Meta Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "Updated Title",
+      "Updated Description",
+    );
+    expect(result.updatedHtml).toContain(
+      '<meta property="og:description" content="Keep OpenGraph Description">',
+    );
+    expect(result.updatedHtml).toContain(
+      '<meta name="twitter:description" content="Keep Twitter Description">',
+    );
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="Updated Description" />',
+    );
+    expect(result.updatedHtml).not.toContain(
+      "Replace Standard Meta Description",
+    );
   });
 
   it("inserts missing title and meta description when head exists", () => {
@@ -110,11 +139,17 @@ describe("HTML Meta Tag Replacement Logic", () => {
 <body><p>Hello</p></body>
 </html>`;
 
-    const result = updateHtmlMetaTags(inputHtml, "Fresh Title", "Fresh Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "Fresh Title",
+      "Fresh Description",
+    );
     expect(result.titleInserted).toBe(true);
     expect(result.descriptionInserted).toBe(true);
     expect(result.updatedHtml).toContain("<title>Fresh Title</title>");
-    expect(result.updatedHtml).toContain('<meta name="description" content="Fresh Description" />');
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="Fresh Description" />',
+    );
   });
 
   it("inserts missing meta description directly after existing title tag", () => {
@@ -123,22 +158,34 @@ describe("HTML Meta Tag Replacement Logic", () => {
   <link rel="stylesheet" href="style.css">
 </head>`;
 
-    const result = updateHtmlMetaTags(inputHtml, "Replaced Title", "Inserted Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "Replaced Title",
+      "Inserted Description",
+    );
     expect(result.titleUpdated).toBe(true);
     expect(result.descriptionInserted).toBe(true);
     expect(result.updatedHtml).toContain("<title>Replaced Title</title>");
-    expect(result.updatedHtml).toContain('<meta name="description" content="Inserted Description" />');
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="Inserted Description" />',
+    );
   });
 
   it("inserts head tag with title and description if head is missing", () => {
     const inputHtml = `<html><body><h1>No head present</h1></body></html>`;
-    const result = updateHtmlMetaTags(inputHtml, "Added Title", "Added Description");
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "Added Title",
+      "Added Description",
+    );
 
     expect(result.titleInserted).toBe(true);
     expect(result.descriptionInserted).toBe(true);
     expect(result.updatedHtml).toContain("<head>");
     expect(result.updatedHtml).toContain("<title>Added Title</title>");
-    expect(result.updatedHtml).toContain('<meta name="description" content="Added Description" />');
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="Added Description" />',
+    );
   });
 
   it("escapes special HTML entities in titles and attributes", () => {
@@ -146,7 +193,11 @@ describe("HTML Meta Tag Replacement Logic", () => {
     const titleWithSpecialChars = 'Text Humanize & "AI" <Tools> & More';
     const descWithSpecialChars = 'Fast & reliable: "Humanize" text <100% free>';
 
-    const result = updateHtmlMetaTags(inputHtml, titleWithSpecialChars, descWithSpecialChars);
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      titleWithSpecialChars,
+      descWithSpecialChars,
+    );
     expect(result.updatedHtml).toContain(
       '<title>Text Humanize &amp; "AI" &lt;Tools&gt; &amp; More</title>',
     );
@@ -162,10 +213,17 @@ describe("HTML Meta Tag Replacement Logic", () => {
   <meta name="description" content="Second duplicate desc">
 </head>`;
 
-    const result = updateHtmlMetaTags(inputHtml, "New Page Title", "Single New Description");
-    const occurrences = (result.updatedHtml.match(/name="description"/g) || []).length;
+    const result = updateHtmlMetaTags(
+      inputHtml,
+      "New Page Title",
+      "Single New Description",
+    );
+    const occurrences = (result.updatedHtml.match(/name="description"/g) || [])
+      .length;
     expect(occurrences).toBe(1);
-    expect(result.updatedHtml).toContain('<meta name="description" content="Single New Description" />');
+    expect(result.updatedHtml).toContain(
+      '<meta name="description" content="Single New Description" />',
+    );
   });
 });
 
@@ -198,20 +256,31 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
     const copies: Array<{ src: string; dst: string }> = [];
     const writes: Array<{ path: string; content: string }> = [];
 
-    const executor: SshExecutor = {
-      runCommand: vi.fn().mockResolvedValue({ stdout: "", stderr: "", exitCode: 0 }),
-      fileExists: vi.fn().mockResolvedValue(true),
-      readFile: vi.fn().mockImplementation(async () => currentHtml),
-      writeFile: vi.fn().mockImplementation(async (_config, path, content) => {
-        writes.push({ path, content });
-        currentHtml = content;
-      }),
-      copyFile: vi.fn().mockImplementation(async (_config, src, dst) => {
-        copies.push({ src, dst });
-      }),
+    // Each method is its own typed mock, so a test can override one
+    // without referencing an unbound method of the executor.
+    const mocks = {
+      runCommand: vi
+        .fn<SshExecutor["runCommand"]>()
+        .mockResolvedValue({ stdout: "", stderr: "", exitCode: 0 }),
+      fileExists: vi.fn<SshExecutor["fileExists"]>().mockResolvedValue(true),
+      readFile: vi
+        .fn<SshExecutor["readFile"]>()
+        .mockImplementation(async () => currentHtml),
+      writeFile: vi
+        .fn<SshExecutor["writeFile"]>()
+        .mockImplementation(async (_config, path, content) => {
+          writes.push({ path, content });
+          currentHtml = content;
+        }),
+      copyFile: vi
+        .fn<SshExecutor["copyFile"]>()
+        .mockImplementation(async (_config, src, dst) => {
+          copies.push({ src, dst });
+        }),
     };
+    const executor: SshExecutor = mocks;
 
-    return { executor, getHtml: () => currentHtml, copies, writes };
+    return { executor, mocks, getHtml: () => currentHtml, copies, writes };
   }
 
   it("successfully applies changes, creates backup, and verifies on disk", async () => {
@@ -237,7 +306,9 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
 
     // Verify written content has new tags
     expect(mock.writes).toHaveLength(1);
-    expect(mock.getHtml()).toContain("<title>Text Humanize — AI Text Converter to Human Grade</title>");
+    expect(mock.getHtml()).toContain(
+      "<title>Text Humanize — AI Text Converter to Human Grade</title>",
+    );
     expect(mock.getHtml()).toContain(
       '<meta name="description" content="Convert AI text into natural, human-written content that bypasses AI detectors with 100% authenticity. Fast and free." />',
     );
@@ -272,7 +343,8 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
     const mockVerifyHttp = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => "<html><head><title>Old Cached Title</title></head></html>",
+      text: async () =>
+        "<html><head><title>Old Cached Title</title></head></html>",
     });
 
     const result = await applyMetaTagsViaSsh(TEST_CONFIG, TEST_PAYLOAD, {
@@ -288,7 +360,7 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
 
   it("fails gracefully and does not touch file if target file does not exist", async () => {
     const mock = createMockExecutor("<html></html>");
-    vi.mocked(mock.executor.fileExists).mockResolvedValue(false);
+    mock.mocks.fileExists.mockResolvedValue(false);
 
     const result = await applyMetaTagsViaSsh(TEST_CONFIG, TEST_PAYLOAD, {
       executor: mock.executor,
@@ -304,7 +376,7 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
   it("aborts safely if backup creation fails before modifying file", async () => {
     const initialHtml = `<head><title>Keep Safe</title></head>`;
     const mock = createMockExecutor(initialHtml);
-    vi.mocked(mock.executor.copyFile).mockRejectedValue(
+    mock.mocks.copyFile.mockRejectedValue(
       new Error("Permission denied or disk quota exceeded"),
     );
 
@@ -321,8 +393,11 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
 
   it("handles authentication failure (bad credentials)", async () => {
     const mock = createMockExecutor("<html></html>");
-    vi.mocked(mock.executor.fileExists).mockRejectedValue(
-      new SshDispatchError("Authentication failed: invalid credentials", "AUTH_FAILED"),
+    mock.mocks.fileExists.mockRejectedValue(
+      new SshDispatchError(
+        "Authentication failed: invalid credentials",
+        "AUTH_FAILED",
+      ),
     );
 
     const result = await applyMetaTagsViaSsh(TEST_CONFIG, TEST_PAYLOAD, {
@@ -331,12 +406,14 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain("Authentication failed: invalid credentials");
+    expect(result.error).toContain(
+      "Authentication failed: invalid credentials",
+    );
   });
 
   it("handles unreachable host or connection timeout", async () => {
     const mock = createMockExecutor("<html></html>");
-    vi.mocked(mock.executor.fileExists).mockRejectedValue(
+    mock.mocks.fileExists.mockRejectedValue(
       new SshDispatchError(
         "Host unreachable or connection timed out: 82.25.102.131:65002",
         "UNREACHABLE_HOST",
@@ -355,7 +432,9 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
   it("handles remote file write failure while preserving backupPath", async () => {
     const initialHtml = `<head><title>Old</title></head>`;
     const mock = createMockExecutor(initialHtml);
-    vi.mocked(mock.executor.writeFile).mockRejectedValue(new Error("Disk write failed: Read-only filesystem"));
+    mock.mocks.writeFile.mockRejectedValue(
+      new Error("Disk write failed: Read-only filesystem"),
+    );
 
     const result = await applyMetaTagsViaSsh(TEST_CONFIG, TEST_PAYLOAD, {
       executor: mock.executor,
@@ -374,7 +453,7 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
     const mock = createMockExecutor(initialHtml);
 
     // Simulate write being ignored or returning unchanged file on read-back
-    vi.mocked(mock.executor.readFile)
+    mock.mocks.readFile
       .mockResolvedValueOnce(initialHtml) // first read before update
       .mockResolvedValueOnce(initialHtml); // second read for verification
 
@@ -407,10 +486,14 @@ describe("applyMetaTagsViaSsh Dispatcher Execution", () => {
 
 describe("Entity Escaping Helpers", () => {
   it("escapes special characters for text nodes", () => {
-    expect(escapeHtmlText('Fish & Chips <"test">')).toBe("Fish &amp; Chips &lt;\"test\"&gt;");
+    expect(escapeHtmlText('Fish & Chips <"test">')).toBe(
+      'Fish &amp; Chips &lt;"test"&gt;',
+    );
   });
 
   it("escapes special characters for attributes", () => {
-    expect(escapeHtmlAttr('Fish & Chips <"test">')).toBe("Fish &amp; Chips &lt;&quot;test&quot;&gt;");
+    expect(escapeHtmlAttr('Fish & Chips <"test">')).toBe(
+      "Fish &amp; Chips &lt;&quot;test&quot;&gt;",
+    );
   });
 });

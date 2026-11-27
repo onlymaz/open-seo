@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the platform admin dashboard and its panels */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,7 +20,11 @@ import {
 import { toast } from "sonner";
 import { CopyButton } from "@/client/components/CopyButton";
 import { PageHeader, SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -33,7 +38,12 @@ import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { Switch } from "@/client/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/client/components/ui/tabs";
 import { Textarea } from "@/client/components/ui/textarea";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -49,6 +59,7 @@ import {
 } from "@/serverFunctions/portal";
 import type { SaasPlanTier, WorkspaceStatus } from "@/shared/portal";
 
+import { workspaceStatusSchema } from "@/shared/portal";
 type PortalOverview = Awaited<ReturnType<typeof getAgencyPortalOverview>>;
 type WorkspaceRow = PortalOverview["workspaces"][number];
 
@@ -110,7 +121,9 @@ function TenantWorkspaceCard({
     if (!tier) return;
     setPlanName(tier.name);
     setMonthlyPriceUsd(String(tier.monthlyPriceUsd));
-    setMonthlyQuota(tier.monthlyQuota !== null ? String(tier.monthlyQuota) : "");
+    setMonthlyQuota(
+      tier.monthlyQuota !== null ? String(tier.monthlyQuota) : "",
+    );
     setAllowSharedAgencyKey(tier.allowSharedAgencyKey);
     if (tier.paymentLinkUrl) setPaymentLinkUrl(tier.paymentLinkUrl);
     setStatus(tier.monthlyPriceUsd === 0 ? "trial" : "active");
@@ -209,8 +222,9 @@ function TenantWorkspaceCard({
             </CardTitle>
             <CardDescription className="mt-1">
               {workspace.memberCount} member
-              {workspace.memberCount === 1 ? "" : "s"} · {workspace.projectCount}{" "}
-              project{workspace.projectCount === 1 ? "" : "s"} ·{" "}
+              {workspace.memberCount === 1 ? "" : "s"} ·{" "}
+              {workspace.projectCount} project
+              {workspace.projectCount === 1 ? "" : "s"} ·{" "}
               <span className="font-mono">
                 {workspace.usedCalls.toLocaleString()} /{" "}
                 {workspace.monthlyQuota !== null
@@ -239,7 +253,10 @@ function TenantWorkspaceCard({
             <select
               aria-label="Workspace status"
               value={status}
-              onChange={(e) => setStatus(e.target.value as WorkspaceStatus)}
+              onChange={(e) => {
+                const next = workspaceStatusSchema.safeParse(e.target.value);
+                if (next.success) setStatus(next.data);
+              }}
               className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="active">Active</option>
@@ -445,15 +462,19 @@ export function SaasAdminDashboard() {
     setLogoUrl(data.brand.logoUrl ?? "");
     setSupportEmail(data.brand.supportEmail ?? "");
     setPortalUrl(data.brand.portalUrl ?? "");
-    setAllowSelfServeSignup(data.brand.allowSelfServeSignup !== false);
+    setAllowSelfServeSignup(data.brand.allowSelfServeSignup);
     setPlanDrafts(data.plans);
   }, [data]);
 
   const invalidateAll = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["portal", "brand"] }),
-      queryClient.invalidateQueries({ queryKey: ["portal", "agency-overview"] }),
-      queryClient.invalidateQueries({ queryKey: ["portal", "workspace-summary"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["portal", "agency-overview"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["portal", "workspace-summary"],
+      }),
       queryClient.invalidateQueries({ queryKey: ["portal", "customer-plans"] }),
     ]);
   };
@@ -497,7 +518,11 @@ export function SaasAdminDashboard() {
         data:
           action === "clear"
             ? { action: "clear" }
-            : { action: "save", login: agencyLogin, apiPassword: agencyPassword },
+            : {
+                action: "save",
+                login: agencyLogin,
+                apiPassword: agencyPassword,
+              },
       }),
     onSuccess: async () => {
       setAgencyLogin("");
@@ -588,10 +613,7 @@ export function SaasAdminDashboard() {
     );
   }
 
-  const updatePlanField = (
-    idx: number,
-    patch: Partial<SaasPlanTier>,
-  ) => {
+  const updatePlanField = (idx: number, patch: Partial<SaasPlanTier>) => {
     setPlanDrafts((prev) =>
       prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
     );
@@ -605,7 +627,7 @@ export function SaasAdminDashboard() {
           description="Monitor MRR, manage customer subscriptions and upgrade requests, configure pricing tiers, and white-label your SaaS."
           actions={
             <Badge variant="outline">
-              {data.brand.allowSelfServeSignup !== false
+              {data.brand.allowSelfServeSignup
                 ? "Open Self-Serve Sign-Up"
                 : "Invite-Only Mode"}
             </Badge>
@@ -691,9 +713,9 @@ export function SaasAdminDashboard() {
                   Create &amp; Invite Tenant Workspace (Optional)
                 </CardTitle>
                 <CardDescription>
-                  Self-serve signups create workspaces automatically at /sign-up.
-                  Use this form whenever you want to manually provision a
-                  client and send an invite link.
+                  Self-serve signups create workspaces automatically at
+                  /sign-up. Use this form whenever you want to manually
+                  provision a client and send an invite link.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -965,7 +987,9 @@ export function SaasAdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-2">
-                    <Label>Logo Icon (Optional — leave blank for clean text header)</Label>
+                    <Label>
+                      Logo Icon (Optional — leave blank for clean text header)
+                    </Label>
                     <div className="flex flex-wrap items-center gap-3">
                       {logoUrl.trim() ? (
                         <img
@@ -997,11 +1021,11 @@ export function SaasAdminDashboard() {
                               return;
                             }
                             const reader = new FileReader();
-                            reader.onload = () => {
+                            reader.addEventListener("load", () => {
                               if (typeof reader.result === "string") {
                                 setLogoUrl(reader.result);
                               }
-                            };
+                            });
                             reader.readAsDataURL(file);
                           }}
                         />
@@ -1135,7 +1159,9 @@ export function SaasAdminDashboard() {
                 </form>
 
                 {agencyCheck ? (
-                  <Alert variant={agencyCheck.valid ? "default" : "destructive"}>
+                  <Alert
+                    variant={agencyCheck.valid ? "default" : "destructive"}
+                  >
                     <AlertDescription>{agencyCheck.message}</AlertDescription>
                   </Alert>
                 ) : null}

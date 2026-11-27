@@ -150,8 +150,8 @@ describe("reviewFindings", () => {
     });
     expect(result.verdict).toBe("pass");
     expect(result.counts.total).toBe(0);
-    expect(result.checks.find((c) => c.id === "findings_have_evidence")?.ok).toBe(
-      true,
-    );
+    expect(
+      result.checks.find((c) => c.id === "findings_have_evidence")?.ok,
+    ).toBe(true);
   });
 });

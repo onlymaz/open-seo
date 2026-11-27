@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  renderFullBlogHtml,
-  runBlogPostTask,
-} from "./blog-specialist";
+import { renderFullBlogHtml, runBlogPostTask } from "./blog-specialist";
 import { createHeuristicBlogDraft } from "./ai-client";
 import { reviewFindings } from "./quality";
-import { MemoryStore } from "./agency-test-fixtures";
+import { FakeAudit, MemoryStore } from "./agency-test-fixtures";
 import type { AgencyDeps, AgencyRun, AgencyTask } from "./types";
 
 describe("Blog Specialist", () => {
@@ -22,7 +19,9 @@ describe("Blog Specialist", () => {
     });
 
     expect(html).toContain("<!doctype html>");
-    expect(html).toContain("<title>Bypass Turnitin AI Free — 100% Undetectable</title>");
+    expect(html).toContain(
+      "<title>Bypass Turnitin AI Free — 100% Undetectable</title>",
+    );
     expect(html).toContain("Geist-Variable.woff2");
     expect(html).toContain("https://text-humanize.com/blog/bypass-turnitin-ai");
     expect(html).toContain('<script type="application/ld+json">');
@@ -46,7 +45,11 @@ describe("Blog Specialist", () => {
 
   it("executes blog_generation task and produces validated finding in quality review", async () => {
     const store = new MemoryStore();
-    const deps = { store, now: () => new Date() } as unknown as AgencyDeps;
+    const deps: AgencyDeps = {
+      store,
+      audit: new FakeAudit(),
+      now: () => new Date(),
+    };
 
     const run: AgencyRun = {
       id: "run-test-blog",
@@ -103,7 +106,9 @@ describe("Blog Specialist", () => {
 
     const updatedTask = (await store.getTasks(run.id))[0];
     expect(updatedTask.status).toBe("completed");
-    expect(updatedTask.outputJson).toContain("bypass-turnitin-ai-detection-free");
+    expect(updatedTask.outputJson).toContain(
+      "bypass-turnitin-ai-detection-free",
+    );
 
     const findings = await store.getFindings(run.id);
     expect(findings.length).toBe(1);

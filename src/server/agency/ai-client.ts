@@ -7,6 +7,76 @@
  *
  * Falls back gracefully to heuristic formulation if offline or during unit tests.
  */
+import { z } from "zod";
+
+// Model and bridge replies are untrusted JSON: parsed, never cast.
+const geminiResponseSchema = z.object({
+  candidates: z
+    .array(
+      z.object({
+        content: z
+          .object({
+            parts: z
+              .array(z.object({ text: z.string().optional() }))
+              .optional(),
+          })
+          .optional(),
+      }),
+    )
+    .optional(),
+});
+const strategicAngleSchema = z.object({
+  angleName: z.string(),
+  title: z.string(),
+  description: z.string(),
+  rationale: z.string(),
+});
+const deliberationReplySchema = z.object({
+  intentAnalysis: z.string().optional(),
+  angles: z.array(strategicAngleSchema).optional(),
+  chosenTitle: z.string().optional(),
+  chosenDescription: z.string().optional(),
+  auditorFeedback: z.string().optional(),
+  auditorScore: z.number().optional(),
+});
+export const deliberationResultSchema = z.object({
+  intentAnalysis: z.string(),
+  angles: z.array(strategicAngleSchema),
+  chosenTitle: z.string().min(1),
+  chosenDescription: z.string(),
+  auditorFeedback: z.string(),
+  auditorScore: z.number(),
+  provider: z.enum(["gemini", "openrouter", "heuristic"]),
+});
+const faqSchema = z.object({ question: z.string(), answer: z.string() });
+const blogDraftReplySchema = z.object({
+  slug: z.string().optional(),
+  title: z.string().optional(),
+  metaDescription: z.string().optional(),
+  h1: z.string().optional(),
+  lede: z.string().optional(),
+  contentHtml: z.string().optional(),
+  faqList: z.array(faqSchema).optional(),
+});
+const blogDraftResultSchema = z.object({
+  slug: z.string(),
+  title: z.string().min(1),
+  metaDescription: z.string(),
+  h1: z.string(),
+  lede: z.string(),
+  contentHtml: z.string().min(1),
+  wordCount: z.number(),
+  schemaJson: z.string(),
+  faqList: z.array(faqSchema),
+  provider: z.enum(["gemini", "heuristic"]),
+});
+
+function geminiText(body: unknown) {
+  const parsed = geminiResponseSchema.safeParse(body);
+  return parsed.success
+    ? parsed.data.candidates?.[0]?.content?.parts?.[0]?.text
+    : undefined;
+}
 
 interface StrategicAngle {
   angleName: string;
@@ -65,10 +135,8 @@ export async function runAgenticSeoStrategist(
       },
     );
     if (bridgeRes.ok) {
-      const result = (await bridgeRes.json()) as AgentDeliberationResult;
-      if (result && result.chosenTitle) {
-        return result;
-      }
+      const result = deliberationResultSchema.safeParse(await bridgeRes.json());
+      if (result.success) return result.data;
     }
   } catch {
     // Continue to direct call
@@ -163,26 +231,11 @@ Return your response in PURE JSON with this exact schema:
     return null;
   }
 
-  const data = (await response.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{ text?: string }>;
-      };
-    }>;
-  };
-
-  const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const rawJson = geminiText(await response.json());
   if (!rawJson) return null;
 
   try {
-    const parsed = JSON.parse(rawJson) as {
-      intentAnalysis?: string;
-      angles?: StrategicAngle[];
-      chosenTitle?: string;
-      chosenDescription?: string;
-      auditorFeedback?: string;
-      auditorScore?: number;
-    };
+    const parsed = deliberationReplySchema.parse(JSON.parse(rawJson));
 
     if (parsed.chosenTitle && parsed.chosenDescription) {
       // Ensure strict length boundaries
@@ -259,7 +312,7 @@ function createHeuristicDeliberation(
   };
 }
 
-export interface BlogDrafterInput {
+interface BlogDrafterInput {
   targetUrl: string;
   focusKeyword: string;
   topic?: string;
@@ -301,10 +354,8 @@ export async function runAgenticBlogDrafter(
       },
     );
     if (bridgeRes.ok) {
-      const result = (await bridgeRes.json()) as BlogDrafterResult;
-      if (result && result.title && result.contentHtml) {
-        return result;
-      }
+      const result = blogDraftResultSchema.safeParse(await bridgeRes.json());
+      if (result.success) return result.data;
     }
   } catch {
     // Continue to direct call
@@ -387,26 +438,10 @@ Return ONLY valid JSON matching this schema with NO markdown fences:
       return null;
     }
 
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: {
-          parts?: Array<{ text?: string }>;
-        };
-      }>;
-    };
-
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = geminiText(await res.json());
     if (!text) return null;
 
-    const parsed = JSON.parse(text) as {
-      slug?: string;
-      title?: string;
-      metaDescription?: string;
-      h1?: string;
-      lede?: string;
-      contentHtml?: string;
-      faqList?: Array<{ question: string; answer: string }>;
-    };
+    const parsed = blogDraftReplySchema.parse(JSON.parse(text));
 
     let title = (
       parsed.title || `${input.focusKeyword} Guide | Text Humanize`

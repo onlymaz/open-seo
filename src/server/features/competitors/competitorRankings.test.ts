@@ -8,9 +8,9 @@ import {
 
 describe("competitorRankings", () => {
   it("matches exact hostnames and subdomains regardless of www or protocol", () => {
-    expect(domainMatchesHostname("https://www.Ahrefs.com/blog", "ahrefs.com")).toBe(
-      true,
-    );
+    expect(
+      domainMatchesHostname("https://www.Ahrefs.com/blog", "ahrefs.com"),
+    ).toBe(true);
     expect(domainMatchesHostname("app.ahrefs.com", "ahrefs.com")).toBe(true);
     expect(domainMatchesHostname("fakeahrefs.com", "ahrefs.com")).toBe(false);
   });
@@ -98,9 +98,7 @@ describe("competitorRankings", () => {
     expect(byKeyword["ai detector bypass"]?.yourRank).toBeNull();
     expect(byKeyword["ai detector bypass"]?.bestCompetitor?.position).toBe(2);
 
-    expect(byKeyword["unranked tracked keyword"]?.status).toBe(
-      "tracked_only",
-    );
+    expect(byKeyword["unranked tracked keyword"]?.status).toBe("tracked_only");
   });
 
   it("prefers SERP positions and merges GSC clicks cleanly", () => {

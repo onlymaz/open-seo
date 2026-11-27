@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
@@ -121,7 +120,10 @@ function ScoreRadialGauge({ score }: { score: number }) {
       : score >= 70
         ? { stroke: "#a1a1a6", text: "text-foreground" }
         : score >= 50
-          ? { stroke: "#e5a93b", text: "text-warning-foreground dark:text-warning" }
+          ? {
+              stroke: "#e5a93b",
+              text: "text-warning-foreground dark:text-warning",
+            }
           : { stroke: "#e5484d", text: "text-destructive" };
 
   return (
@@ -150,12 +152,12 @@ function ScoreRadialGauge({ score }: { score: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-3xl font-medium tracking-tight tabular-nums ${colorScheme.text}`}>
+        <span
+          className={`text-3xl font-medium tracking-tight tabular-nums ${colorScheme.text}`}
+        >
           {score}
         </span>
-        <span className="font-mono text-xs text-muted-foreground">
-          / 100
-        </span>
+        <span className="font-mono text-xs text-muted-foreground">/ 100</span>
       </div>
     </div>
   );
@@ -181,7 +183,8 @@ function StartCard({
           Is your website easy to find on Google?
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          A free crawl of up to {CHECK_PAGES} pages. Takes about 2 minutes and changes nothing on your site.
+          A free crawl of up to {CHECK_PAGES} pages. Takes about 2 minutes and
+          changes nothing on your site.
         </p>
         <form
           className="mt-6 flex flex-col gap-3 sm:flex-row"
@@ -198,11 +201,7 @@ function StartCard({
             readOnly={Boolean(defaultSite)}
             className="h-11 rounded-lg bg-background px-4 font-mono text-sm"
           />
-          <Button
-            type="submit"
-            size="lg"
-            disabled={pending}
-          >
+          <Button type="submit" size="lg" disabled={pending}>
             <Search />
             {pending ? "Auditing site…" : "Start SEO audit"}
           </Button>
@@ -212,9 +211,16 @@ function StartCard({
   );
 }
 
-function RunningCard({ running }: { running: NonNullable<CheckupView["running"]> }) {
+function RunningCard({
+  running,
+}: {
+  running: NonNullable<CheckupView["running"]>;
+}) {
   const total = Math.max(running.pagesTotal, 1);
-  const percent = Math.min(100, Math.round((running.pagesCrawled / total) * 100));
+  const percent = Math.min(
+    100,
+    Math.round((running.pagesCrawled / total) * 100),
+  );
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center gap-3">
@@ -222,17 +228,25 @@ function RunningCard({ running }: { running: NonNullable<CheckupView["running"]>
           <Loader2 className="size-5 animate-spin" />
         </div>
         <div>
-          <h2 className="text-base font-medium text-foreground">Site check-up running…</h2>
+          <h2 className="text-base font-medium text-foreground">
+            Site check-up running…
+          </h2>
           <p className="text-xs text-muted-foreground">
-            {running.pagesCrawled} of about {running.pagesTotal} pages checked. Results persist if you navigate away.
+            {running.pagesCrawled} of about {running.pagesTotal} pages checked.
+            Results persist if you navigate away.
           </p>
         </div>
       </div>
       <div className="mt-4 flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-foreground transition-[width] duration-300" style={{ width: `${percent}%` }} />
+          <div
+            className="h-full rounded-full bg-foreground transition-[width] duration-300"
+            style={{ width: `${percent}%` }}
+          />
         </div>
-        <span className="font-mono text-xs font-medium text-foreground tabular-nums">{percent}%</span>
+        <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+          {percent}%
+        </span>
       </div>
     </section>
   );
@@ -256,7 +270,9 @@ function Results({
   const notes = checkup.issues.filter((issue) => isCheckNote(issue.issueType));
   const score = checkupScore(problems, latest.pagesCrawled);
   const verdict = scoreVerdict(score);
-  const checkedOn = new Date(latest.completedAt ?? latest.startedAt).toLocaleDateString();
+  const checkedOn = new Date(
+    latest.completedAt ?? latest.startedAt,
+  ).toLocaleDateString();
 
   return (
     <>
@@ -269,7 +285,9 @@ function Results({
                 <span className="rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
                   {verdict.label}
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">Checked {checkedOn}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  Checked {checkedOn}
+                </span>
               </div>
               <h2 className="text-2xl font-medium tracking-tight text-foreground">
                 {problems.length === 0
@@ -286,17 +304,25 @@ function Results({
                 <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
                   <Globe className="size-3.5 text-muted-foreground" />
                   <span className="text-muted-foreground">Scanned:</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums">{latest.pagesCrawled} pages</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">
+                    {latest.pagesCrawled} pages
+                  </span>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
                   <ShieldCheck className="size-3.5 text-success" />
                   <span className="text-muted-foreground">Passed:</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums">{Math.max(0, latest.pagesCrawled - problems.length)} checks</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">
+                    {Math.max(0, latest.pagesCrawled - problems.length)} checks
+                  </span>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
-                  <AlertTriangle className={`size-3.5 ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`} />
+                  <AlertTriangle
+                    className={`size-3.5 ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}
+                  />
                   <span className="text-muted-foreground">Action items:</span>
-                  <span className={`font-mono font-medium tabular-nums ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}>
+                  <span
+                    className={`font-mono font-medium tabular-nums ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}
+                  >
                     {problems.length}
                   </span>
                 </div>
@@ -306,7 +332,11 @@ function Results({
 
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap lg:flex-col lg:items-end">
             {problems.length > 0 ? (
-              <Link to="/p/$projectId/agency" params={{ projectId }} className="w-full sm:w-auto">
+              <Link
+                to="/p/$projectId/agency"
+                params={{ projectId }}
+                className="w-full sm:w-auto"
+              >
                 <Button className="w-full sm:w-auto">
                   <Bot />
                   Fix with agent
@@ -320,7 +350,9 @@ function Results({
                 onClick={onCheckAgain}
                 disabled={checking}
               >
-                <RefreshCw className={`size-3.5 mr-1.5 ${checking ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`size-3.5 mr-1.5 ${checking ? "animate-spin" : ""}`}
+                />
                 {checking ? "Checking…" : "Run New Audit"}
               </Button>
               <Button
@@ -359,7 +391,10 @@ function Results({
       {notes.length > 0 ? (
         <p className="text-sm text-muted-foreground">
           About this check:{" "}
-          {notes.map((note) => plainHeadline(note.issueType, note.count)).join(". ")}.
+          {notes
+            .map((note) => plainHeadline(note.issueType, note.count))
+            .join(". ")}
+          .
         </p>
       ) : null}
 
@@ -376,7 +411,8 @@ function ProgressSinceLastCheck({ checkup }: { checkup: CheckupView }) {
   if (!checkup.previous) return null;
   const progress = compareChecks(checkup.previous.groups, checkup.issues);
   const lines = [
-    progress.fixed.length > 0 && `${progress.fixed.length} problem${progress.fixed.length === 1 ? "" : "s"} fixed`,
+    progress.fixed.length > 0 &&
+      `${progress.fixed.length} problem${progress.fixed.length === 1 ? "" : "s"} fixed`,
     progress.improved.length > 0 && `${progress.improved.length} improved`,
     progress.added.length > 0 && `${progress.added.length} new`,
     progress.worse.length > 0 && `${progress.worse.length} got worse`,
@@ -400,7 +436,8 @@ function NextSteps({ projectId }: { projectId: string }) {
         <Bot className="mb-2 size-5 text-primary" />
         <p className="font-medium">Let the AI agency review it</p>
         <p className="text-sm text-muted-foreground">
-          It double-checks every finding against your pages and asks for your approval.
+          It double-checks every finding against your pages and asks for your
+          approval.
         </p>
       </Link>
       <Link

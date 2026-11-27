@@ -131,13 +131,9 @@ export function detectAutocompleteIntent(keyword: string): KeywordIntent {
   ].some((term) => lower.includes(term));
   if (isInformational) return "informational";
 
-  const isCommercial = [
-    "best",
-    "review",
-    "vs",
-    "compare",
-    "alternative",
-  ].some((term) => lower.includes(term));
+  const isCommercial = ["best", "review", "vs", "compare", "alternative"].some(
+    (term) => lower.includes(term),
+  );
   if (isCommercial) return "commercial";
 
   return "unknown";
@@ -177,9 +173,10 @@ export async function fetchGoogleAutocompleteKeywords(
         },
       });
       if (!res.ok) return [];
-      const data = (await res.json()) as unknown;
-      if (Array.isArray(data) && Array.isArray(data[1])) {
-        return (data[1] as unknown[]).filter(
+      const data: unknown = await res.json();
+      const suggestions: unknown = Array.isArray(data) ? data[1] : undefined;
+      if (Array.isArray(suggestions)) {
+        return suggestions.filter(
           (item): item is string => typeof item === "string",
         );
       }

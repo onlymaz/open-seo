@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   Activity,
   CheckCircle2,
@@ -11,7 +16,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -49,13 +58,11 @@ const STATUS_BADGE: Record<
   },
   trial: {
     label: "Trial",
-    className:
-      "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+    className: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400",
   },
   paused: {
     label: "Paused",
-    className:
-      "border-destructive/40 bg-destructive/10 text-destructive",
+    className: "border-destructive/40 bg-destructive/10 text-destructive",
   },
 };
 
@@ -106,7 +113,9 @@ export function WorkspaceProvidersSettings() {
       toast.success("Workspace DataForSEO key encrypted and saved.");
     },
     onError: (err) => {
-      toast.error(getStandardErrorMessage(err, "Could not save DataForSEO key."));
+      toast.error(
+        getStandardErrorMessage(err, "Could not save DataForSEO key."),
+      );
     },
   });
 
@@ -156,7 +165,10 @@ export function WorkspaceProvidersSettings() {
 
   const quotaPct =
     summary.monthlyQuota && summary.monthlyQuota > 0
-      ? Math.min(100, Math.round((summary.usedCalls / summary.monthlyQuota) * 100))
+      ? Math.min(
+          100,
+          Math.round((summary.usedCalls / summary.monthlyQuota) * 100),
+        )
       : 0;
   const statusStyle = STATUS_BADGE[summary.status];
 
@@ -312,7 +324,9 @@ export function WorkspaceProvidersSettings() {
               }}
             >
               <div className="space-y-1.5">
-                <Label htmlFor="byo-dfseo-login">DataForSEO Login (Email)</Label>
+                <Label htmlFor="byo-dfseo-login">
+                  DataForSEO Login (Email)
+                </Label>
                 <Input
                   id="byo-dfseo-login"
                   type="email"
@@ -378,7 +392,9 @@ export function WorkspaceProvidersSettings() {
             </form>
 
             {connectionCheck ? (
-              <Alert variant={connectionCheck.valid ? "default" : "destructive"}>
+              <Alert
+                variant={connectionCheck.valid ? "default" : "destructive"}
+              >
                 {connectionCheck.valid ? (
                   <CheckCircle2 className="size-4" />
                 ) : (

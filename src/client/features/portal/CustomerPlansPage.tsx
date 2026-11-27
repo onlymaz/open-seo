@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -86,7 +90,10 @@ export function CustomerPlansPage() {
   const plans = plansQuery.data?.plans ?? [];
   const quotaPct =
     summary.monthlyQuota && summary.monthlyQuota > 0
-      ? Math.min(100, Math.round((summary.usedCalls / summary.monthlyQuota) * 100))
+      ? Math.min(
+          100,
+          Math.round((summary.usedCalls / summary.monthlyQuota) * 100),
+        )
       : 0;
 
   return (
@@ -124,7 +131,9 @@ export function CustomerPlansPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
-                  variant={summary.status === "paused" ? "destructive" : "secondary"}
+                  variant={
+                    summary.status === "paused" ? "destructive" : "secondary"
+                  }
                   className="capitalize"
                 >
                   {summary.status}
@@ -256,7 +265,9 @@ export function CustomerPlansPage() {
                         {plan.features.map((feat, idx) => (
                           <li key={idx} className="flex items-start gap-2">
                             <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                            <span className="text-muted-foreground">{feat}</span>
+                            <span className="text-muted-foreground">
+                              {feat}
+                            </span>
                           </li>
                         ))}
                       </ul>

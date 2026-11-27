@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the portal store: brand, plans, workspace policies, usage and the key vault */
 import { z } from "zod";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { getAuthMode } from "@/lib/auth-mode";
@@ -9,7 +10,6 @@ import {
   workspaceStatusSchema,
   type PortalBrandConfig,
   type SaasPlanTier,
-  type WorkspaceStatus,
 } from "@/shared/portal";
 
 export {

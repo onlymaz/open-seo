@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the portal settings page and its forms */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,7 +15,11 @@ import {
 import { toast } from "sonner";
 import { CopyButton } from "@/client/components/CopyButton";
 import { SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -40,6 +45,7 @@ import {
 } from "@/serverFunctions/portal";
 import type { WorkspaceStatus } from "@/shared/portal";
 
+import { workspaceStatusSchema } from "@/shared/portal";
 type PortalOverview = Awaited<ReturnType<typeof getAgencyPortalOverview>>;
 type WorkspaceRow = PortalOverview["workspaces"][number];
 
@@ -142,7 +148,9 @@ function WorkspacePolicyRow({
       toast.success(`Created invite link for ${res.clientEmail}.`);
     },
     onError: (err) => {
-      toast.error(getStandardErrorMessage(err, "Could not create invite link."));
+      toast.error(
+        getStandardErrorMessage(err, "Could not create invite link."),
+      );
     },
   });
 
@@ -168,8 +176,9 @@ function WorkspacePolicyRow({
             </CardTitle>
             <CardDescription className="mt-1">
               {workspace.memberCount} member
-              {workspace.memberCount === 1 ? "" : "s"} · {workspace.projectCount}{" "}
-              project{workspace.projectCount === 1 ? "" : "s"} ·{" "}
+              {workspace.memberCount === 1 ? "" : "s"} ·{" "}
+              {workspace.projectCount} project
+              {workspace.projectCount === 1 ? "" : "s"} ·{" "}
               <span className="font-mono">
                 {workspace.usedCalls.toLocaleString()} /{" "}
                 {workspace.monthlyQuota !== null
@@ -189,7 +198,10 @@ function WorkspacePolicyRow({
             <select
               id={`status-${workspace.id}`}
               value={status}
-              onChange={(e) => setStatus(e.target.value as WorkspaceStatus)}
+              onChange={(e) => {
+                const next = workspaceStatusSchema.safeParse(e.target.value);
+                if (next.success) setStatus(next.data);
+              }}
               className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="active">Active</option>
@@ -347,7 +359,9 @@ function WorkspacePolicyRow({
               }
             >
               <RefreshCw className="mr-1.5 size-3.5" />
-              {freshInviteUrl ? "Generate New Invite Link" : "Create Invite Link"}
+              {freshInviteUrl
+                ? "Generate New Invite Link"
+                : "Create Invite Link"}
             </Button>
           </div>
         </div>
@@ -403,7 +417,9 @@ export function AgencyPortalSettings() {
   const invalidatePortal = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["portal", "brand"] }),
-      queryClient.invalidateQueries({ queryKey: ["portal", "agency-overview"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["portal", "agency-overview"],
+      }),
       queryClient.invalidateQueries({
         queryKey: ["portal", "workspace-summary"],
       }),
@@ -436,7 +452,11 @@ export function AgencyPortalSettings() {
         data:
           action === "clear"
             ? { action: "clear" }
-            : { action: "save", login: agencyLogin, apiPassword: agencyPassword },
+            : {
+                action: "save",
+                login: agencyLogin,
+                apiPassword: agencyPassword,
+              },
       }),
     onSuccess: async (_res, action) => {
       setAgencyLogin("");
@@ -547,10 +567,10 @@ export function AgencyPortalSettings() {
             Running under <code>AUTH_MODE=local_noauth</code>. You can configure
             white-label branding and create isolated client workspaces + invite
             links now; when hosting publicly for clients, set{" "}
-            <code>AUTH_MODE=password</code> (with <code>BETTER_AUTH_SECRET</code>
-            , <code>BETTER_AUTH_URL</code>, and optional{" "}
-            <code>PLATFORM_ADMIN_EMAILS</code>) so uninvited signups stay closed
-            and each client only sees their own workspace.
+            <code>AUTH_MODE=password</code> (with{" "}
+            <code>BETTER_AUTH_SECRET</code>, <code>BETTER_AUTH_URL</code>, and
+            optional <code>PLATFORM_ADMIN_EMAILS</code>) so uninvited signups
+            stay closed and each client only sees their own workspace.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -657,7 +677,8 @@ export function AgencyPortalSettings() {
                   variant="outline"
                   className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                 >
-                  {data.agencyKeySource === "kv" ? "Portal KV" : "Env Var"} (••••
+                  {data.agencyKeySource === "kv" ? "Portal KV" : "Env Var"}{" "}
+                  (••••
                   {data.agencyKeyHint ?? "****"})
                 </Badge>
               ) : (

@@ -14,6 +14,28 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
+
+// The Python runner's reply envelope; each action's fields are parsed by the
+// caller's own schema.
+const runnerFailureSchema = z.object({
+  success: z.literal(false),
+  error: z.string().optional(),
+  stderr: z.string().optional(),
+  errorType: z.string().optional(),
+});
+const DISPATCH_ERROR_CODES = [
+  "AUTH_FAILED",
+  "UNREACHABLE_HOST",
+  "HOST_KEY_UNVERIFIED",
+  "FILE_NOT_FOUND",
+  "BACKUP_FAILED",
+  "WRITE_FAILED",
+  "VERIFICATION_FAILED",
+  "EXEC_FAILED",
+  "GENERIC",
+] as const;
+const dispatchErrorCodeSchema = z.enum(DISPATCH_ERROR_CODES);
 
 export interface SshConnectionConfig {
   host: string;
@@ -78,16 +100,7 @@ interface SshDispatcherDeps {
 export class SshDispatchError extends Error {
   constructor(
     message: string,
-    public readonly code:
-      | "AUTH_FAILED"
-      | "UNREACHABLE_HOST"
-      | "HOST_KEY_UNVERIFIED"
-      | "FILE_NOT_FOUND"
-      | "BACKUP_FAILED"
-      | "WRITE_FAILED"
-      | "VERIFICATION_FAILED"
-      | "EXEC_FAILED"
-      | "GENERIC",
+    public readonly code: (typeof DISPATCH_ERROR_CODES)[number],
   ) {
     super(message);
     this.name = "SshDispatchError";
@@ -246,7 +259,10 @@ class PythonParamikoExecutor implements SshExecutor {
     }
   }
 
-  private async callRunner<T>(payload: Record<string, unknown>): Promise<T> {
+  private async callRunner<S extends z.ZodType>(
+    payload: Record<string, unknown>,
+    schema: S,
+  ): Promise<z.infer<S>> {
     return new Promise((resolve, reject) => {
       let child: ReturnType<typeof spawn>;
       try {
@@ -306,23 +322,30 @@ class PythonParamikoExecutor implements SshExecutor {
         }
 
         try {
-          const parsed = JSON.parse(raw) as {
-            success: boolean;
-            error?: string;
-            errorType?: string;
-            [key: string]: unknown;
-          };
-
-          if (!parsed.success) {
-            const errorMsg =
-              parsed.error || (parsed.stderr as string) || "Unknown error";
-            const code =
-              (parsed.errorType as SshDispatchError["code"]) || "GENERIC";
-            reject(new SshDispatchError(errorMsg, code));
+          const json: unknown = JSON.parse(raw);
+          const failure = runnerFailureSchema.safeParse(json);
+          if (failure.success) {
+            const { error, stderr: runnerStderr, errorType } = failure.data;
+            const code = dispatchErrorCodeSchema.safeParse(errorType);
+            reject(
+              new SshDispatchError(
+                error || runnerStderr || "Unknown error",
+                code.success ? code.data : "GENERIC",
+              ),
+            );
             return;
           }
-
-          resolve(parsed as unknown as T);
+          const result = schema.safeParse(json);
+          if (!result.success) {
+            reject(
+              new SshDispatchError(
+                `Unexpected reply from python runner: ${raw}`,
+                "GENERIC",
+              ),
+            );
+            return;
+          }
+          resolve(result.data);
         } catch {
           reject(
             new SshDispatchError(
@@ -342,21 +365,23 @@ class PythonParamikoExecutor implements SshExecutor {
     config: SshConnectionConfig,
     command: string,
   ): Promise<SshCommandOutput> {
-    const res = await this.callRunner<{
-      success: boolean;
-      exitCode: number;
-      stdout: string;
-      stderr: string;
-    }>({
-      host: config.host,
-      port: config.port,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-      hostKeyFingerprint: config.hostKeyFingerprint,
-      action: "exec",
-      command,
-    });
+    const res = await this.callRunner(
+      {
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        privateKey: config.privateKey,
+        hostKeyFingerprint: config.hostKeyFingerprint,
+        action: "exec",
+        command,
+      },
+      z.object({
+        exitCode: z.number(),
+        stdout: z.string(),
+        stderr: z.string(),
+      }),
+    );
 
     return {
       stdout: res.stdout,
@@ -369,33 +394,39 @@ class PythonParamikoExecutor implements SshExecutor {
     config: SshConnectionConfig,
     remotePath: string,
   ): Promise<boolean> {
-    const res = await this.callRunner<{ exists: boolean }>({
-      host: config.host,
-      port: config.port,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-      hostKeyFingerprint: config.hostKeyFingerprint,
-      action: "exists",
-      path: remotePath,
-    });
-    return Boolean(res.exists);
+    const res = await this.callRunner(
+      {
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        privateKey: config.privateKey,
+        hostKeyFingerprint: config.hostKeyFingerprint,
+        action: "exists",
+        path: remotePath,
+      },
+      z.object({ exists: z.boolean() }),
+    );
+    return res.exists;
   }
 
   async readFile(
     config: SshConnectionConfig,
     remotePath: string,
   ): Promise<string> {
-    const res = await this.callRunner<{ content: string }>({
-      host: config.host,
-      port: config.port,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-      hostKeyFingerprint: config.hostKeyFingerprint,
-      action: "read",
-      path: remotePath,
-    });
+    const res = await this.callRunner(
+      {
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        privateKey: config.privateKey,
+        hostKeyFingerprint: config.hostKeyFingerprint,
+        action: "read",
+        path: remotePath,
+      },
+      z.object({ content: z.string() }),
+    );
     return res.content;
   }
 
@@ -404,17 +435,20 @@ class PythonParamikoExecutor implements SshExecutor {
     remotePath: string,
     content: string,
   ): Promise<void> {
-    await this.callRunner({
-      host: config.host,
-      port: config.port,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-      hostKeyFingerprint: config.hostKeyFingerprint,
-      action: "write",
-      path: remotePath,
-      content,
-    });
+    await this.callRunner(
+      {
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        privateKey: config.privateKey,
+        hostKeyFingerprint: config.hostKeyFingerprint,
+        action: "write",
+        path: remotePath,
+        content,
+      },
+      z.unknown(),
+    );
   }
 
   async copyFile(
@@ -422,17 +456,20 @@ class PythonParamikoExecutor implements SshExecutor {
     sourcePath: string,
     destPath: string,
   ): Promise<void> {
-    await this.callRunner({
-      host: config.host,
-      port: config.port,
-      username: config.username,
-      password: config.password,
-      privateKey: config.privateKey,
-      hostKeyFingerprint: config.hostKeyFingerprint,
-      action: "copy",
-      sourcePath,
-      destinationPath: destPath,
-    });
+    await this.callRunner(
+      {
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+        privateKey: config.privateKey,
+        hostKeyFingerprint: config.hostKeyFingerprint,
+        action: "copy",
+        sourcePath,
+        destinationPath: destPath,
+      },
+      z.unknown(),
+    );
   }
 }
 
@@ -575,7 +612,7 @@ export async function applyMetaTagsViaSsh(
   }
 }
 
-export interface BlogPostDeployPayload {
+interface BlogPostDeployPayload {
   slug: string;
   targetFilePath: string;
   htmlContent: string;

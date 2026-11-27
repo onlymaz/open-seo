@@ -14,10 +14,10 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import {
-  Clock,
-  FakeAudit,
-  MemoryStore,
-} from "./agency-test-fixtures";
+  parseJsonAs,
+  strikingDistanceEvidenceShape,
+} from "./agency-test-schemas";
+import { Clock, FakeAudit, MemoryStore } from "./agency-test-fixtures";
 import {
   applyMetaTagsViaSsh,
   escapeHtmlAttr,
@@ -33,12 +33,7 @@ import {
   submitRunDecision,
   triggerAgencyMission,
 } from "./server-actions";
-import type {
-  AgencyDeps,
-  GscGateway,
-  GscPerformanceRow,
-  StrikingDistanceOpportunityEvidence,
-} from "./types";
+import type { AgencyDeps, GscGateway, GscPerformanceRow } from "./types";
 
 const TARGET_HOST = "82.25.102.131";
 const TARGET_PORT = 65002;
@@ -108,7 +103,8 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
     const mission = await triggerAgencyMission(
       {
         projectId,
-        objective: "Optimize striking distance CTR opportunities for search queries",
+        objective:
+          "Optimize striking distance CTR opportunities for search queries",
         targetUrl: TARGET_SITE_URL,
         actorUserId: "agency_autonomous_scheduler",
       },
@@ -149,7 +145,7 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
 
     // Locate the primary finding for the target URL
     const targetFinding = queueItem.findings.find((f) => {
-      const ev = JSON.parse(f.evidenceJson) as StrikingDistanceOpportunityEvidence;
+      const ev = parseJsonAs(strikingDistanceEvidenceShape, f.evidenceJson);
       return ev.page === TARGET_SITE_URL;
     });
 
@@ -157,9 +153,10 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
     expect(targetFinding!.kind).toBe("striking_distance_opportunity");
     expect(targetFinding!.status).toBe("validated"); // Verified by Quality Controller
 
-    const evidence = JSON.parse(
+    const evidence = parseJsonAs(
+      strikingDistanceEvidenceShape,
       targetFinding!.evidenceJson,
-    ) as StrikingDistanceOpportunityEvidence;
+    );
 
     // Verify Title length constraint: 40 - 60 chars
     expect(evidence.suggestedTitle).toBeDefined();
@@ -204,23 +201,35 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
     const remoteBackupStore: Record<string, string> = {};
 
     const mockSshExecutor: SshExecutor = {
-      runCommand: vi.fn().mockResolvedValue({ stdout: "", stderr: "", exitCode: 0 }),
-      fileExists: vi.fn().mockImplementation(async (_cfg, p) => p === TARGET_FILE_PATH),
-      readFile: vi.fn().mockImplementation(async (_cfg, p) => {
+      runCommand: vi
+        .fn()
+        .mockResolvedValue({ stdout: "", stderr: "", exitCode: 0 }),
+      fileExists: vi
+        .fn()
+        .mockImplementation(
+          async (_cfg: unknown, p: string) => p === TARGET_FILE_PATH,
+        ),
+      readFile: vi.fn().mockImplementation(async (_cfg: unknown, p: string) => {
         if (p === TARGET_FILE_PATH) return remoteFileState;
         if (remoteBackupStore[p]) return remoteBackupStore[p];
         throw new Error(`Remote file not found: ${p}`);
       }),
-      copyFile: vi.fn().mockImplementation(async (_cfg, src, dst) => {
-        if (src === TARGET_FILE_PATH) {
-          remoteBackupStore[dst] = remoteFileState;
-        }
-      }),
-      writeFile: vi.fn().mockImplementation(async (_cfg, p, content) => {
-        if (p === TARGET_FILE_PATH) {
-          remoteFileState = content;
-        }
-      }),
+      copyFile: vi
+        .fn()
+        .mockImplementation(async (_cfg: unknown, src: string, dst: string) => {
+          if (src === TARGET_FILE_PATH) {
+            remoteBackupStore[dst] = remoteFileState;
+          }
+        }),
+      writeFile: vi
+        .fn()
+        .mockImplementation(
+          async (_cfg: unknown, p: string, content: string) => {
+            if (p === TARGET_FILE_PATH) {
+              remoteFileState = content;
+            }
+          },
+        ),
     };
 
     const mockVerifyHttp = vi.fn().mockImplementation(async (url: string) => {
@@ -249,11 +258,15 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
         "Old unoptimized description text that misses search intent and gets poor CTR.",
     };
 
-    const dispatchResult = await applyMetaTagsViaSsh(sshConfig, dispatchPayload, {
-      executor: mockSshExecutor,
-      verifyHttp: mockVerifyHttp,
-      now: clock.now,
-    });
+    const dispatchResult = await applyMetaTagsViaSsh(
+      sshConfig,
+      dispatchPayload,
+      {
+        executor: mockSshExecutor,
+        verifyHttp: mockVerifyHttp,
+        now: clock.now,
+      },
+    );
 
     // 5a. Verify successful dispatch result
     expect(dispatchResult.success).toBe(true);
@@ -265,7 +278,9 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
     expect(dispatchResult.backupPath).toMatch(
       /^\/home\/u993876486\/domains\/text-humanize\.com\/public_html\/index\.html\.bak-\d{8}-\d{6}$/,
     );
-    expect(remoteBackupStore[dispatchResult.backupPath!]).toBe(INITIAL_REMOTE_HTML);
+    expect(remoteBackupStore[dispatchResult.backupPath!]).toBe(
+      INITIAL_REMOTE_HTML,
+    );
 
     // 5c. Verify deterministic HTML meta tag update
     const escapedTitle = escapeHtmlText(evidence.suggestedTitle);
@@ -278,7 +293,9 @@ describe("Autonomous Agency Pipeline E2E Lifecycle", () => {
     expect(remoteFileState).not.toContain("Old Generic Title");
     expect(remoteFileState).not.toContain("Old unoptimized description text");
     expect(remoteFileState).toContain('<meta charset="UTF-8">');
-    expect(remoteFileState).toContain("<h1>Transform AI Text to Human Quality</h1>");
+    expect(remoteFileState).toContain(
+      "<h1>Transform AI Text to Human Quality</h1>",
+    );
 
     // 5d. Verify HTTP verification was executed
     expect(mockVerifyHttp).toHaveBeenCalledTimes(1);

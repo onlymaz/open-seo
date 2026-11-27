@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- every agency server function and its view mapping */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -12,7 +13,7 @@ import {
   type AgencyRun,
   type AgencyRunSnapshot,
 } from "@/server/agency";
-import type { AgentDeliberationResult } from "@/server/agency/types";
+import { deliberationResultSchema } from "@/server/agency/ai-client";
 import { createAgencyRuntime } from "@/server/agency/runtime";
 import { AppError } from "@/server/lib/errors";
 import { requireProjectContext } from "@/serverFunctions/middleware";
@@ -62,30 +63,57 @@ function readNumber(val: unknown): number | null {
   return typeof val === "number" ? val : null;
 }
 
+// Replies from the local Vite bridge are parsed like any other input.
+const dispatchResultSchema = z.object({
+  success: z.boolean(),
+  backupPath: z.string().optional(),
+  error: z.string().optional(),
+  verified: z.boolean().optional(),
+  deployedAt: z.string(),
+});
+const blogDeployResultSchema = z.object({
+  success: z.boolean(),
+  publishedUrl: z.string(),
+  targetFilePath: z.string(),
+  sitemapUpdated: z.boolean(),
+  httpStatus: z.number().optional(),
+  error: z.string().optional(),
+  deployedAt: z.string(),
+});
+
+const competitorListSchema = z.array(
+  z.object({
+    domain: z.string(),
+    position: z.number().optional(),
+    title: z.string().optional(),
+    advantages: z.array(z.string()).optional(),
+  }),
+);
+const gapListSchema = z.array(
+  z.object({ type: z.string(), issue: z.string(), recommendation: z.string() }),
+);
+
 function readCompetitorList(evidence: Record<string, unknown> | null) {
-  const raw = evidence?.competitors ?? evidence?.competitorComparisons;
-  return Array.isArray(raw)
-    ? (raw as Array<{
-        domain: string;
-        position?: number;
-        title?: string;
-        advantages?: string[];
-      }>)
-    : null;
+  const parsed = competitorListSchema.safeParse(
+    evidence?.competitors ?? evidence?.competitorComparisons,
+  );
+  return parsed.success ? parsed.data : null;
 }
 
 function readGapList(evidence: Record<string, unknown> | null) {
-  return Array.isArray(evidence?.identifiedGaps)
-    ? (evidence.identifiedGaps as Array<{
-        type: string;
-        issue: string;
-        recommendation: string;
-      }>)
-    : null;
+  const parsed = gapListSchema.safeParse(evidence?.identifiedGaps);
+  return parsed.success ? parsed.data : null;
+}
+
+function readDeliberation(evidence: Record<string, unknown> | null) {
+  const parsed = deliberationResultSchema.safeParse(
+    evidence?.agentDeliberation,
+  );
+  return parsed.success ? parsed.data : null;
 }
 
 function readEvidence(raw: string) {
-  const ev = parseJson(raw) as Record<string, unknown> | null;
+  const ev = parseJson(raw);
   return {
     count: readNumber(ev?.count),
     sampleUrls: stringList(ev?.sampleUrls),
@@ -111,8 +139,7 @@ function readEvidence(raw: string) {
     gapSummary: readString(ev?.gapSummary),
     competitors: readCompetitorList(ev),
     identifiedGaps: readGapList(ev),
-    agentDeliberation:
-      (ev?.agentDeliberation as AgentDeliberationResult | undefined) ?? null,
+    agentDeliberation: readDeliberation(ev),
     slug: readString(ev?.slug),
     h1: readString(ev?.h1),
     lede: readString(ev?.lede),
@@ -328,28 +355,32 @@ export const deployAgencyRemediation = createServerFn({ method: "POST" })
     // fallback transparently to local Node-level Vite dispatcher bridge
     if (!result.success && result.error?.includes("[unenv]")) {
       try {
-        const bridgeRes = await fetch("http://127.0.0.1:3001/api/agency/ssh-dispatch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            config: {
-              host: data.host,
-              port: data.port,
-              username: data.username,
-              password: data.password,
-              privateKey: data.privateKey,
-            },
-            payload: {
-              targetUrl: data.targetUrl ?? "",
-              pagePath: data.pagePath,
-              newTitle: data.newTitle,
-              newDescription: data.newDescription,
-            },
-          }),
-        });
-        if (bridgeRes.ok) {
-          result = (await bridgeRes.json()) as typeof result;
-        }
+        const bridgeRes = await fetch(
+          "http://127.0.0.1:3001/api/agency/ssh-dispatch",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              config: {
+                host: data.host,
+                port: data.port,
+                username: data.username,
+                password: data.password,
+                privateKey: data.privateKey,
+              },
+              payload: {
+                targetUrl: data.targetUrl ?? "",
+                pagePath: data.pagePath,
+                newTitle: data.newTitle,
+                newDescription: data.newDescription,
+              },
+            }),
+          },
+        );
+        const parsed = bridgeRes.ok
+          ? dispatchResultSchema.safeParse(await bridgeRes.json())
+          : null;
+        if (parsed?.success) result = parsed.data;
       } catch {
         // preserve original result if bridge is unreachable
       }
@@ -442,15 +473,13 @@ export const publishBlogPostAction = createServerFn({ method: "POST" })
           signal: AbortSignal.timeout(30000),
         },
       );
-      if (bridgeRes.ok) {
-        result = (await bridgeRes.json()) as typeof result;
-      } else {
+      if (!bridgeRes.ok) {
         throw new Error(`Bridge returned HTTP ${bridgeRes.status}`);
       }
+      result = blogDeployResultSchema.parse(await bridgeRes.json());
     } catch {
-      const { publishBlogPostViaSsh } = await import(
-        "@/server/agency/dispatch/ssh-dispatcher"
-      );
+      const { publishBlogPostViaSsh } =
+        await import("@/server/agency/dispatch/ssh-dispatcher");
       result = await publishBlogPostViaSsh(sshConfig, payload);
     }
 

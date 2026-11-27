@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one comparison table with its filters, columns and data states */
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -14,7 +15,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
@@ -31,6 +36,7 @@ import {
 import { getCompetitorRankingComparison } from "@/serverFunctions/competitors";
 import { cn } from "cn";
 
+import { sort } from "remeda";
 type ComparisonResponse = Awaited<
   ReturnType<typeof getCompetitorRankingComparison>
 >;
@@ -196,7 +202,7 @@ export function CompetitorKeywordRankingsSection({
   const [extraKeywords, setExtraKeywords] = useState<string[]>([]);
 
   const sortedCompetitors = useMemo(
-    () => [...competitors].sort(),
+    () => sort(competitors, (a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     [competitors],
   );
 
@@ -252,8 +258,13 @@ export function CompetitorKeywordRankingsSection({
         ],
         updated,
       );
-      if (updated.summary.providerNotice && !updated.summary.liveDataAvailable) {
-        toast.info("Keyword added using local data; live SERP credits are needed for competitor SERP positions.");
+      if (
+        updated.summary.providerNotice &&
+        !updated.summary.liveDataAvailable
+      ) {
+        toast.info(
+          "Keyword added using local data; live SERP credits are needed for competitor SERP positions.",
+        );
       } else {
         toast.success(`Checked Google SERP positions for "${checkedKeyword}".`);
       }
@@ -368,9 +379,21 @@ export function CompetitorKeywordRankingsSection({
             {(
               [
                 { id: "all", label: "All", count: rows.length },
-                { id: "gap", label: "Competitor Gaps", count: summary?.gapCount ?? 0 },
-                { id: "losing", label: "Competitor Leads", count: summary?.losingCount ?? 0 },
-                { id: "winning", label: "You Lead", count: summary?.winningCount ?? 0 },
+                {
+                  id: "gap",
+                  label: "Competitor Gaps",
+                  count: summary?.gapCount ?? 0,
+                },
+                {
+                  id: "losing",
+                  label: "Competitor Leads",
+                  count: summary?.losingCount ?? 0,
+                },
+                {
+                  id: "winning",
+                  label: "You Lead",
+                  count: summary?.winningCount ?? 0,
+                },
               ] as const
             ).map((tab) => (
               <Button
@@ -478,7 +501,10 @@ export function CompetitorKeywordRankingsSection({
                         : "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <RankCell entry={row.yourRank} domain={yourDomain ?? undefined} />
+                      <RankCell
+                        entry={row.yourRank}
+                        domain={yourDomain ?? undefined}
+                      />
                     </TableCell>
                     {displayedCompetitors.map((comp) => (
                       <TableCell key={comp} className="text-right">
@@ -526,8 +552,9 @@ export function CompetitorKeywordRankingsSection({
                   >
                     Rank Tracking
                   </Link>{" "}
-                  or enter any keyword in <strong>Compare keyword on SERP</strong>{" "}
-                  above to benchmark rankings head-to-head.
+                  or enter any keyword in{" "}
+                  <strong>Compare keyword on SERP</strong> above to benchmark
+                  rankings head-to-head.
                 </span>
               ) : (
                 "No keywords match the selected filter."

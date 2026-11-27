@@ -17,6 +17,7 @@ import type {
   BlogPostEvidence,
 } from "./types";
 
+import { z } from "zod";
 interface GenerateBlogPageOptions {
   title: string;
   metaDescription: string;
@@ -137,12 +138,14 @@ ${opts.schemaJson}
 </html>`;
 }
 
+const keywordEvidenceSchema = z.object({
+  focusKeyword: z.string().optional(),
+  query: z.string().optional(),
+});
+
 function extractKeywordFromFinding(f: AgencyFinding): string | null {
   try {
-    const evidence = JSON.parse(f.evidenceJson) as {
-      focusKeyword?: string;
-      query?: string;
-    };
+    const evidence = keywordEvidenceSchema.parse(JSON.parse(f.evidenceJson));
     return evidence.focusKeyword ?? evidence.query ?? null;
   } catch {
     return null;

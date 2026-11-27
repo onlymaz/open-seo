@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseJsonAs,
+  runSummaryShape,
+  strikingDistanceEvidenceShape,
+} from "./agency-test-schemas";
+import {
   generateOptimizedDescription,
   generateOptimizedTitle,
   runStrikingDistanceTask,
@@ -14,7 +19,6 @@ import type {
   AgencyRun,
   AgencyTask,
   GscGateway,
-  StrikingDistanceOpportunityEvidence,
 } from "./types";
 
 function mockGscGateway(): GscGateway {
@@ -191,9 +195,10 @@ describe("Striking-Distance CTR Specialist", () => {
       expect(topFinding.kind).toBe("striking_distance_opportunity");
       expect(topFinding.title).toContain("ai text humanizer");
 
-      const evidence = JSON.parse(
+      const evidence = parseJsonAs(
+        strikingDistanceEvidenceShape,
         topFinding.evidenceJson,
-      ) as StrikingDistanceOpportunityEvidence;
+      );
       expect(evidence.source).toBe("gsc");
       expect(evidence.query).toBe("ai text humanizer");
       expect(evidence.position).toBe(7.2);
@@ -291,8 +296,10 @@ describe("Striking-Distance CTR Specialist", () => {
           currentCtr: 0.026,
           targetCtr: 0.065,
           estimatedMonthlyGain: 175,
-          suggestedTitle: "AI Text Humanizer — Free Online Tool | Text Humanize",
-          suggestedDescription: "Transform text into natural, human-grade writing with undetectable quality. Fast, free, and easy to use — try it now!",
+          suggestedTitle:
+            "AI Text Humanizer — Free Online Tool | Text Humanize",
+          suggestedDescription:
+            "Transform text into natural, human-grade writing with undetectable quality. Fast, free, and easy to use — try it now!",
           collectedAt: new Date().toISOString(),
         }),
         status: "proposed",
@@ -332,7 +339,8 @@ describe("Striking-Distance CTR Specialist", () => {
           currentCtr: 0.026,
           targetCtr: 0.065,
           estimatedMonthlyGain: 175,
-          suggestedTitle: "This is an excessively long title tag that will definitely get truncated by Google search engine results pages and is completely invalid",
+          suggestedTitle:
+            "This is an excessively long title tag that will definitely get truncated by Google search engine results pages and is completely invalid",
           suggestedDescription: "A valid description.",
           collectedAt: new Date().toISOString(),
         }),
@@ -359,7 +367,8 @@ describe("Striking-Distance CTR Specialist", () => {
       const deps = mockDeps();
       const { run } = await startRun(deps, {
         projectId: "proj_text_humanize",
-        objective: "Boost CTR on striking-distance queries for text-humanize.com",
+        objective:
+          "Boost CTR on striking-distance queries for text-humanize.com",
         targetUrl: "https://text-humanize.com/",
         actorUserId: "user_owner",
         objectiveKind: "striking_distance",
@@ -385,11 +394,10 @@ describe("Striking-Distance CTR Specialist", () => {
       expect(tick3.snapshot.run.status).toBe("awaiting_approval");
       expect(tick3.snapshot.run.summaryJson).not.toBeNull();
 
-      const summary = JSON.parse(tick3.snapshot.run.summaryJson!) as {
-        verdict: string;
-        counts: { validated: number };
-        topFindings: unknown[];
-      };
+      const summary = parseJsonAs(
+        runSummaryShape,
+        tick3.snapshot.run.summaryJson!,
+      );
       expect(summary.verdict).toBe("pass");
       expect(summary.counts.validated).toBe(3);
       expect(summary.topFindings.length).toBeGreaterThanOrEqual(1);

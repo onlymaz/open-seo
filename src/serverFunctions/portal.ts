@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- every portal server function */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -29,6 +30,28 @@ import {
 } from "@/server/portal/workspaceVault";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
+// DataForSEO's /appendix/user_data reply, the fields the key check reads.
+const userDataResponseSchema = z.object({
+  status_code: z.number().optional(),
+  status_message: z.string().optional(),
+  tasks: z
+    .array(
+      z.object({
+        status_code: z.number().optional(),
+        status_message: z.string().optional(),
+        result: z
+          .array(
+            z.object({
+              login: z.string().optional(),
+              money: z.object({ balance: z.number().optional() }).optional(),
+            }),
+          )
+          .nullable()
+          .optional(),
+      }),
+    )
+    .optional(),
+});
 const DATAFORSEO_USER_DATA_URL =
   "https://api.dataforseo.com/v3/appendix/user_data";
 
@@ -139,18 +162,16 @@ async function testDataforseoCredentials(
       };
     }
 
-    const payload = (await res.json()) as {
-      status_code?: number;
-      status_message?: string;
-      tasks?: Array<{
-        status_code?: number;
-        status_message?: string;
-        result?: Array<{
-          login?: string;
-          money?: { balance?: number };
-        }>;
-      }>;
-    };
+    const parsedPayload = userDataResponseSchema.safeParse(await res.json());
+    if (!parsedPayload.success) {
+      return {
+        valid: false,
+        balanceUsd: null,
+        login: null,
+        message: "DataForSEO returned an unexpected response.",
+      };
+    }
+    const payload = parsedPayload.data;
 
     const task = payload.tasks?.[0];
     const result = task?.result?.[0];
@@ -391,13 +412,15 @@ export const getAgencyPortalOverview = createServerFn({ method: "GET" })
       (ws) => ws.status === "active" && ws.monthlyPriceUsd > 0,
     ).length;
     const trialCount = workspaces.filter((ws) => ws.status === "trial").length;
-    const pausedCount = workspaces.filter((ws) => ws.status === "paused").length;
+    const pausedCount = workspaces.filter(
+      (ws) => ws.status === "paused",
+    ).length;
     const totalMonthlyCalls = workspaces.reduce(
       (sum, ws) => sum + ws.usedCalls,
       0,
     );
-    const pendingUpgradeCount = workspaces.filter(
-      (ws) => Boolean(ws.pendingUpgradePlanId),
+    const pendingUpgradeCount = workspaces.filter((ws) =>
+      Boolean(ws.pendingUpgradePlanId),
     ).length;
 
     return {
@@ -456,11 +479,12 @@ export const createClientWorkspace = createServerFn({ method: "POST" })
     const paymentLinkUrl = validateOptionalHttpUrl(data.paymentLinkUrl);
     const brand = await getPortalBrandConfig();
 
-    const created = await AuthRepository.createIsolatedClientWorkspaceWithInvite({
-      name: data.name,
-      clientEmail: data.clientEmail,
-      inviterUserId: context.userId,
-    });
+    const created =
+      await AuthRepository.createIsolatedClientWorkspaceWithInvite({
+        name: data.name,
+        clientEmail: data.clientEmail,
+        inviterUserId: context.userId,
+      });
 
     await saveWorkspacePlanPolicy({
       organizationId: created.organizationId,

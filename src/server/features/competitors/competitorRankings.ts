@@ -14,6 +14,35 @@ import {
   type KeywordComparisonInputSources,
 } from "./competitorRankingMerge";
 
+import { z } from "zod";
+
+// Expired cache entries are read back as untrusted JSON.
+const staleDomainKeywordsSchema = z.object({
+  keywords: z
+    .array(
+      z.object({
+        keyword: z.string(),
+        position: z.number().nullable(),
+        searchVolume: z.number().nullable(),
+        traffic: z.number().nullable(),
+        url: z.string().nullable(),
+        keywordDifficulty: z.number().nullable(),
+      }),
+    )
+    .optional(),
+});
+const staleSerpSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        rank: z.number(),
+        domain: z.string(),
+        url: z.string(),
+        title: z.string(),
+      }),
+    )
+    .optional(),
+});
 export * from "./competitorRankingMerge";
 
 const MAX_DOMAIN_KEYWORDS_COMPETITORS = 4;
@@ -33,7 +62,9 @@ export async function getCompetitorKeywordComparison(
   },
   context: BillingCustomerContext,
 ): Promise<CompetitorRankingComparisonResult> {
-  const yourDomain = input.yourDomain ? normalizeHostname(input.yourDomain) : null;
+  const yourDomain = input.yourDomain
+    ? normalizeHostname(input.yourDomain)
+    : null;
   const competitors = Array.from(
     new Set(
       input.competitors
@@ -196,21 +227,11 @@ export async function getCompetitorKeywordComparison(
           filters: {},
           search: undefined,
         });
-        const stale = (await getStaleCached(staleKey)) as {
-          keywords?: Array<{
-            keyword: string;
-            position: number | null;
-            searchVolume: number | null;
-            traffic: number | null;
-            url: string | null;
-            keywordDifficulty: number | null;
-          }>;
-        } | null;
-        if (stale?.keywords?.length) {
-          domainKeywordsByHost.push({
-            host,
-            items: stale.keywords,
-          });
+        const stale = staleDomainKeywordsSchema.safeParse(
+          await getStaleCached(staleKey),
+        );
+        if (stale.success && stale.data.keywords?.length) {
+          domainKeywordsByHost.push({ host, items: stale.data.keywords });
         }
       }
     }),
@@ -281,19 +302,9 @@ export async function getCompetitorKeywordComparison(
           languageCode: input.languageCode,
           locationName: input.locationName,
         });
-        const stale = (await getStaleCached(cacheKey)) as {
-          items?: Array<{
-            rank: number;
-            domain: string;
-            url: string;
-            title: string;
-          }>;
-        } | null;
-        if (stale?.items?.length) {
-          serpResults.push({
-            keyword,
-            items: stale.items,
-          });
+        const stale = staleSerpSchema.safeParse(await getStaleCached(cacheKey));
+        if (stale.success && stale.data.items?.length) {
+          serpResults.push({ keyword, items: stale.data.items });
         }
       }),
   );

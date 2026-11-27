@@ -1,4 +1,3 @@
-import { MetricsTable } from "@/client/components/MetricsTable";
 import { Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -50,7 +49,10 @@ export function BacklinksOverviewPanels({
           <h2 className="text-lg font-bold tracking-tight text-foreground break-all">
             {data.displayTarget}
           </h2>
-          <Badge variant="outline" className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-accent/40">
+          <Badge
+            variant="outline"
+            className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-accent/40"
+          >
             {RESEARCH_SCOPE_LABELS[data.scope]}
           </Badge>
         </div>

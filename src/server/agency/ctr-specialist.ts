@@ -16,10 +16,7 @@ import type {
   StrikingDistanceOpportunityEvidence,
 } from "./types";
 import { appendEvent, newId } from "./events";
-import {
-  parseJsonWithSchema,
-  strikingDistanceInputSchema,
-} from "./json";
+import { parseJsonWithSchema, strikingDistanceInputSchema } from "./json";
 
 const DEFAULT_MIN_POSITION = 4.0;
 const DEFAULT_MAX_POSITION = 20.0;
@@ -31,7 +28,10 @@ function capitalize(text: string): string {
 }
 
 /** Formats a high-CTR title tag front-loaded with the target query, <= 60 chars. */
-export function generateOptimizedTitle(query: string, siteName = "Text Humanize"): string {
+export function generateOptimizedTitle(
+  query: string,
+  siteName = "Text Humanize",
+): string {
   const cap = capitalize(query.trim());
   const candidate = `${cap} — Free Online Tool | ${siteName}`;
   if (candidate.length <= 60) return candidate;
@@ -59,7 +59,10 @@ export async function runStrikingDistanceTask(
   const { run, task } = input;
   const now = deps.now();
 
-  const parsedInput = parseJsonWithSchema(task.inputJson, strikingDistanceInputSchema);
+  const parsedInput = parseJsonWithSchema(
+    task.inputJson,
+    strikingDistanceInputSchema,
+  );
   const minPos = parsedInput?.minPosition ?? DEFAULT_MIN_POSITION;
   const maxPos = parsedInput?.maxPosition ?? DEFAULT_MAX_POSITION;
   const minImpressions = parsedInput?.minImpressions ?? DEFAULT_MIN_IMPRESSIONS;
@@ -72,7 +75,8 @@ export async function runStrikingDistanceTask(
   });
 
   if (!deps.gsc) {
-    const errorMsg = "Google Search Console gateway is not configured for this agency environment.";
+    const errorMsg =
+      "Google Search Console gateway is not configured for this agency environment.";
     await deps.store.updateTask(task.id, {
       status: "failed",
       errorCode: "gsc_not_configured",
@@ -120,10 +124,14 @@ export async function runStrikingDistanceTask(
     const collectedAt = now.toISOString();
 
     for (const opp of topOpportunities) {
-      const currentCtr = opp.impressions > 0 ? opp.clicks / opp.impressions : opp.ctr;
+      const currentCtr =
+        opp.impressions > 0 ? opp.clicks / opp.impressions : opp.ctr;
       // Benchmark target CTR based on position
       const targetCtr = Math.min(0.12, Math.max(0.04, currentCtr * 2.5));
-      const estimatedGain = Math.max(1, Math.round(opp.impressions * (targetCtr - currentCtr)));
+      const estimatedGain = Math.max(
+        1,
+        Math.round(opp.impressions * (targetCtr - currentCtr)),
+      );
 
       const suggestedTitle = generateOptimizedTitle(opp.query);
       const suggestedDescription = generateOptimizedDescription(opp.query);
@@ -197,7 +205,10 @@ export async function runStrikingDistanceTask(
       updatedAt: now.toISOString(),
     });
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : "Failed to query Search Console data";
+    const errorMsg =
+      error instanceof Error
+        ? error.message
+        : "Failed to query Search Console data";
     await deps.store.updateTask(task.id, {
       status: "failed",
       errorCode: "gsc_query_failed",

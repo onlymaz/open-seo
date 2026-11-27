@@ -11,11 +11,7 @@ import {
   submitRunDecision,
   triggerAgencyMission,
 } from "./server-actions";
-import {
-  Clock,
-  FakeAudit,
-  MemoryStore,
-} from "./agency-test-fixtures";
+import { Clock, FakeAudit, MemoryStore } from "./agency-test-fixtures";
 import type { AgencyDeps, GscGateway } from "./types";
 
 function mockGscGateway(): GscGateway {
@@ -71,7 +67,8 @@ describe("Autonomous Agency Server Actions", () => {
       const result = await triggerAgencyMission(
         {
           projectId: "proj_ctr_1",
-          objective: "Optimize striking distance CTR opportunities for search queries",
+          objective:
+            "Optimize striking distance CTR opportunities for search queries",
           targetUrl: "https://example.com",
         },
         deps,
@@ -154,7 +151,7 @@ describe("Autonomous Agency Server Actions", () => {
       expect(item.findings.length).toBeGreaterThan(0);
       expect(item.summary).toBeDefined();
       expect(typeof item.summary).toBe("object");
-      expect((item.summary as { verdict?: string }).verdict).toBeDefined();
+      expect(item.summary).toHaveProperty("verdict");
     });
 
     it("returns empty queue when no runs are awaiting approval", async () => {
@@ -199,7 +196,10 @@ describe("Autonomous Agency Server Actions", () => {
       expect(updatedRun?.completedAt).not.toBeNull();
 
       // Verify run is no longer in approval queue
-      const queueAfter = await getAgencyApprovalQueue("proj_decision_approve", deps);
+      const queueAfter = await getAgencyApprovalQueue(
+        "proj_decision_approve",
+        deps,
+      );
       expect(queueAfter.length).toBe(0);
     });
 

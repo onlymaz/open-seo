@@ -32,7 +32,8 @@ vi.mock("@/server/lib/r2-cache", () => ({
   getCached: vi.fn(async (key: string) => {
     const entry = r2Store.get(key);
     if (!entry) return null;
-    if (entry.expiresAt && Date.parse(entry.expiresAt) < Date.now()) return null;
+    if (entry.expiresAt && Date.parse(entry.expiresAt) < Date.now())
+      return null;
     return entry.value;
   }),
   getStaleCached: vi.fn(async (key: string) => {
@@ -47,9 +48,9 @@ vi.mock("@/server/lib/r2-cache", () => ({
   }),
 }));
 
-const publicFetchMock = vi.fn();
+const publicFetchMock = vi.fn<(url: string) => Promise<Response>>();
 vi.mock("@/server/lib/public-fetch", () => ({
-  publicFetch: (...args: unknown[]) => publicFetchMock(...args),
+  publicFetch: (url: string) => publicFetchMock(url),
 }));
 
 vi.mock("@/server/lib/ahrefsDr", () => ({
@@ -405,7 +406,8 @@ describe("freeBacklinksProvider", () => {
     );
     expect(allLinksPage.rows).toHaveLength(3);
     expect(
-      allLinksPage.rows.find((r) => r.domainFrom === "seonix.agency")?.spamScore,
+      allLinksPage.rows.find((r) => r.domainFrom === "seonix.agency")
+        ?.spamScore,
     ).toBe(70);
 
     const bestOnlyPage = await getFreeFallbackRowsPage(

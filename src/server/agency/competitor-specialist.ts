@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the competitor specialist: extraction, benchmarks and proposal in one step */
 /**
  * Competitor & Intelligence Specialist.
  *

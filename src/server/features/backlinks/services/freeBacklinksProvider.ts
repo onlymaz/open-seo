@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the free backlink source: discovery, verification, CSV import and its table queries share one row model */
 import { getDomain } from "tldts";
 import { z } from "zod";
 import { normalizeBacklinksTarget } from "@/server/lib/dataforseo";
@@ -40,6 +41,8 @@ import type {
   TopPagesPageServiceInput,
 } from "@/server/features/backlinks/services/backlinksServiceData";
 
+import { backlinkQueueFileSchema } from "@/shared/backlink-queue";
+import { sort } from "remeda";
 const DISCOVERY_TTL_SECONDS = 60 * 60; // 1 hour
 const FREE_STORE_TTL_SECONDS = 10 * 365 * 24 * 60 * 60; // persistent
 const FETCH_TIMEOUT_MS = 7_000;
@@ -98,7 +101,9 @@ export function computeFreeBacklinkSpamScore(input: {
     score += 35;
   }
   if (
-    /rank-seo|boost-lab|seopxl|seo-now|casino|porn|viagra|payday/.test(domain) ||
+    /rank-seo|boost-lab|seopxl|seo-now|casino|porn|viagra|payday/.test(
+      domain,
+    ) ||
     (domain.match(/-/g)?.length ?? 0) >= 3
   ) {
     score += 30;
@@ -172,7 +177,10 @@ function discoveryCacheKey(domain: string): string {
 
 function resolveTargetApexDomain(rawTarget: string): string {
   const normalized = normalizeBacklinksTarget(rawTarget, {});
-  return getDomain(normalized.apiTarget) ?? normalizeDomainInput(normalized.apiTarget, true);
+  return (
+    getDomain(normalized.apiTarget) ??
+    normalizeDomainInput(normalized.apiTarget, true)
+  );
 }
 
 async function readStoredRows(
@@ -210,11 +218,7 @@ async function readAndSyncStoredRows(
       if (!queuePath) return rows;
       const fs = await import("node:fs/promises");
       const text = await fs.readFile(queuePath, "utf-8");
-      const parsed = JSON.parse(text) as {
-        site?: { url?: string };
-        history?: Array<{ backlink_url?: string }>;
-        directories?: Array<{ status?: string; live_url?: string }>;
-      };
+      const parsed = backlinkQueueFileSchema.parse(JSON.parse(text));
       const siteApex = parsed.site?.url
         ? resolveTargetApexDomain(parsed.site.url)
         : "";
@@ -227,7 +231,11 @@ async function readAndSyncStoredRows(
         }
       }
       for (const d of parsed.directories ?? []) {
-        if (d.status === "live" && d.live_url && !existingUrls.has(d.live_url)) {
+        if (
+          d.status === "live" &&
+          d.live_url &&
+          !existingUrls.has(d.live_url)
+        ) {
           candidates.push(d.live_url);
         }
       }
@@ -261,7 +269,11 @@ async function writeStoredRows(
   domain: string,
   rows: BacklinkRow[],
 ): Promise<void> {
-  await setCached(freeStoreKey(organizationId, domain), rows, FREE_STORE_TTL_SECONDS);
+  await setCached(
+    freeStoreKey(organizationId, domain),
+    rows,
+    FREE_STORE_TTL_SECONDS,
+  );
 }
 
 function assertSafeHttpUrl(rawUrl: string): URL {
@@ -272,7 +284,10 @@ function assertSafeHttpUrl(rawUrl: string): URL {
     throw new AppError("VALIDATION_ERROR", "Enter a valid http(s) URL.");
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new AppError("VALIDATION_ERROR", "Only http:// and https:// URLs are supported.");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Only http:// and https:// URLs are supported.",
+    );
   }
   const host = parsed.hostname.toLowerCase();
   if (
@@ -283,7 +298,10 @@ function assertSafeHttpUrl(rawUrl: string): URL {
     host.startsWith("10.") ||
     host.startsWith("192.168.")
   ) {
-    throw new AppError("VALIDATION_ERROR", "Private/local URLs cannot be checked.");
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Private/local URLs cannot be checked.",
+    );
   }
   return parsed;
 }
@@ -357,7 +375,9 @@ export async function verifyAndSaveFreeBacklink(args: {
     const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
     for (const match of html.matchAll(anchorRegex)) {
       const attrs = match[1] ?? "";
-      const hrefMatch = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+      const hrefMatch = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(
+        attrs,
+      );
       const rawHref = hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? "";
       if (!rawHref) continue;
 
@@ -373,7 +393,9 @@ export async function verifyAndSaveFreeBacklink(args: {
       if (!matchedHref) {
         matchedHref = resolvedHref.href;
         anchor = cleanAnchorText(match[2] ?? "");
-        const relMatch = /\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+        const relMatch = /\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(
+          attrs,
+        );
         const relRaw = relMatch?.[1] ?? relMatch?.[2] ?? relMatch?.[3] ?? "";
         relAttributes = relRaw
           .toLowerCase()
@@ -388,7 +410,9 @@ export async function verifyAndSaveFreeBacklink(args: {
   const verifiedLive = !isBroken && matchesCount > 0;
   const isLost = !isBroken && matchesCount === 0;
   const isDofollow = verifiedLive
-    ? !relAttributes.some((r) => r === "nofollow" || r === "ugc" || r === "sponsored")
+    ? !relAttributes.some(
+        (r) => r === "nofollow" || r === "ugc" || r === "sponsored",
+      )
     : null;
 
   let domainDr: number | null = null;
@@ -405,7 +429,10 @@ export async function verifyAndSaveFreeBacklink(args: {
     domainFrom: sourceDomain,
     urlFrom: parsedSource.href,
     urlTo: matchedHref ?? previous?.urlTo ?? `https://${targetApex}/`,
-    anchor: anchor ?? previous?.anchor ?? (isLost ? "(link not found on page)" : null),
+    anchor:
+      anchor ??
+      previous?.anchor ??
+      (isLost ? "(link not found on page)" : null),
     itemType: "anchor",
     isDofollow,
     relAttributes,
@@ -428,7 +455,10 @@ export async function verifyAndSaveFreeBacklink(args: {
     linksCount: matchesCount || previous?.linksCount || 1,
   };
 
-  const merged = [row, ...existingRows.filter((r) => r.urlFrom !== parsedSource.href)];
+  const merged = [
+    row,
+    ...existingRows.filter((r) => r.urlFrom !== parsedSource.href),
+  ];
   await writeStoredRows(args.organizationId, targetApex, merged);
 
   return { row, verifiedLive, httpStatus };
@@ -440,7 +470,11 @@ export async function verifyAndSaveFreeBacklink(args: {
 export async function reverifyStoredFreeBacklinks(args: {
   organizationId: string;
   target: string;
-}): Promise<{ checkedCount: number; liveCount: number; brokenOrLostCount: number }> {
+}): Promise<{
+  checkedCount: number;
+  liveCount: number;
+  brokenOrLostCount: number;
+}> {
   const targetApex = resolveTargetApexDomain(args.target);
   const rows = await readStoredRows(args.organizationId, targetApex);
   const targets = rows
@@ -484,24 +518,45 @@ export async function importFreeBacklinksFromCsv(args: {
   }
 
   const delimiter = records[0].includes("\t") ? "\t" : ",";
-  const firstCols = parseDelimitedLine(records[0], delimiter).map((c) => c.toLowerCase());
+  const firstCols = parseDelimitedLine(records[0], delimiter).map((c) =>
+    c.toLowerCase(),
+  );
   const looksLikeHeader = firstCols.some((c) =>
-    ["referring page url", "source url", "target url", "domain", "domain rating", "anchor", "url", "page"].some(
-      (h) => c.includes(h),
-    ),
+    [
+      "referring page url",
+      "source url",
+      "target url",
+      "domain",
+      "domain rating",
+      "anchor",
+      "url",
+      "page",
+    ].some((h) => c.includes(h)),
   );
 
   const importedRows: BacklinkRow[] = [];
   if (looksLikeHeader) {
     const colIndex = (candidates: string[]) =>
-      firstCols.findIndex((c) => candidates.some((cand) => c === cand || c.includes(cand)));
+      firstCols.findIndex((c) =>
+        candidates.some((cand) => c === cand || c.includes(cand)),
+      );
 
-    const idxUrlFrom = colIndex(["referring page url", "source url", "linking page", "from"]);
+    const idxUrlFrom = colIndex([
+      "referring page url",
+      "source url",
+      "linking page",
+      "from",
+    ]);
     const idxDomain = colIndex(["domain", "linking site", "site"]);
     const idxUrlTo = colIndex(["target url", "target page", "to"]);
     const idxAnchor = colIndex(["anchor"]);
     const idxDr = colIndex(["domain rating", "dr", "rank", "authority"]);
-    const idxSpam = colIndex(["backlink spam score", "backlinks spam score", "spam score", "spam"]);
+    const idxSpam = colIndex([
+      "backlink spam score",
+      "backlinks spam score",
+      "spam score",
+      "spam",
+    ]);
     const idxType = colIndex(["type", "link type", "nofollow"]);
     const idxFirstSeen = colIndex(["first seen", "discovered"]);
     const idxLastSeen = colIndex(["last seen", "last crawled", "updated"]);
@@ -562,7 +617,8 @@ export async function importFreeBacklinksFromCsv(args: {
             isDofollow: typeVal ? !isNofollow : true,
             domainFromRank: rank,
           }),
-        firstSeen: (idxFirstSeen >= 0 ? cols[idxFirstSeen]?.trim() : "") || nowIso,
+        firstSeen:
+          (idxFirstSeen >= 0 ? cols[idxFirstSeen]?.trim() : "") || nowIso,
         lastSeen: (idxLastSeen >= 0 ? cols[idxLastSeen]?.trim() : "") || nowIso,
         isLost: false,
         isBroken: false,
@@ -686,7 +742,9 @@ function parseDelimitedLine(line: string, delimiter: string): string[] {
  * Discovers live public web mentions/links for a domain from free open indexes
  * (Wikipedia External Links, Hacker News Algolia, GitHub quoted search).
  */
-async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[]> {
+async function discoverPublicBacklinks(
+  targetApex: string,
+): Promise<BacklinkRow[]> {
   const cached = storedRowsListSchema.safeParse(
     await getCached(discoveryCacheKey(targetApex)),
   );
@@ -698,7 +756,10 @@ async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[
   const [wikiRes, hnRes, ghRes] = await Promise.allSettled([
     fetch(
       `https://en.wikipedia.org/w/api.php?action=query&list=exturlusage&euquery=${encodeURIComponent(targetApex)}&eulimit=10&format=json`,
-      { signal: AbortSignal.timeout(4_500), headers: { "User-Agent": "OpenSEO/1.0" } },
+      {
+        signal: AbortSignal.timeout(4_500),
+        headers: { "User-Agent": "OpenSEO/1.0" },
+      },
     ).then((r) => (r.ok ? r.json() : null)),
     fetch(
       `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(`"${targetApex}"`)}&tags=story&hitsPerPage=10`,
@@ -706,13 +767,20 @@ async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[
     ).then((r) => (r.ok ? r.json() : null)),
     fetch(
       `https://api.github.com/search/repositories?q=${encodeURIComponent(`"${targetApex}"`)}&per_page=10`,
-      { signal: AbortSignal.timeout(4_500), headers: { "User-Agent": "OpenSEO/1.0" } },
+      {
+        signal: AbortSignal.timeout(4_500),
+        headers: { "User-Agent": "OpenSEO/1.0" },
+      },
     ).then((r) => (r.ok ? r.json() : null)),
   ]);
 
   if (wikiRes.status === "fulfilled" && wikiRes.value) {
-    const list = (wikiRes.value as { query?: { exturlusage?: Array<{ title?: string; url?: string }> } })
-      ?.query?.exturlusage ?? [];
+    const list =
+      (
+        wikiRes.value as {
+          query?: { exturlusage?: Array<{ title?: string; url?: string }> };
+        }
+      )?.query?.exturlusage ?? [];
     for (const item of list) {
       if (!item.title) continue;
       const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`;
@@ -738,10 +806,20 @@ async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[
   }
 
   if (hnRes.status === "fulfilled" && hnRes.value) {
-    const hits = (hnRes.value as { hits?: Array<{ objectID?: string; title?: string; url?: string; created_at?: string }> })
-      ?.hits ?? [];
+    const hits =
+      (
+        hnRes.value as {
+          hits?: Array<{
+            objectID?: string;
+            title?: string;
+            url?: string;
+            created_at?: string;
+          }>;
+        }
+      )?.hits ?? [];
     for (const hit of hits) {
-      if (!hit.objectID || !hit.url?.toLowerCase().includes(targetApex)) continue;
+      if (!hit.objectID || !hit.url?.toLowerCase().includes(targetApex))
+        continue;
       discovered.push({
         domainFrom: "news.ycombinator.com",
         urlFrom: `https://news.ycombinator.com/item?id=${hit.objectID}`,
@@ -764,8 +842,17 @@ async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[
   }
 
   if (ghRes.status === "fulfilled" && ghRes.value) {
-    const items = (ghRes.value as { items?: Array<{ html_url?: string; full_name?: string; homepage?: string; created_at?: string }> })
-      ?.items ?? [];
+    const items =
+      (
+        ghRes.value as {
+          items?: Array<{
+            html_url?: string;
+            full_name?: string;
+            homepage?: string;
+            created_at?: string;
+          }>;
+        }
+      )?.items ?? [];
     for (const item of items) {
       if (!item.html_url) continue;
       discovered.push({
@@ -792,9 +879,11 @@ async function discoverPublicBacklinks(targetApex: string): Promise<BacklinkRow[
     }
   }
 
-  await setCached(discoveryCacheKey(targetApex), discovered, DISCOVERY_TTL_SECONDS).catch(
-    () => undefined,
-  );
+  await setCached(
+    discoveryCacheKey(targetApex),
+    discovered,
+    DISCOVERY_TTL_SECONDS,
+  ).catch(() => undefined);
   return discovered;
 }
 
@@ -842,20 +931,48 @@ function applyBacklinksFilters(
   const inc = filters.include?.trim().toLowerCase();
   const exc = filters.exclude?.trim().toLowerCase();
   return rows.filter((row) => {
-    if (filters.domainFrom && row.domainFrom !== filters.domainFrom) return false;
-    if (filters.linkType === "dofollow" && row.isDofollow !== true) return false;
-    if (filters.linkType === "nofollow" && row.isDofollow !== false) return false;
+    if (filters.domainFrom && row.domainFrom !== filters.domainFrom)
+      return false;
+    if (filters.linkType === "dofollow" && row.isDofollow !== true)
+      return false;
+    if (filters.linkType === "nofollow" && row.isDofollow !== false)
+      return false;
     if (filters.hideLost && row.isLost) return false;
     if (filters.hideBroken && row.isBroken) return false;
     const dr = row.domainFromRank ?? row.rank ?? null;
-    if (filters.minDomainRank !== undefined && (dr === null || dr < filters.minDomainRank)) return false;
-    if (filters.maxDomainRank !== undefined && (dr === null || dr > filters.maxDomainRank)) return false;
-    if (filters.minLinkAuthority !== undefined && (row.pageFromRank === null || row.pageFromRank < filters.minLinkAuthority)) return false;
-    if (filters.maxLinkAuthority !== undefined && (row.pageFromRank === null || row.pageFromRank > filters.maxLinkAuthority)) return false;
-    if (filters.minSpamScore !== undefined && (row.spamScore === null || row.spamScore < filters.minSpamScore)) return false;
-    if (filters.maxSpamScore !== undefined && (row.spamScore === null || row.spamScore > filters.maxSpamScore)) return false;
+    if (
+      filters.minDomainRank !== undefined &&
+      (dr === null || dr < filters.minDomainRank)
+    )
+      return false;
+    if (
+      filters.maxDomainRank !== undefined &&
+      (dr === null || dr > filters.maxDomainRank)
+    )
+      return false;
+    if (
+      filters.minLinkAuthority !== undefined &&
+      (row.pageFromRank === null || row.pageFromRank < filters.minLinkAuthority)
+    )
+      return false;
+    if (
+      filters.maxLinkAuthority !== undefined &&
+      (row.pageFromRank === null || row.pageFromRank > filters.maxLinkAuthority)
+    )
+      return false;
+    if (
+      filters.minSpamScore !== undefined &&
+      (row.spamScore === null || row.spamScore < filters.minSpamScore)
+    )
+      return false;
+    if (
+      filters.maxSpamScore !== undefined &&
+      (row.spamScore === null || row.spamScore > filters.maxSpamScore)
+    )
+      return false;
 
-    const searchable = `${row.urlFrom ?? ""} ${row.urlTo ?? ""} ${row.anchor ?? ""}`.toLowerCase();
+    const searchable =
+      `${row.urlFrom ?? ""} ${row.urlTo ?? ""} ${row.anchor ?? ""}`.toLowerCase();
     if (inc && !searchable.includes(inc)) return false;
     if (exc && searchable.includes(exc)) return false;
     return true;
@@ -868,7 +985,7 @@ function sortBacklinkRows(
   sortOrder: BacklinksSortOrder,
 ): BacklinkRow[] {
   const dir = sortOrder === "asc" ? 1 : -1;
-  return [...rows].sort((a, b) => {
+  return sort(rows, (a, b) => {
     if (sortField === "firstSeen") {
       return (a.firstSeen ?? "").localeCompare(b.firstSeen ?? "") * dir;
     }
@@ -891,12 +1008,13 @@ export async function getFreeFallbackOverview(
   const targetApex = resolveTargetApexDomain(input.target);
   const overviewKey = await getOverviewCacheKey(input, billingCustomer);
 
-  const [staleRaw, storedRows, discoveredRows, targetAhrefsDr] = await Promise.all([
-    getStaleCached(overviewKey),
-    readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
-    discoverPublicBacklinks(targetApex),
-    resolveAhrefsDomainRating(normalizedTarget.apiTarget).catch(() => null),
-  ]);
+  const [staleRaw, storedRows, discoveredRows, targetAhrefsDr] =
+    await Promise.all([
+      getStaleCached(overviewKey),
+      readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+      discoverPublicBacklinks(targetApex),
+      resolveAhrefsDomainRating(normalizedTarget.apiTarget).catch(() => null),
+    ]);
 
   const staleParsed = backlinksOverviewSchema.safeParse(
     staleRaw && typeof staleRaw === "object" && "overview" in staleRaw
@@ -933,7 +1051,9 @@ export async function getFreeFallbackOverview(
   }
 
   const combined = mergeRowsDeduplicated(storedRows, discoveredRows, []);
-  const uniqueDomains = new Set(combined.map((r) => r.domainFrom).filter(Boolean));
+  const uniqueDomains = new Set(
+    combined.map((r) => r.domainFrom).filter(Boolean),
+  );
   const uniquePages = new Set(combined.map((r) => r.urlFrom).filter(Boolean));
   const brokenBacklinks = combined.filter((r) => r.isBroken).length;
   const lostBacklinks = combined.filter((r) => r.isLost).length;
@@ -1030,7 +1150,12 @@ async function rescueCachedBacklinksData(
 
   const domainCacheKeys = new Set<string>();
   for (const pageSize of sizeCandidates) {
-    for (const sortField of ["backlinks", "rank", "spamScore", "firstSeen"] as const) {
+    for (const sortField of [
+      "backlinks",
+      "rank",
+      "spamScore",
+      "firstSeen",
+    ] as const) {
       domainCacheKeys.add(
         await getReferringDomainsCacheKey(
           {
@@ -1175,7 +1300,9 @@ function mergeBacklinksRowsPage(
 ): BacklinksRowsPageResult {
   const baseRows = base?.rows ?? [];
   const baseKeySet = new Set(
-    baseRows.map(buildBacklinkRowDedupeKey).filter((k): k is string => Boolean(k)),
+    baseRows
+      .map(buildBacklinkRowDedupeKey)
+      .filter((k): k is string => Boolean(k)),
   );
   const extraNewCount = [...storedRows, ...discoveredRows].filter((r) => {
     const k = buildBacklinkRowDedupeKey(r);
@@ -1240,9 +1367,13 @@ export async function getFreeFallbackReferringDomainsPage(
   hideSpam: boolean,
 ): Promise<ReferringDomainsPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
-  const domainsCacheKey = await getReferringDomainsCacheKey(input, billingCustomer, {
-    hideSpam,
-  });
+  const domainsCacheKey = await getReferringDomainsCacheKey(
+    input,
+    billingCustomer,
+    {
+      hideSpam,
+    },
+  );
   // Also rescue stale rows page 1 to enrich domains if referringDomains wasn't cached yet
   const [staleRaw, storedRows, discoveredRows] = await Promise.all([
     getStaleCached(domainsCacheKey),
@@ -1298,7 +1429,8 @@ function mergeReferringDomainsResult(
       cur.backlinks = (cur.backlinks ?? 0) + 1;
       cur.referringPages = (cur.referringPages ?? 0) + 1;
       if (row.isBroken) cur.brokenBacklinks = (cur.brokenBacklinks ?? 0) + 1;
-      if (cur.rank === null && row.domainFromRank !== null) cur.rank = row.domainFromRank;
+      if (cur.rank === null && row.domainFromRank !== null)
+        cur.rank = row.domainFromRank;
     } else {
       newDomainsAdded += 1;
       domainMap.set(row.domainFrom, {
@@ -1314,7 +1446,12 @@ function mergeReferringDomainsResult(
     }
   }
 
-  const rows = filterAndSortDomains([...domainMap.values()], input.filters, input.sortField, input.sortOrder);
+  const rows = filterAndSortDomains(
+    [...domainMap.values()],
+    input.filters,
+    input.sortField,
+    input.sortOrder,
+  );
   const offset = (input.page - 1) * input.pageSize;
   const pageRows = rows.slice(offset, offset + input.pageSize);
   const totalCount =
@@ -1344,16 +1481,34 @@ function filterAndSortDomains(
     const dom = (d.domain ?? "").toLowerCase();
     if (inc && !dom.includes(inc)) return false;
     if (exc && dom.includes(exc)) return false;
-    if (filters.minBacklinks !== undefined && (d.backlinks ?? 0) < filters.minBacklinks) return false;
-    if (filters.maxBacklinks !== undefined && (d.backlinks ?? 0) > filters.maxBacklinks) return false;
-    if (filters.minRank !== undefined && (d.rank === null || d.rank < filters.minRank)) return false;
-    if (filters.maxRank !== undefined && (d.rank === null || d.rank > filters.maxRank)) return false;
+    if (
+      filters.minBacklinks !== undefined &&
+      (d.backlinks ?? 0) < filters.minBacklinks
+    )
+      return false;
+    if (
+      filters.maxBacklinks !== undefined &&
+      (d.backlinks ?? 0) > filters.maxBacklinks
+    )
+      return false;
+    if (
+      filters.minRank !== undefined &&
+      (d.rank === null || d.rank < filters.minRank)
+    )
+      return false;
+    if (
+      filters.maxRank !== undefined &&
+      (d.rank === null || d.rank > filters.maxRank)
+    )
+      return false;
     return true;
   });
   const dir = sortOrder === "asc" ? 1 : -1;
-  return filtered.sort((a, b) => {
-    if (sortField === "domain") return (a.domain ?? "").localeCompare(b.domain ?? "") * dir;
-    if (sortField === "firstSeen") return (a.firstSeen ?? "").localeCompare(b.firstSeen ?? "") * dir;
+  return sort(filtered, (a, b) => {
+    if (sortField === "domain")
+      return (a.domain ?? "").localeCompare(b.domain ?? "") * dir;
+    if (sortField === "firstSeen")
+      return (a.firstSeen ?? "").localeCompare(b.firstSeen ?? "") * dir;
     const pick = (r: ReferringDomainRow) => {
       if (sortField === "referringPages") return r.referringPages ?? -1;
       if (sortField === "rank") return r.rank ?? -1;
@@ -1398,7 +1553,13 @@ export async function mergeStoredTopPagesIfAny(
     discoverPublicBacklinks(targetApex),
   ]);
   if (storedRows.length === 0 && discoveredRows.length === 0) return base;
-  return mergeTopPagesResult(input, targetApex, base, storedRows, discoveredRows);
+  return mergeTopPagesResult(
+    input,
+    targetApex,
+    base,
+    storedRows,
+    discoveredRows,
+  );
 }
 
 function mergeTopPagesResult(
@@ -1428,8 +1589,12 @@ function mergeTopPagesResult(
     if (entry) {
       entry.row.backlinks = (entry.row.backlinks ?? 0) + 1;
       if (link.domainFrom) entry.domains.add(link.domainFrom);
-      entry.row.referringDomains = Math.max(entry.row.referringDomains ?? 0, entry.domains.size);
-      if (link.isBroken) entry.row.brokenBacklinks = (entry.row.brokenBacklinks ?? 0) + 1;
+      entry.row.referringDomains = Math.max(
+        entry.row.referringDomains ?? 0,
+        entry.domains.size,
+      );
+      if (link.isBroken)
+        entry.row.brokenBacklinks = (entry.row.brokenBacklinks ?? 0) + 1;
     } else {
       newPagesAdded += 1;
       const domains = new Set<string>();
@@ -1482,12 +1647,20 @@ function filterAndSortTopPages(
     const u = (p.page ?? "").toLowerCase();
     if (inc && !u.includes(inc)) return false;
     if (exc && u.includes(exc)) return false;
-    if (filters.minBacklinks !== undefined && (p.backlinks ?? 0) < filters.minBacklinks) return false;
-    if (filters.maxBacklinks !== undefined && (p.backlinks ?? 0) > filters.maxBacklinks) return false;
+    if (
+      filters.minBacklinks !== undefined &&
+      (p.backlinks ?? 0) < filters.minBacklinks
+    )
+      return false;
+    if (
+      filters.maxBacklinks !== undefined &&
+      (p.backlinks ?? 0) > filters.maxBacklinks
+    )
+      return false;
     return true;
   });
   const dir = sortOrder === "asc" ? 1 : -1;
-  return filtered.sort((a, b) => {
+  return sort(filtered, (a, b) => {
     const pick = (r: TopPageRow) => {
       if (sortField === "referringDomains") return r.referringDomains ?? -1;
       if (sortField === "rank") return r.rank ?? -1;

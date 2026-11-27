@@ -75,11 +75,18 @@ describe("Autonomous Agency Scheduler", () => {
 
     it("triggers initial run when no previous run exists", () => {
       const now = new Date("2026-11-20T10:00:00Z");
-      const decision = evaluateProjectSchedule(baseConfig, null, undefined, now);
+      const decision = evaluateProjectSchedule(
+        baseConfig,
+        null,
+        undefined,
+        now,
+      );
 
       expect(decision.shouldRun).toBe(true);
       expect(decision.reason).toContain("No previous run exists");
-      expect(decision.plannedObjective).toContain("Comprehensive technical site audit");
+      expect(decision.plannedObjective).toContain(
+        "Comprehensive technical site audit",
+      );
       expect(decision.trigger).toMatchObject({
         projectId: baseConfig.projectId,
         kind: "technical_audit",
@@ -92,7 +99,12 @@ describe("Autonomous Agency Scheduler", () => {
       const now = new Date("2026-11-20T12:00:00Z");
       const lastRunAt = new Date("2026-11-19T10:00:00Z"); // 26 hours ago (interval is 24)
 
-      const decision = evaluateProjectSchedule(baseConfig, lastRunAt, undefined, now);
+      const decision = evaluateProjectSchedule(
+        baseConfig,
+        lastRunAt,
+        undefined,
+        now,
+      );
 
       expect(decision.shouldRun).toBe(true);
       expect(decision.reason).toContain("Cadence interval reached");
@@ -103,7 +115,12 @@ describe("Autonomous Agency Scheduler", () => {
       const now = new Date("2026-11-20T12:00:00Z");
       const lastRunAt = new Date("2026-11-20T04:00:00Z"); // 8 hours ago
 
-      const decision = evaluateProjectSchedule(baseConfig, lastRunAt, undefined, now);
+      const decision = evaluateProjectSchedule(
+        baseConfig,
+        lastRunAt,
+        undefined,
+        now,
+      );
 
       expect(decision.shouldRun).toBe(false);
       expect(decision.reason).toContain("Cadence interval has not elapsed");
@@ -118,11 +135,18 @@ describe("Autonomous Agency Scheduler", () => {
         strikingDistanceCount: 3,
       };
 
-      const decision = evaluateProjectSchedule(baseConfig, lastRunAt, gscSummary, now);
+      const decision = evaluateProjectSchedule(
+        baseConfig,
+        lastRunAt,
+        gscSummary,
+        now,
+      );
 
       expect(decision.shouldRun).toBe(true);
       expect(decision.reason).toContain("Found 3 striking-distance queries");
-      expect(decision.plannedObjective).toContain("Optimize striking-distance CTR opportunities");
+      expect(decision.plannedObjective).toContain(
+        "Optimize striking-distance CTR opportunities",
+      );
       expect(decision.trigger).toMatchObject({
         projectId: baseConfig.projectId,
         kind: "striking_distance",
@@ -143,7 +167,12 @@ describe("Autonomous Agency Scheduler", () => {
         strikingDistanceCount: 5,
       };
 
-      const decision = evaluateProjectSchedule(auditOnlyConfig, lastRunAt, gscSummary, now);
+      const decision = evaluateProjectSchedule(
+        auditOnlyConfig,
+        lastRunAt,
+        gscSummary,
+        now,
+      );
 
       // Cadence has not elapsed and striking_distance is disabled
       expect(decision.shouldRun).toBe(false);
@@ -157,11 +186,18 @@ describe("Autonomous Agency Scheduler", () => {
         enabledMissions: ["striking_distance"],
       };
 
-      const decision = evaluateProjectSchedule(ctrOnlyConfig, lastRunAt, undefined, now);
+      const decision = evaluateProjectSchedule(
+        ctrOnlyConfig,
+        lastRunAt,
+        undefined,
+        now,
+      );
 
       expect(decision.shouldRun).toBe(true);
       expect(decision.trigger?.kind).toBe("striking_distance");
-      expect(decision.plannedObjective).toContain("Optimize striking-distance CTR opportunities");
+      expect(decision.plannedObjective).toContain(
+        "Optimize striking-distance CTR opportunities",
+      );
     });
 
     it("returns shouldRun: false if enabledMissions is empty", () => {
@@ -213,7 +249,9 @@ describe("Autonomous Agency Scheduler", () => {
 
       // Autonomous trigger event logged
       const events = await store.getEvents(scheduledRun.id, 20);
-      const triggerEvent = events.find((e) => e.type === "autonomous_schedule_triggered");
+      const triggerEvent = events.find(
+        (e) => e.type === "autonomous_schedule_triggered",
+      );
       expect(triggerEvent).toBeDefined();
       expect(triggerEvent?.message).toContain("striking-distance queries");
     });
@@ -315,8 +353,12 @@ describe("Autonomous Agency Scheduler", () => {
       ];
 
       // Pre-seed completed runs for proj_recent and proj_ctr
-      const twoHoursAgo = new Date(clock.now().getTime() - 2 * 3600 * 1000).toISOString();
-      const oneHourAgo = new Date(clock.now().getTime() - 1 * 3600 * 1000).toISOString();
+      const twoHoursAgo = new Date(
+        clock.now().getTime() - 2 * 3600 * 1000,
+      ).toISOString();
+      const oneHourAgo = new Date(
+        clock.now().getTime() - 1 * 3600 * 1000,
+      ).toISOString();
 
       await store.createRunWithPlan({
         run: {

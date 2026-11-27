@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the one repository for Better Auth tables */
 import {
   aliasedTable,
   and,

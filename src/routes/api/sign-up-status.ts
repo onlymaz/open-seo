@@ -21,7 +21,7 @@ async function handleSignUpStatusRequest(): Promise<Response> {
       getPortalBrandConfig(),
     ]);
     firstAccount = isFirst;
-    selfServeSignupOpen = brand.allowSelfServeSignup !== false;
+    selfServeSignupOpen = brand.allowSelfServeSignup;
   }
   return Response.json(
     {

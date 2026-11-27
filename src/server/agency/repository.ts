@@ -90,7 +90,8 @@ async function getRun(runId: string): Promise<AgencyRun | null> {
 async function findOpenRun(
   projectId: string,
   targetUrl: string,
-): Promise<AgencyRun | null> {  const [row] = await db
+): Promise<AgencyRun | null> {
+  const [row] = await db
     .select()
     .from(agencyRuns)
     .where(

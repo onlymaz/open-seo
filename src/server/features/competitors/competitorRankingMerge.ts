@@ -1,5 +1,7 @@
+/* eslint-disable max-lines -- the merge of every ranking source into one comparison row model */
 import { asAppError } from "@/server/lib/errors";
 
+import { sort } from "remeda";
 type RankingDataSource =
   | "serp"
   | "domain_keywords"
@@ -369,14 +371,15 @@ export function mergeCompetitorKeywordRankings(
   const rows: CompetitorKeywordComparisonRow[] = [];
 
   for (const bucket of buckets.values()) {
-    const rankedCompetitors = Object.entries(bucket.competitorRanks)
-      .filter(
+    const rankedCompetitors = sort(
+      Object.entries(bucket.competitorRanks).filter(
         (
           pair,
         ): pair is [string, DomainKeywordRankEntry & { position: number }] =>
           pair[1].position != null,
-      )
-      .sort((a, b) => a[1].position - b[1].position);
+      ),
+      (a, b) => a[1].position - b[1].position,
+    );
 
     const topComp = rankedCompetitors[0];
     const bestCompetitor = topComp

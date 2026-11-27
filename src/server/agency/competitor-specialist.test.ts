@@ -6,10 +6,11 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  Clock,
-  FakeAudit,
-  MemoryStore,
-} from "./agency-test-fixtures";
+  competitorGapEvidenceShape,
+  parseJsonAs,
+  runSummaryShape,
+} from "./agency-test-schemas";
+import { Clock, FakeAudit, MemoryStore } from "./agency-test-fixtures";
 import {
   analyzeCompetitorGaps,
   checkJsonLdSchema,
@@ -23,7 +24,7 @@ import {
 } from "./competitor-specialist";
 import { startRun } from "./director";
 import { tickRun } from "./orchestrator";
-import type { AgencyBillingContext, AgencyDeps, CompetitorAnalysisEvidence } from "./types";
+import type { AgencyBillingContext, AgencyDeps } from "./types";
 
 const BILLING: AgencyBillingContext = {
   organizationId: "org_comp_test",
@@ -37,7 +38,7 @@ describe("Competitor Specialist — HTML Extraction Helpers", () => {
     const html = `<html><head><title>Text Humanizer &amp; AI Detector &lt;Tool&gt;</title></head></html>`;
     const { title, length } = extractTitle(html);
 
-    expect(title).toBe('Text Humanizer & AI Detector <Tool>');
+    expect(title).toBe("Text Humanizer & AI Detector <Tool>");
     expect(length).toBe(title.length);
   });
 
@@ -52,11 +53,15 @@ describe("Competitor Specialist — HTML Extraction Helpers", () => {
   it("extracts meta description with standard and reversed attribute order", () => {
     const htmlStandard = `<head><meta name="description" content="Convert AI text into human writing easily."></head>`;
     const resStandard = extractMetaDescription(htmlStandard);
-    expect(resStandard.description).toBe("Convert AI text into human writing easily.");
+    expect(resStandard.description).toBe(
+      "Convert AI text into human writing easily.",
+    );
 
     const htmlReversed = `<head><meta content="Reversed attributes description here." name="description"></head>`;
     const resReversed = extractMetaDescription(htmlReversed);
-    expect(resReversed.description).toBe("Reversed attributes description here.");
+    expect(resReversed.description).toBe(
+      "Reversed attributes description here.",
+    );
 
     const htmlMissing = `<head><title>No desc</title></head>`;
     const resMissing = extractMetaDescription(htmlMissing);
@@ -186,7 +191,8 @@ describe("Competitor Specialist — Gap Identification Rules", () => {
     const gaps = identifyGaps({
       title: "Welcome to Our Platform Homepage",
       titleLength: 32,
-      description: "Quickly convert your writing with high readability. Try it now!",
+      description:
+        "Quickly convert your writing with high readability. Try it now!",
       descriptionLength: 64,
       h1Tags: [], // missing H1
       hasJsonLdSchema: true,
@@ -268,7 +274,8 @@ describe("Competitor Specialist — Orchestration Integration", () => {
     // Plan run with competitor_analysis as first task
     const started = await startRun(deps, {
       projectId: BILLING.projectId!,
-      objective: "Analyze competitor ranking gaps for keyword ai text humanizer",
+      objective:
+        "Analyze competitor ranking gaps for keyword ai text humanizer",
       targetUrl: "https://text-humanize.com/",
       actorUserId: "seo_lead",
       objectiveKind: "competitor_analysis",
@@ -293,7 +300,10 @@ describe("Competitor Specialist — Orchestration Integration", () => {
     expect(findings[0].kind).toBe("competitor_gap");
     expect(findings[0].status).toBe("proposed");
 
-    const evidence = JSON.parse(findings[0].evidenceJson) as CompetitorAnalysisEvidence;
+    const evidence = parseJsonAs(
+      competitorGapEvidenceShape,
+      findings[0].evidenceJson,
+    );
     expect(evidence.source).toBe("competitor_analysis");
     expect(evidence.proposedTitle.length).toBeGreaterThanOrEqual(40);
     expect(evidence.proposedTitle.length).toBeLessThanOrEqual(60);
@@ -307,7 +317,9 @@ describe("Competitor Specialist — Orchestration Integration", () => {
 
     const validatedFindings = await store.getFindings(started.run.id);
     expect(validatedFindings[0].status).toBe("validated");
-    expect(validatedFindings[0].qcNote).toContain("Validated competitor gap recommendation");
+    expect(validatedFindings[0].qcNote).toContain(
+      "Validated competitor gap recommendation",
+    );
 
     // Tick 3: Executes director_review task and parks at awaiting_approval
     const tick3 = await tickRun(deps, started.run.id);
@@ -316,7 +328,10 @@ describe("Competitor Specialist — Orchestration Integration", () => {
     expect(tick3.snapshot.run.stage).toBe("human_approval");
     expect(tick3.snapshot.run.summaryJson).not.toBeNull();
 
-    const summary = JSON.parse(tick3.snapshot.run.summaryJson!);
+    const summary = parseJsonAs(
+      runSummaryShape,
+      tick3.snapshot.run.summaryJson!,
+    );
     expect(summary.counts.validated).toBe(1);
     expect(summary.topFindings).toHaveLength(1);
   });

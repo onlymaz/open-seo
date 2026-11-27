@@ -1,11 +1,22 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckCircle, ChevronDown, ChevronUp, ExternalLink, Globe, Terminal } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Globe,
+  Terminal,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { publishBlogPostAction, type AgencySnapshotView } from "@/serverFunctions/agency";
+import {
+  publishBlogPostAction,
+  type AgencySnapshotView,
+} from "@/serverFunctions/agency";
 
 export function BlogPostCard({
   projectId,
@@ -20,13 +31,23 @@ export function BlogPostCard({
 }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
-  const [viewMode, setViewMode] = useState<"preview" | "html" | "schema">("preview");
+  const [viewMode, setViewMode] = useState<"preview" | "html" | "schema">(
+    "preview",
+  );
 
   const slug = evidence.slug || "new-guide";
-  const title = (evidence as { title?: string }).title || evidence.suggestedTitle || "Untitled Article";
-  const desc = evidence.suggestedDescription || evidence.currentDescription || "";
+  const title =
+    ("title" in evidence && typeof evidence.title === "string"
+      ? evidence.title
+      : null) ||
+    evidence.suggestedTitle ||
+    "Untitled Article";
+  const desc =
+    evidence.suggestedDescription || evidence.currentDescription || "";
   const wordCount = evidence.wordCount || 1250;
-  const readTime = evidence.estimatedReadTimeMinutes || Math.max(1, Math.ceil(wordCount / 200));
+  const readTime =
+    evidence.estimatedReadTimeMinutes ||
+    Math.max(1, Math.ceil(wordCount / 200));
   const keyword = evidence.query || "target keyword";
   const publishedUrl = evidence.publishedUrl || `/blog/${slug}`;
   let displayHost = "your-site.com";
@@ -39,7 +60,8 @@ export function BlogPostCard({
   }
   const targetFilePath = evidence.targetFile || `blog/${slug}.html`;
 
-  const fullHtml = evidence.fullHtml || evidence.contentHtml || "<p>Article content</p>";
+  const fullHtml =
+    evidence.fullHtml || evidence.contentHtml || "<p>Article content</p>";
 
   const deploy = useMutation({
     mutationFn: () =>
@@ -61,7 +83,9 @@ export function BlogPostCard({
     onSuccess: (res) => {
       if (res.success) {
         toast.success(`Published! Live at ${res.publishedUrl}`);
-        void queryClient.invalidateQueries({ queryKey: ["agencyRuns", projectId] });
+        void queryClient.invalidateQueries({
+          queryKey: ["agencyRuns", projectId],
+        });
       } else {
         toast.error(`Deployment failed: ${res.error || "Unknown error"}`);
       }
@@ -82,12 +106,18 @@ export function BlogPostCard({
               <span className="font-semibold text-sm text-foreground">
                 Autonomous Blog Article Generated
               </span>
-              <Badge variant="secondary" className="bg-primary/15 text-primary text-[10px]">
+              <Badge
+                variant="secondary"
+                className="bg-primary/15 text-primary text-[10px]"
+              >
                 Ready to Publish
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Target Keyword: <span className="font-medium text-foreground">&ldquo;{keyword}&rdquo;</span>
+              Target Keyword:{" "}
+              <span className="font-medium text-foreground">
+                &ldquo;{keyword}&rdquo;
+              </span>
             </p>
           </div>
         </div>
@@ -131,7 +161,8 @@ export function BlogPostCard({
           <div className="flex items-center gap-2">
             <CheckCircle className="size-4 text-green-600 dark:text-green-400" />
             <span>
-              Article deployed directly to <strong>{targetFilePath}</strong> and registered in <strong>sitemap.xml</strong>.
+              Article deployed directly to <strong>{targetFilePath}</strong> and
+              registered in <strong>sitemap.xml</strong>.
             </span>
           </div>
           <a
@@ -163,9 +194,20 @@ export function BlogPostCard({
           </p>
         </div>
         <div className="mt-3 flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span>Title: <strong className="text-foreground">{title.length}</strong> / 60 chars</span>
-          <span>Meta: <strong className="text-foreground">{desc.length}</strong> / 160 chars</span>
-          <span>Schema: <strong className="text-green-600 dark:text-green-400">BlogPosting JSON-LD</strong></span>
+          <span>
+            Title: <strong className="text-foreground">{title.length}</strong> /
+            60 chars
+          </span>
+          <span>
+            Meta: <strong className="text-foreground">{desc.length}</strong> /
+            160 chars
+          </span>
+          <span>
+            Schema:{" "}
+            <strong className="text-green-600 dark:text-green-400">
+              BlogPosting JSON-LD
+            </strong>
+          </span>
         </div>
       </div>
 
@@ -174,7 +216,10 @@ export function BlogPostCard({
         <div className="flex items-center gap-1 text-xs">
           <button
             type="button"
-            onClick={() => { setViewMode("preview"); setExpanded(true); }}
+            onClick={() => {
+              setViewMode("preview");
+              setExpanded(true);
+            }}
             className={`rounded px-2.5 py-1 font-medium transition-colors ${
               viewMode === "preview" && expanded
                 ? "bg-primary text-primary-foreground"
@@ -185,7 +230,10 @@ export function BlogPostCard({
           </button>
           <button
             type="button"
-            onClick={() => { setViewMode("html"); setExpanded(true); }}
+            onClick={() => {
+              setViewMode("html");
+              setExpanded(true);
+            }}
             className={`rounded px-2.5 py-1 font-medium transition-colors ${
               viewMode === "html" && expanded
                 ? "bg-primary text-primary-foreground"
@@ -196,7 +244,10 @@ export function BlogPostCard({
           </button>
           <button
             type="button"
-            onClick={() => { setViewMode("schema"); setExpanded(true); }}
+            onClick={() => {
+              setViewMode("schema");
+              setExpanded(true);
+            }}
             className={`rounded px-2.5 py-1 font-medium transition-colors ${
               viewMode === "schema" && expanded
                 ? "bg-primary text-primary-foreground"
@@ -232,7 +283,8 @@ export function BlogPostCard({
             <div
               className="prose prose-sm dark:prose-invert max-w-none"
               dangerouslySetInnerHTML={{
-                __html: evidence.contentHtml || "<p>No content preview available</p>",
+                __html:
+                  evidence.contentHtml || "<p>No content preview available</p>",
               }}
             />
           )}

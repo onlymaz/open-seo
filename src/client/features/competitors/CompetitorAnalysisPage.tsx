@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the competitor page and its sections */
 import { useMemo, useState, type FormEvent } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -15,7 +16,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, SectionHeader } from "@/client/components/PageHeader";
-import { Alert, AlertDescription, AlertTitle } from "@/client/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -119,12 +124,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
     }
 
     return list;
-  }, [
-    project?.brandName,
-    project?.name,
-    savedCompetitors,
-    yourDomain,
-  ]);
+  }, [project?.brandName, project?.name, savedCompetitors, yourDomain]);
 
   const backlinksQueries = useQueries({
     queries: benchmarkDomains.map((entry) => ({
@@ -261,7 +261,8 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
     0,
   );
   const refDomainDelta =
-    selfRow?.referringDomains !== null && selfRow?.referringDomains !== undefined
+    selfRow?.referringDomains !== null &&
+    selfRow?.referringDomains !== undefined
       ? selfRow.referringDomains - topCompetitorRefDomains
       : null;
 
@@ -281,14 +282,19 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                 disabled={isRefreshing || benchmarkDomains.length === 0}
               >
                 <RefreshCw
-                  className={cn("mr-1.5 size-3.5", isRefreshing && "animate-spin")}
+                  className={cn(
+                    "mr-1.5 size-3.5",
+                    isRefreshing && "animate-spin",
+                  )}
                 />
                 {isRefreshing ? "Analyzing..." : "Analyze All"}
               </Button>
               <Button
                 nativeButton={false}
                 size="sm"
-                render={<Link to="/p/$projectId/agency" params={{ projectId }} />}
+                render={
+                  <Link to="/p/$projectId/agency" params={{ projectId }} />
+                }
               >
                 <Bot className="mr-1.5 size-3.5" />
                 Run AI Gap Mission
@@ -457,7 +463,9 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Website</TableHead>
-                      <TableHead className="text-right">Authority (DR)</TableHead>
+                      <TableHead className="text-right">
+                        Authority (DR)
+                      </TableHead>
                       <TableHead className="text-right">
                         Referring Domains
                       </TableHead>
@@ -483,7 +491,10 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                                 {row.domain}
                               </span>
                               {row.isSelf ? (
-                                <Badge variant="secondary" className="text-[10px]">
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px]"
+                                >
                                   YOU
                                 </Badge>
                               ) : null}

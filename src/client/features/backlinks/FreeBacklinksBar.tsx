@@ -14,12 +14,18 @@ import {
 } from "@/serverFunctions/backlinks";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
 
+import { backlinkQueueFileSchema } from "@/shared/backlink-queue";
 function normalizeHost(raw: string): string {
   try {
     const withScheme = raw.includes("://") ? raw : `https://${raw}`;
     return new URL(withScheme).hostname.toLowerCase().replace(/^www\./, "");
   } catch {
-    return raw.toLowerCase().replace(/^www\./, "").split("/")[0] ?? "";
+    return (
+      raw
+        .toLowerCase()
+        .replace(/^www\./, "")
+        .split("/")[0] ?? ""
+    );
   }
 }
 
@@ -65,13 +71,14 @@ export function FreeBacklinksBar({
       try {
         const res = await fetch("/api/local/backlink-queue");
         if (!res.ok) return;
-        const queue = (await res.json()) as {
-          site?: { url?: string };
-          history?: Array<{ backlink_url?: string }>;
-          directories?: Array<{ status?: string; live_url?: string }>;
-        };
+        const parsedQueue = backlinkQueueFileSchema.safeParse(await res.json());
+        if (!parsedQueue.success) return;
+        const queue = parsedQueue.data;
         const queueHost = queue.site?.url ? normalizeHost(queue.site.url) : "";
-        if (!queueHost || (!targetHost.endsWith(queueHost) && !queueHost.endsWith(targetHost))) {
+        if (
+          !queueHost ||
+          (!targetHost.endsWith(queueHost) && !queueHost.endsWith(targetHost))
+        ) {
           return;
         }
         const existing = new Set(loadedUrlsRef.current);
@@ -120,7 +127,9 @@ export function FreeBacklinksBar({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["backlinksOverview"] }),
       queryClient.invalidateQueries({ queryKey: ["backlinksRows"] }),
-      queryClient.invalidateQueries({ queryKey: ["backlinksReferringDomains"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["backlinksReferringDomains"],
+      }),
       queryClient.invalidateQueries({ queryKey: ["backlinksTopPages"] }),
     ]);
   };
@@ -151,9 +160,7 @@ export function FreeBacklinksBar({
         );
       }
     } catch (error) {
-      toast.error(
-        getStandardErrorMessage(error, "Could not verify URL live."),
-      );
+      toast.error(getStandardErrorMessage(error, "Could not verify URL live."));
     } finally {
       setIsVerifying(false);
     }
@@ -274,11 +281,7 @@ export function FreeBacklinksBar({
           className="h-8 shrink-0"
           onClick={() => void handleReverifyAll()}
         >
-          {isReverifying ? (
-            <Spinner />
-          ) : (
-            <RefreshCw data-icon="inline-start" />
-          )}
+          {isReverifying ? <Spinner /> : <RefreshCw data-icon="inline-start" />}
           Re-Verify Stored Links
         </Button>
       </div>

@@ -67,9 +67,7 @@ describe("agency slice — orchestration (mocked)", () => {
       issueRow("missing-title", `${TARGET}a`),
       issueRow("missing-title", `${TARGET}b`),
     ]);
-    audit.rows.set("broken-link", [
-      issueRow("broken-link", `${TARGET}c`),
-    ]);
+    audit.rows.set("broken-link", [issueRow("broken-link", `${TARGET}c`)]);
 
     clock.advance(61_000);
     const third = await tickRun(deps, started.run.id, { billing: BILLING });
@@ -101,10 +99,7 @@ describe("agency slice — orchestration (mocked)", () => {
     expect(fifth.snapshot.run.nextActionKind).toBe("await_approval");
     expect(fifth.snapshot.run.completedAt).toBeNull();
 
-    const summary = readJson(
-      fifth.snapshot.run.summaryJson,
-      summarySchema,
-    );
+    const summary = readJson(fifth.snapshot.run.summaryJson, summarySchema);
     expect(summary.verdict).toBe("pass");
     expect(summary.counts.critical).toBe(1);
     expect(summary.counts.warning).toBe(1);
@@ -200,10 +195,7 @@ describe("agency slice — orchestration (mocked)", () => {
     const final = await tickRun(deps, started.run.id, { billing: BILLING });
 
     expect(final.snapshot.run.status).toBe("awaiting_approval");
-    const summary = readJson(
-      final.snapshot.run.summaryJson,
-      summarySchema,
-    );
+    const summary = readJson(final.snapshot.run.summaryJson, summarySchema);
     expect(summary.verdict).toBe("pass");
     expect(summary.counts.total).toBe(0);
     expect(summary.recommendedNextActions[0]).toContain("found no issues");

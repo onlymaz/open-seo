@@ -167,6 +167,7 @@ export function Sidebar({
         {everyApp ? <EveryAppLink /> : null}
         <Link
           to="/"
+          aria-label={`${brand.brandName} home`}
           onClick={() => setOpenMobile(false)}
           className="flex items-center gap-3 px-1 pb-3 pt-1"
         >
