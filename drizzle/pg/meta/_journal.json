@@ -372,6 +372,13 @@
       "when": 1795110987906,
       "tag": "0052_dusty_red_wolf",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795787512656,
+      "tag": "0053_puzzling_talon",
+      "breakpoints": true
     }
   ]
 }

@@ -136,6 +136,7 @@ export const {
   member,
   invitation,
   billingCustomerStatus,
+  billingTrialRedemptions,
   ga4Connections,
   gscConnections,
   telemetryState,

@@ -19,3 +19,10 @@ export const billingCustomerStatus = pgTable("billing_customer_status", {
   createdAt: text("created_at").notNull().default(isoNow),
   updatedAt: text("updated_at").notNull().default(isoNow),
 });
+
+// See src/db/billing.schema.ts.
+export const billingTrialRedemptions = pgTable("billing_trial_redemptions", {
+  key: text("key").primaryKey(),
+  planId: text("plan_id").notNull(),
+  createdAt: text("created_at").notNull().default(isoNow),
+});

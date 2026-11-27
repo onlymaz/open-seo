@@ -23,6 +23,7 @@ import {
   setOrganizationInvoiceEmails,
 } from "@/server/billing/invoices";
 import { getOrganizationBillingUsage } from "@/server/billing/usage";
+import { createTeamPlanCheckoutUrl } from "@/server/billing/team-plan";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import {
   captureMetaCheckoutStart,
@@ -56,6 +57,21 @@ export const createPlanCheckout = createServerFn({ method: "POST" })
     // subscription, so the Meta ad conversion is set up now.
     await pinMetaCheckout(context.organizationId, request);
     return url;
+  });
+
+// The per-seat Team plan. Created on click, not ahead of time: the trial
+// offer and the seat count are read at that moment.
+export const createTeamPlanCheckout = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(z.object({ redirectTo: z.string() }))
+  .handler(async ({ data, context }) => {
+    const request = getRequest();
+    const result = await createTeamPlanCheckoutUrl(context, {
+      redirectTo: data.redirectTo,
+      origin: getPublicOrigin(request),
+    });
+    await pinMetaCheckout(context.organizationId, request);
+    return result;
   });
 
 // The click on Subscribe. createPlanCheckout can't report it: the link is made

@@ -56,6 +56,7 @@ import { claimGuestFromCookie } from "@/server/auth/guest-accounts";
 import { RETURNING_BROWSER_COOKIE } from "@/server/auth/guest-cookies";
 import { isGuestEmail } from "@/shared/guest-account";
 import { runAfterResponse } from "@/server/lib/background";
+import { scheduleTeamPlanSeatSync } from "@/server/billing/team-plan";
 import {
   sendHostedPasswordResetEmail,
   sendHostedVerificationEmail,
@@ -172,6 +173,12 @@ function createAuth() {
                   userId: acceptedMember.userId,
                   organizationId: acceptedMember.organizationId,
                 });
+                if (isHostedAuthMode(env.AUTH_MODE))
+                  await scheduleTeamPlanSeatSync(acceptedMember.organizationId);
+              },
+              afterRemoveMember: async ({ member: removedMember }) => {
+                if (isHostedAuthMode(env.AUTH_MODE))
+                  await scheduleTeamPlanSeatSync(removedMember.organizationId);
               },
             },
           },
@@ -365,11 +372,14 @@ function createAuth() {
         }
         if (ctx.path === "/organization/leave") {
           const left = leftMemberSchema.safeParse(ctx.context.returned);
-          if (left.success)
+          if (left.success) {
             await GoogleAccountService.disconnectMember(
               left.data.userId,
               left.data.organizationId,
             );
+            if (isHostedAuthMode(env.AUTH_MODE))
+              await scheduleTeamPlanSeatSync(left.data.organizationId);
+          }
           return;
         }
         // Marked when the user creates an MCP API key, the API-key counterpart

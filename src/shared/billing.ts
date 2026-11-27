@@ -61,6 +61,21 @@ export function canUpgradePlan(fromPlanId: string | null, toPlanId: string) {
     MONTHLY_PLANS_BY_PRICE.indexOf(toPlanId) > from
   );
 }
+// The per-seat Team plan: a monthly price per organization member, with a
+// card-required free trial. Configured in Autumn (deploy/autumn/README.md):
+// a `seats` prepaid feature at TEAM_PLAN_SEAT_PRICE_EUR per unit per month,
+// granting `paid_plan`, `managed_service_access` and a monthly
+// `usage_credits` allowance per seat.
+export const AUTUMN_TEAM_PLAN_ID = "team-plan";
+export const AUTUMN_SEATS_FEATURE_ID = "seats";
+export const TEAM_PLAN_SEAT_PRICE_EUR = 15;
+export const TEAM_PLAN_TRIAL_MONTHS = 1;
+// The organization's member count, clamped: a seat count below 1 is not a
+// subscription, and the cap bounds what one checkout can bill.
+export const TEAM_PLAN_MAX_SEATS = 500;
+export function teamPlanSeatCount(memberCount: number) {
+  return Math.min(TEAM_PLAN_MAX_SEATS, Math.max(1, Math.floor(memberCount)));
+}
 export const AUTUMN_SEO_DATA_TOP_UP_PLAN_ID = "credit-top-up";
 export const AUTUMN_PAID_PLAN_FEATURE_ID = "paid_plan";
 // Granted by both the free plan (now the Autumn Default, so every non-paid

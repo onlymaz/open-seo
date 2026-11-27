@@ -10,6 +10,7 @@ const autumnSubscriptionSchema = z
     status: z.string().nullish(),
     pastDue: z.boolean().nullish(),
     canceledAt: z.number().nullish(),
+    trialEndsAt: z.number().nullish(),
     // Present when the customer is fetched with `subscriptions.plan` expanded.
     plan: z.object({ price: z.unknown().nullish() }).passthrough().nullish(),
   })
@@ -18,6 +19,7 @@ const autumnSubscriptionSchema = z
 const autumnCustomerSchema = z
   .object({
     id: z.string().nullish(),
+    email: z.string().nullish(),
     subscriptions: z.array(autumnSubscriptionSchema).optional(),
     flags: z
       .record(
@@ -38,6 +40,11 @@ export type BillingCustomerStatusSnapshot = {
   // derivable without widening the table.
   pastDue: boolean;
   canceledAt: number | null;
+  /** When the paid plan's free trial ends (ms since epoch); null when the
+   *  subscription is not trialing. */
+  trialEndsAt: number | null;
+  /** The Autumn customer's billing email, used for the one-trial rule. */
+  billingEmail: string | null;
   /** Whether the paid plan charges a base price, read off the plan Autumn
    *  returns with the subscription. Null when the plan wasn't expanded, as in
    *  rows stored before the sync started asking for it. */
@@ -71,6 +78,8 @@ export function deriveBillingCustomerStatusSnapshot(
     paidPlanStatus: subscription?.status ?? null,
     pastDue: subscription?.pastDue === true,
     canceledAt: subscription?.canceledAt ?? null,
+    trialEndsAt: subscription?.trialEndsAt ?? null,
+    billingEmail: customer.email ?? null,
     paidPlanPriced: subscription?.plan ? subscription.plan.price != null : null,
     // Full payload kept verbatim — query rarely-used fields via json_extract.
     customerJson: JSON.stringify(customer),

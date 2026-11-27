@@ -526,6 +526,13 @@
       "when": 1795110951690,
       "tag": "0074_true_deathbird",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1795787466991,
+      "tag": "0075_flippant_vulcan",
+      "breakpoints": true
     }
   ]
 }

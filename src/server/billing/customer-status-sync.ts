@@ -10,6 +10,8 @@ import {
 } from "./customer-status-model";
 import { deriveBillingLifecycleEvents } from "./lifecycle-events";
 import { syncBillingStatusToLoops } from "./loops-sync";
+import { recordTeamTrialRedemption } from "./team-plan";
+import { AUTUMN_TEAM_PLAN_ID } from "@/shared/billing";
 
 export async function syncAutumnCustomerStatus(customerId: string) {
   // getOrCreate is effectively a "get" here — a billing.updated webhook always
@@ -43,6 +45,11 @@ export async function syncAutumnCustomerStatus(customerId: string) {
   });
 
   await upsertBillingCustomerStatus(snapshot);
+  // A started Team trial is spent for good, for this organization and for
+  // the billing email, even if the subscription is canceled a day later.
+  if (snapshot.paidPlanId === AUTUMN_TEAM_PLAN_ID && snapshot.trialEndsAt) {
+    await recordTeamTrialRedemption(customerId, snapshot.billingEmail);
+  }
   // After the write, so a retried webhook (which sees no change) can't
   // report the subscription twice.
   const started = events.find((event) => event.name === "subscription_started");

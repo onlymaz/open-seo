@@ -20,3 +20,18 @@ export const billingCustomerStatus = sqliteTable("billing_customer_status", {
     .notNull()
     .default(sql`(current_timestamp)`),
 });
+
+// One row per started free trial, keyed by "org:<organization id>" and
+// "email:<sha-256 of the normalized owner email>". No foreign key on purpose:
+// deleting an organization or account must not unlock a second trial. Holds
+// no personal data in clear text (see SECURITY_AUDIT.md, data retention).
+export const billingTrialRedemptions = sqliteTable(
+  "billing_trial_redemptions",
+  {
+    key: text("key").primaryKey(),
+    planId: text("plan_id").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+);
