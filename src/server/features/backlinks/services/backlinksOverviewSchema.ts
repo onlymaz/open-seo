@@ -74,6 +74,8 @@ export const backlinksOverviewSchema = z.object({
   trends: z.array(backlinksTrendRowSchema),
   newLostTrends: z.array(backlinksNewLostTrendRowSchema),
   fetchedAt: z.string(),
+  sourceMode: z.enum(["dataforseo", "stale_cache", "free"]).optional(),
+  dataSourceNote: z.string().optional(),
 });
 
 export type BacklinksOverviewResult = z.infer<typeof backlinksOverviewSchema>;

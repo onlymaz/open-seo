@@ -10,6 +10,115 @@ import { z } from "zod";
 
 export const severitySchema = z.enum(["critical", "warning", "info"]);
 
+/** `inputJson` on a striking_distance task. */
+export const strikingDistanceInputSchema = z.object({
+  targetUrl: z.string().min(1),
+  minImpressions: z.number().int().nonnegative().optional(),
+  minPosition: z.number().optional(),
+  maxPosition: z.number().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
+
+export type StrikingDistanceInput = z.infer<typeof strikingDistanceInputSchema>;
+
+/** `evidenceJson` on a striking_distance finding. */
+export const strikingDistanceEvidenceSchema = z.object({
+  source: z.literal("gsc"),
+  query: z.string().min(1),
+  page: z.string().min(1),
+  position: z.number(),
+  impressions: z.number(),
+  clicks: z.number(),
+  currentCtr: z.number(),
+  targetCtr: z.number(),
+  estimatedMonthlyGain: z.number(),
+  currentTitle: z.string().optional(),
+  suggestedTitle: z.string().min(1),
+  currentDescription: z.string().optional(),
+  suggestedDescription: z.string().min(1),
+  collectedAt: z.string(),
+});
+
+export type StrikingDistanceEvidence = z.infer<typeof strikingDistanceEvidenceSchema>;
+
+/** `inputJson` on a competitor_analysis task. */
+export const competitorAnalysisInputSchema = z.object({
+  targetUrl: z.string().min(1),
+  focusKeyword: z.string().optional(),
+});
+
+export type CompetitorAnalysisInput = z.infer<typeof competitorAnalysisInputSchema>;
+
+/** `evidenceJson` on a competitor_gap finding. */
+export const competitorAnalysisEvidenceSchema = z.object({
+  source: z.literal("competitor_analysis"),
+  targetUrl: z.string().min(1),
+  focusKeyword: z.string().min(1),
+  currentTitle: z.string(),
+  currentTitleLength: z.number(),
+  currentDescription: z.string(),
+  currentDescriptionLength: z.number(),
+  h1Tags: z.array(z.string()),
+  h2Tags: z.array(z.string()),
+  hasJsonLdSchema: z.boolean(),
+  competitorComparisons: z.array(
+    z.object({
+      domain: z.string(),
+      url: z.string(),
+      title: z.string(),
+      description: z.string(),
+      strengths: z.array(z.string()),
+    }),
+  ),
+  identifiedGaps: z.array(
+    z.object({
+      type: z.string(),
+      issue: z.string(),
+      recommendation: z.string(),
+    }),
+  ),
+  proposedTitle: z.string().min(1),
+  proposedDescription: z.string().min(1),
+  collectedAt: z.string(),
+}).passthrough();
+
+export type CompetitorAnalysisEvidence = z.infer<
+  typeof competitorAnalysisEvidenceSchema
+>;
+
+/** `inputJson` on a blog_generation task. */
+export const blogPostInputSchema = z.object({
+  targetUrl: z.string().min(1),
+  keyword: z.string().optional(),
+  topic: z.string().optional(),
+});
+
+export type BlogPostInput = z.infer<typeof blogPostInputSchema>;
+
+/** `evidenceJson` on a blog_post_ready finding. */
+export const blogPostEvidenceSchema = z.object({
+  source: z.literal("blog_generation"),
+  targetKeyword: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  titleLength: z.number(),
+  metaDescription: z.string().min(1),
+  metaDescriptionLength: z.number(),
+  h1: z.string().min(1),
+  lede: z.string().min(1),
+  contentHtml: z.string().min(1),
+  wordCount: z.number(),
+  estimatedReadTimeMinutes: z.number(),
+  schemaJson: z.string(),
+  publishedUrl: z.string(),
+  targetFile: z.string(),
+  fullHtml: z.string(),
+  collectedAt: z.string(),
+});
+
+export type BlogPostEvidence = z.infer<typeof blogPostEvidenceSchema>;
+
 /** `evidenceJson` on an audit finding. */
 export const auditFindingEvidenceSchema = z.object({
   source: z.literal("site_audit"),

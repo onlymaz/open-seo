@@ -9,14 +9,25 @@ const resolvedId = `\0${moduleId}`;
 // of the Worker runtime. The MCP resource serves the bundle and CSS inline, so
 // the sandbox needs no network access, session cookies, or asset allowlist.
 export function mcpWidgets(): Plugin {
+  let cachedPromise: Promise<{ html: string; files: string[] }> | null = null;
   return {
     name: "openseo-mcp-widgets",
     resolveId(id) {
       if (id === moduleId) return resolvedId;
     },
+    watchChange(id) {
+      if (id.includes("mcp-widgets")) cachedPromise = null;
+    },
     async load(id) {
       if (id !== resolvedId) return;
-      const { html, files } = await buildWidget();
+      if (process.env.VITEST) return `export default "<div>mcp-widget</div>"`;
+      if (!cachedPromise) {
+        cachedPromise = buildWidget().catch((err) => {
+          cachedPromise = null;
+          throw err;
+        });
+      }
+      const { html, files } = await cachedPromise;
       for (const file of files) this.addWatchFile(file);
       return `export default ${JSON.stringify(html)}`;
     },

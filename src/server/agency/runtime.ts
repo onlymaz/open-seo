@@ -6,6 +6,7 @@
  * the suite stays free of `cloudflare:workers` bindings and provider keys.
  */
 import { AuditService } from "@/server/features/audit/services/AuditService";
+import { GscService } from "@/server/features/gsc/services/GscService";
 import {
   getAuditIssueGroups,
   listAuditIssues,
@@ -15,6 +16,7 @@ import type {
   AgencyDeps,
   AuditGateway,
   AuditStatusView,
+  GscGateway,
 } from "./types";
 
 const auditGateway: AuditGateway = {
@@ -56,6 +58,28 @@ const auditGateway: AuditGateway = {
     }),
 };
 
+const gscGateway: GscGateway = {
+  getPerformance: async (input) => {
+    try {
+      const res = await GscService.getPerformance({
+        projectId: input.projectId,
+        dimensions: ["query", "page"],
+        dateRange: "last_28_days",
+      });
+      return (res.rows ?? []).map((row) => ({
+        query: row.keys?.[0] ?? "",
+        page: row.keys?.[1] ?? "",
+        clicks: row.clicks ?? 0,
+        impressions: row.impressions ?? 0,
+        ctr: row.ctr ?? 0,
+        position: row.position ?? 0,
+      }));
+    } catch {
+      return [];
+    }
+  },
+};
+
 /**
  * `now` is injectable so a test can drive a 24-hour approval window without
  * waiting; the default is the real clock.
@@ -63,5 +87,5 @@ const auditGateway: AuditGateway = {
 export function createAgencyRuntime(
   now: () => Date = () => new Date(),
 ): AgencyDeps {
-  return { store: agencyStore, audit: auditGateway, now };
+  return { store: agencyStore, audit: auditGateway, gsc: gscGateway, now };
 }

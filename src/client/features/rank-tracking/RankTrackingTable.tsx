@@ -90,6 +90,8 @@ export function RankTrackingTable({
     selectAnchorRef,
     onKeywordClick: handleKeywordClick,
     onSetPinned: setKeywordPinned,
+    locationCode,
+    languageCode,
     locationName,
   });
 

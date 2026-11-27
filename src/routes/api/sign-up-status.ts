@@ -9,12 +9,26 @@ import { isChatGptSignInOffered } from "@/server/auth/chatgpt-sign-in";
 // and whether to offer Sign in with ChatGPT.
 async function handleSignUpStatusRequest(): Promise<Response> {
   let firstAccount = false;
+  let selfServeSignupOpen = false;
   if (getAuthMode(env.AUTH_MODE) === "password") {
-    const { isFirstAccountOpen } = await import("@/server/standalone/sign-up");
-    firstAccount = await isFirstAccountOpen();
+    const [{ isFirstAccountOpen }, { getPortalBrandConfig }] =
+      await Promise.all([
+        import("@/server/standalone/sign-up"),
+        import("@/server/portal/workspaceVault"),
+      ]);
+    const [isFirst, brand] = await Promise.all([
+      isFirstAccountOpen(),
+      getPortalBrandConfig(),
+    ]);
+    firstAccount = isFirst;
+    selfServeSignupOpen = brand.allowSelfServeSignup !== false;
   }
   return Response.json(
-    { firstAccount, chatGptSignIn: await isChatGptSignInOffered(env) },
+    {
+      firstAccount,
+      selfServeSignupOpen,
+      chatGptSignIn: await isChatGptSignInOffered(env),
+    },
     { headers: { "cache-control": "no-store" } },
   );
 }

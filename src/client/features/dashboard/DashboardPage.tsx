@@ -101,19 +101,20 @@ export function DashboardPage({
     activation.mcp.firstToolCallAt === null;
 
   return (
-    <div className="px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="px-6 py-6 pb-24 md:px-8 md:py-8 md:pb-12">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">
+            <h1 className="font-mono text-2xl font-medium tracking-tight text-foreground">
               {activation.domain || "Dashboard"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Search visibility, links and site health in one place.
+              Search visibility, crawl health and links
             </p>
           </div>
           <Button
             variant="outline"
+            size="sm"
             nativeButton={false}
             render={<Link to="/p/$projectId/settings" params={{ projectId }} />}
           >
@@ -187,41 +188,60 @@ export function DashboardPage({
           {/* Base UI unmounts inactive panels, so paid detail queries load only on opening their tab. */}
           <TabsContent
             value="overview"
-            className="grid gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2"
+            className="grid gap-4 lg:grid-cols-12"
             keepMounted={false}
           >
-            {/* One fixed order for every project, so connecting or scanning
-                fills a card in place. Search Console always renders:
-                connected shows the report, otherwise the connect pitch. */}
-            <DashboardNewQueries
-              projectId={projectId}
-              connected={gscConnected}
-              siteUrl={activation.gsc.siteUrl}
-            />
-            <GscCard
-              projectId={projectId}
-              connected={gscConnected}
-              siteUrl={activation.gsc.siteUrl}
-            />
-            {ga4Connected || !activation.ga4.cardDismissedAt ? (
-              <Ga4Card projectId={projectId} connected={ga4Connected} />
-            ) : null}
-            {overview ? (
-              <AuditHealthCard
+            {/* Primary Search Console readout paired beside the technical issue ledger,
+                breaking equal-card symmetry while filling cleanly whether GSC is connected or not. */}
+            <div className="lg:col-span-7">
+              <GscCard
                 projectId={projectId}
-                audit={overview.audit}
-                domain={activation.domain}
+                connected={gscConnected}
+                siteUrl={activation.gsc.siteUrl}
               />
+            </div>
+            {overview ? (
+              <div className="lg:col-span-5">
+                <AuditHealthCard
+                  projectId={projectId}
+                  audit={overview.audit}
+                  domain={activation.domain}
+                />
+              </div>
+            ) : null}
+            {gscConnected ? (
+              <div className="lg:col-span-7">
+                <DashboardNewQueries
+                  projectId={projectId}
+                  connected={gscConnected}
+                  siteUrl={activation.gsc.siteUrl}
+                />
+              </div>
             ) : null}
             {showBacklinks ? (
-              dataforseoMissing ? (
-                <NeedsDataforseoCard title="New backlinks" />
-              ) : (
-                <DashboardLinkActivity
-                  projectId={projectId}
-                  domain={activation.domain!}
-                />
-              )
+              <div className={gscConnected ? "lg:col-span-5" : "lg:col-span-6"}>
+                {dataforseoMissing ? (
+                  <NeedsDataforseoCard title="New backlinks" />
+                ) : (
+                  <DashboardLinkActivity
+                    projectId={projectId}
+                    domain={activation.domain!}
+                  />
+                )}
+              </div>
+            ) : null}
+            {ga4Connected || !activation.ga4.cardDismissedAt ? (
+              <div
+                className={
+                  gscConnected
+                    ? "lg:col-span-12"
+                    : showBacklinks
+                      ? "lg:col-span-6"
+                      : "lg:col-span-12"
+                }
+              >
+                <Ga4Card projectId={projectId} connected={ga4Connected} />
+              </div>
             ) : null}
           </TabsContent>
 

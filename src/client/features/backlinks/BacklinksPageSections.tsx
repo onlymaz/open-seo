@@ -75,7 +75,7 @@ export function BacklinksResultsCard({
   tabRows: BacklinksTabRows;
   filters: BacklinksFiltersState;
   sorting: SortingState;
-  view: "all" | undefined;
+  view: "all" | "one" | undefined;
   hideSpam: boolean;
   onHideSpamChange: (hideSpam: boolean) => void;
   domainExpansion: BacklinksDomainExpansion;
@@ -98,7 +98,7 @@ export function BacklinksResultsCard({
   onPageSizeChange: (nextPageSize: number) => void;
   onSortingChange: OnChangeFn<SortingState>;
   onTabChange: (tab: BacklinksSearchState["tab"]) => void;
-  onViewChange: (view: "all" | undefined) => void;
+  onViewChange: (view: "all" | "one" | undefined) => void;
 }) {
   const {
     ratings: domainRatings,
@@ -208,17 +208,17 @@ export function BacklinksResultsCard({
               />
               <SegmentedToggle
                 showLabels
-                value={view ?? "one"}
+                value={view === "one" ? "one" : "all"}
                 onChange={(next) =>
-                  onViewChange(next === "all" ? "all" : undefined)
+                  onViewChange(next === "one" ? "one" : undefined)
                 }
                 items={[
+                  { value: "all", icon: <List />, label: "All links" },
                   {
                     value: "one",
                     icon: <Rows3 />,
                     label: "One per domain",
                   },
-                  { value: "all", icon: <List />, label: "All links" },
                 ]}
               />
             </>
@@ -263,7 +263,7 @@ export function BacklinksResultsCard({
           domainRatings={domainRatings}
           sorting={sorting}
           onSortingChange={onSortingChange}
-          expansion={view === "all" ? null : domainExpansion}
+          expansion={view === "one" ? domainExpansion : null}
           {...frame}
         />
       ) : null}

@@ -18,8 +18,8 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
     <AgentCard
       projectId={projectId}
       icons={ONE_CLICK_INSTALLS.map(({ Icon }) => Icon)}
-      title="Use OpenSEO in ChatGPT or Claude"
-      description="Research keywords and audit your site from the chatbot you already use."
+      title="Connect SEO Tracker to ChatGPT or Claude"
+      description="Query keywords and audit your site directly from your chat client"
     >
       {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
         <Button
@@ -148,7 +148,7 @@ function AgentCard({
           ))}
         </div>
         <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-sm font-medium">{title}</h2>
           <p className="text-pretty text-sm text-muted-foreground">
             {description}
           </p>

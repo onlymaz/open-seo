@@ -2,13 +2,17 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowRight,
   Bot,
   CheckCircle2,
   Download,
+  Globe,
   Loader2,
   RefreshCw,
   Search,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
@@ -106,6 +110,57 @@ export function CheckupPage({ projectId }: { projectId: string }) {
   );
 }
 
+function ScoreRadialGauge({ score }: { score: number }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (score / 100) * circumference;
+
+  const colorScheme =
+    score >= 90
+      ? { stroke: "#4cc38a", text: "text-success" }
+      : score >= 70
+        ? { stroke: "#a1a1a6", text: "text-foreground" }
+        : score >= 50
+          ? { stroke: "#e5a93b", text: "text-warning-foreground dark:text-warning" }
+          : { stroke: "#e5484d", text: "text-destructive" };
+
+  return (
+    <div className="relative flex size-28 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/40 p-2">
+      <svg className="size-full -rotate-90" viewBox="0 0 100 100">
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          stroke="currentColor"
+          strokeWidth="8"
+          fill="transparent"
+          className="text-border"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          stroke={colorScheme.stroke}
+          strokeWidth="8"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          fill="transparent"
+          className="transition-[stroke-dashoffset] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className={`text-3xl font-medium tracking-tight tabular-nums ${colorScheme.text}`}>
+          {score}
+        </span>
+        <span className="font-mono text-xs text-muted-foreground">
+          / 100
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function StartCard({
   defaultSite,
   pending,
@@ -117,34 +172,42 @@ function StartCard({
 }) {
   const [site, setSite] = useState(defaultSite);
   return (
-    <section className="rounded-3xl border border-primary/20 bg-primary/5 px-6 py-10 text-center">
-      <h2 className="text-2xl font-semibold">Is your website easy to find on Google?</h2>
-      <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-        A free check of up to {CHECK_PAGES} pages. It takes about 2 minutes, and nothing on
-        your website is changed.
-      </p>
-      <form
-        className="mx-auto mt-6 flex max-w-xl flex-col gap-2 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (site.trim()) onStart(site);
-        }}
-      >
-        <Input
-          value={site}
-          onChange={(event) => setSite(event.target.value)}
-          placeholder="yourwebsite.com"
-          aria-label="Your website address"
-          // The check-up follows the project's own site; another site belongs
-          // in its own project (project switcher, top left).
-          readOnly={Boolean(defaultSite)}
-          className="h-12 rounded-full bg-background px-5 text-base"
-        />
-        <Button type="submit" size="lg" className="rounded-full" disabled={pending}>
-          <Search />
-          {pending ? "Starting…" : "Check my site"}
-        </Button>
-      </form>
+    <section className="rounded-xl border border-border bg-card px-6 py-10 text-center">
+      <div className="mx-auto max-w-xl">
+        <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-lg border border-border bg-secondary text-foreground">
+          <Search className="size-5" />
+        </div>
+        <h2 className="text-2xl font-medium tracking-tight text-foreground">
+          Is your website easy to find on Google?
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          A free crawl of up to {CHECK_PAGES} pages. Takes about 2 minutes and changes nothing on your site.
+        </p>
+        <form
+          className="mt-6 flex flex-col gap-3 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (site.trim()) onStart(site);
+          }}
+        >
+          <Input
+            value={site}
+            onChange={(event) => setSite(event.target.value)}
+            placeholder="yourwebsite.com"
+            aria-label="Your website address"
+            readOnly={Boolean(defaultSite)}
+            className="h-11 rounded-lg bg-background px-4 font-mono text-sm"
+          />
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending}
+          >
+            <Search />
+            {pending ? "Auditing site…" : "Start SEO audit"}
+          </Button>
+        </form>
+      </div>
     </section>
   );
 }
@@ -153,28 +216,27 @@ function RunningCard({ running }: { running: NonNullable<CheckupView["running"]>
   const total = Math.max(running.pagesTotal, 1);
   const percent = Math.min(100, Math.round((running.pagesCrawled / total) * 100));
   return (
-    <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6">
+    <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center gap-3">
-        <Loader2 className="size-5 animate-spin text-primary" />
-        <h2 className="text-lg font-semibold">Checking your website…</h2>
+        <div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-foreground">
+          <Loader2 className="size-5 animate-spin" />
+        </div>
+        <div>
+          <h2 className="text-base font-medium text-foreground">Site check-up running…</h2>
+          <p className="text-xs text-muted-foreground">
+            {running.pagesCrawled} of about {running.pagesTotal} pages checked. Results persist if you navigate away.
+          </p>
+        </div>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {running.pagesCrawled} of about {running.pagesTotal} pages checked. You can leave
-        this page; the results will be here.
-      </p>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-primary/15">
-        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+      <div className="mt-4 flex items-center gap-3">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-foreground transition-[width] duration-300" style={{ width: `${percent}%` }} />
+        </div>
+        <span className="font-mono text-xs font-medium text-foreground tabular-nums">{percent}%</span>
       </div>
     </section>
   );
 }
-
-const RING_TONE = {
-  success: "bg-success/15 text-success",
-  info: "bg-info/15 text-info",
-  warning: "bg-warning/20 text-warning-foreground dark:text-warning",
-  danger: "bg-destructive/15 text-destructive",
-} as const;
 
 function Results({
   projectId,
@@ -198,35 +260,80 @@ function Results({
 
   return (
     <>
-      <section className="flex flex-wrap items-center gap-5 rounded-3xl border bg-card p-6">
-        <div
-          className={`flex size-24 shrink-0 items-center justify-center rounded-full text-3xl font-semibold ${RING_TONE[verdict.tone]}`}
-          aria-label={`Score ${score} out of 100`}
-        >
-          {score}
-        </div>
-        <div className="min-w-56 flex-1">
-          <h2 className="text-xl font-semibold">{verdict.label}</h2>
-          <p className="text-sm text-muted-foreground">
-            {problems.length === 0
-              ? "We found nothing to fix."
-              : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix, most important first.`}{" "}
-            We checked {latest.pagesCrawled} pages on {checkedOn}.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button className="rounded-full" onClick={onCheckAgain} disabled={checking}>
-            <RefreshCw className={checking ? "animate-spin" : undefined} />
-            {checking ? "Checking…" : "Check again"}
-          </Button>
-          <Button
-            variant="outline"
-            className="rounded-full"
-            onClick={() => downloadCheckupReport(checkup)}
-          >
-            <Download />
-            Download report
-          </Button>
+      <section className="rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            <ScoreRadialGauge score={score} />
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+                  {verdict.label}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground">Checked {checkedOn}</span>
+              </div>
+              <h2 className="text-2xl font-medium tracking-tight text-foreground">
+                {problems.length === 0
+                  ? "No technical issues found"
+                  : `${problems.length} issue${problems.length === 1 ? "" : "s"} requiring action`}
+              </h2>
+              <p className="max-w-xl text-sm text-muted-foreground">
+                {problems.length === 0
+                  ? `Full audit of ${latest.pagesCrawled} pages completed with no search blockers detected.`
+                  : `Analyzed ${latest.pagesCrawled} live pages, ranked by search impact.`}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
+                  <Globe className="size-3.5 text-muted-foreground" />
+                  <span className="text-muted-foreground">Scanned:</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">{latest.pagesCrawled} pages</span>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
+                  <ShieldCheck className="size-3.5 text-success" />
+                  <span className="text-muted-foreground">Passed:</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">{Math.max(0, latest.pagesCrawled - problems.length)} checks</span>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
+                  <AlertTriangle className={`size-3.5 ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`} />
+                  <span className="text-muted-foreground">Action items:</span>
+                  <span className={`font-mono font-medium tabular-nums ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}>
+                    {problems.length}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap lg:flex-col lg:items-end">
+            {problems.length > 0 ? (
+              <Link to="/p/$projectId/agency" params={{ projectId }} className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto">
+                  <Bot />
+                  Fix with agent
+                </Button>
+              </Link>
+            ) : null}
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onCheckAgain}
+                disabled={checking}
+              >
+                <RefreshCw className={`size-3.5 mr-1.5 ${checking ? "animate-spin" : ""}`} />
+                {checking ? "Checking…" : "Run New Audit"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl border-border/70 hover:bg-accent/60"
+                onClick={() => downloadCheckupReport(checkup)}
+              >
+                <Download className="size-3.5 mr-1.5" />
+                Export Report
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -235,7 +342,11 @@ function Results({
       {problems.length > 0 ? (
         <ul className="space-y-3">
           {problems.map((issue) => (
-            <CheckupIssueCard key={issue.issueType} issue={issue} />
+            <CheckupIssueCard
+              key={issue.issueType}
+              issue={issue}
+              projectId={projectId}
+            />
           ))}
         </ul>
       ) : (

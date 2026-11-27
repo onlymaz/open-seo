@@ -2,6 +2,7 @@ import * as React from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Activity, Bot, ExternalLink } from "lucide-react";
 import {
   LegacyDockerBanner,
   MissingSeoSetupModal,
@@ -9,6 +10,7 @@ import {
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
 import { Sidebar } from "@/client/components/Sidebar";
+import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
@@ -49,7 +51,7 @@ export function AuthenticatedAppLayout({
   // pages, which update the remembered project as the user moves between them.
   const projectsQuery = useQuery({
     ...projectsQueryOptions(),
-    enabled: ready && !projectId,
+    enabled: ready,
   });
   const rememberedProjectId = getLastProjectId();
   const fallbackProjects = projectsQuery.data ?? [];
@@ -64,6 +66,9 @@ export function AuthenticatedAppLayout({
   // builds links that self-correct via the route guard once data arrives.
   const sidebarProjectId =
     projectId ?? fallbackProjectId ?? rememberedProjectId;
+  const activeProject = fallbackProjects.find(
+    (project) => project.id === sidebarProjectId
+  );
   // No project to show yet, but the list that may name one is still loading
   // (a first visit to a page without a project in the URL).
   const sidebarProjectPending =
@@ -122,8 +127,8 @@ export function AuthenticatedAppLayout({
         projectPending={sidebarProjectPending}
         ready={ready}
       />
-      <SidebarInset className="min-h-0 overflow-hidden md:!m-0 md:!mt-2 md:!rounded-none md:!rounded-tl-lg md:border-l md:border-t md:border-sidebar-border md:!shadow-none">
-        <MobileTopBar />
+      <SidebarInset className="min-h-0 overflow-hidden md:!m-0 md:!mt-0 md:!rounded-none md:border-l md:border-sidebar-border md:!shadow-none bg-background">
+        <ExecutiveTopBar projectId={sidebarProjectId} domain={activeProject?.domain} />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
           seoApiKeyStatusError={seoApiKeyStatusError}
@@ -152,13 +157,69 @@ export function AuthenticatedAppLayout({
   );
 }
 
-function MobileTopBar() {
+function ExecutiveTopBar({
+  projectId,
+  domain,
+}: {
+  projectId: string | null;
+  domain?: string | null;
+}) {
+  const brand = usePortalBrand();
+
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
-      <SidebarTrigger aria-label="Toggle sidebar" />
-      <Link to="/" className="ml-1 font-semibold text-foreground">
-        OpenSEO
-      </Link>
-    </div>
+    <header className="z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <SidebarTrigger aria-label="Toggle sidebar" className="size-8 rounded-lg hover:bg-accent" />
+
+        {domain ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="hidden text-sm text-muted-foreground/40 sm:inline">/</span>
+            <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
+              <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
+              <span className="max-w-[140px] truncate sm:max-w-[220px]">{domain}</span>
+            </div>
+          </div>
+        ) : (
+          <Link to="/" className="text-sm font-medium text-foreground">
+            {brand.brandName}
+          </Link>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        {projectId ? (
+          <>
+            <Link
+              to="/p/$projectId/checkup"
+              params={{ projectId }}
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary/70 hover:text-foreground md:inline-flex"
+            >
+              <Activity className="size-3.5" />
+              <span>Check-up</span>
+            </Link>
+            <Link
+              to="/p/$projectId/agency"
+              params={{ projectId }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
+            >
+              <Bot className="size-3.5 text-muted-foreground" />
+              <span>Agent runs</span>
+            </Link>
+            {domain ? (
+              <a
+                href={`https://${domain}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Open https://${domain}`}
+                className="hidden h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground lg:inline-flex"
+              >
+                <span>Live site</span>
+                <ExternalLink className="size-3.5 text-muted-foreground" />
+              </a>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </header>
   );
 }

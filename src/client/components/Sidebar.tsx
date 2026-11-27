@@ -10,11 +10,16 @@ import {
   ChevronLeft,
   CircleHelp,
   CreditCard,
+  KeyRound,
   LogOut,
   Settings,
+  ShieldCheck,
+  Sparkles,
   User,
 } from "lucide-react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
+import { workspaceProviderSummaryQueryOptions } from "@/client/features/portal/WorkspaceProvidersSettings";
 import { switchOrganization } from "@/serverFunctions/organization";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import {
@@ -64,7 +69,7 @@ import {
 } from "@/client/components/ui/dropdown-menu";
 
 const navButtonClass =
-  "relative text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:before:absolute data-active:before:inset-y-1 data-active:before:left-0 data-active:before:w-[3px] data-active:before:rounded-r-full data-active:before:bg-primary";
+  "relative h-8 font-normal text-[13px] text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground transition-colors duration-150 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium dark:data-active:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
 
 function SidebarNavLink({
   icon: Icon,
@@ -74,7 +79,7 @@ function SidebarNavLink({
 }: {
   icon: ComponentType<{ className?: string }>;
   label: string;
-  linkProps: LinkOptions;
+  linkProps: LinkOptions & { badge?: string };
   /** Show the row without its link, while its project is still unknown. */
   placeholder?: boolean;
 }) {
@@ -88,6 +93,11 @@ function SidebarNavLink({
         fuzzy: true,
       }),
     );
+  const badge =
+    "badge" in linkProps && typeof linkProps.badge === "string"
+      ? linkProps.badge
+      : null;
+
   const row = (isActive: boolean) => (
     <SidebarMenuButton
       render={<span />}
@@ -95,8 +105,13 @@ function SidebarNavLink({
       aria-disabled={placeholder || undefined}
       className={navButtonClass}
     >
-      <Icon className="size-4" />
-      <span>{label}</span>
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span className="flex-1 truncate">{label}</span>
+      {badge ? (
+        <span className="ml-auto rounded border border-sidebar-border bg-sidebar-accent/80 px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
+          {badge}
+        </span>
+      ) : null}
     </SidebarMenuButton>
   );
   return (
@@ -153,22 +168,49 @@ export function Sidebar({
   const onAdvancedPage =
     simpleGroups.length < navGroups.length &&
     /^\/p\/[^/]+(\/|$)/.test(pathname) &&
-    !/^\/p\/[^/]+\/(checkup|agency|reports)(\/|$)/.test(pathname);
+    !/^\/p\/[^/]+\/(checkup|agency|competitors|reports)(\/|$)/.test(
+      pathname,
+    );
   const advanced = useAdvancedTools(onAdvancedPage);
+  const brand = usePortalBrand();
+  const portalSummaryQuery = useQuery({
+    ...workspaceProviderSummaryQueryOptions(),
+    enabled: ready,
+  });
+  const portalSummary = portalSummaryQuery.data;
   const visibleGroups = advanced.show ? navGroups : simpleGroups;
 
   return (
     <UiSidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
       <SidebarHeader
-        className={cn("gap-0 px-3 pb-1", everyApp ? "pt-2" : "pt-3")}
+        className={cn("gap-0 px-3 pb-2", everyApp ? "pt-2" : "pt-3")}
       >
         {everyApp ? <EveryAppLink /> : null}
         <Link
           to="/"
           onClick={() => setOpenMobile(false)}
-          className="px-1 pb-2 text-base font-semibold text-sidebar-foreground"
+          className="flex items-center gap-3 px-1 pb-3 pt-1"
         >
-          OpenSEO
+          {brand.logoUrl ? (
+            <img
+              src={brand.logoUrl}
+              alt={brand.brandName}
+              className="size-7 shrink-0 rounded-lg object-cover"
+            />
+          ) : null}
+          <div className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-2 text-base font-medium leading-none tracking-tight text-sidebar-foreground">
+              {brand.brandName}
+              {brand.badgeText ? (
+                <span className="rounded border border-sidebar-border bg-sidebar-accent px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
+                  {brand.badgeText}
+                </span>
+              ) : null}
+            </span>
+            <span className="text-xs font-normal text-muted-foreground">
+              {brand.tagline}
+            </span>
+          </div>
         </Link>
         <ProjectSwitcher
           activeProjectId={projectId}
@@ -195,8 +237,8 @@ export function Sidebar({
             aria-busy={navPlaceholder || undefined}
           >
             {visibleGroups.map((group) => (
-              <SidebarGroup key={group.label} className="py-1">
-                <SidebarGroupLabel className="h-7 uppercase tracking-wider">
+              <SidebarGroup key={group.label} className="px-2 pt-3 pb-1">
+                <SidebarGroupLabel className="h-6 px-2 text-xs font-medium text-muted-foreground">
                   {group.label}
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -224,6 +266,37 @@ export function Sidebar({
                 onToggle={advanced.toggle}
               />
             ) : null}
+            <SidebarGroup className="px-2 pt-3 pb-1">
+              <SidebarGroupLabel className="h-6 px-2 text-xs font-medium text-muted-foreground">
+                Account &amp; Workspace
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarNavLink
+                    icon={CreditCard}
+                    label="Plans & Billing"
+                    linkProps={{
+                      to: "/plans",
+                      ...(portalSummary?.planName
+                        ? { badge: portalSummary.planName }
+                        : {}),
+                    }}
+                  />
+                  <SidebarNavLink
+                    icon={KeyRound}
+                    label="Data & Keys"
+                    linkProps={{ to: "/settings/providers" }}
+                  />
+                  {portalSummary?.isSuperAdmin ? (
+                    <SidebarNavLink
+                      icon={ShieldCheck}
+                      label="Admin"
+                      linkProps={{ to: "/admin" }}
+                    />
+                  ) : null}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </nav>
         )}
       </SidebarContent>

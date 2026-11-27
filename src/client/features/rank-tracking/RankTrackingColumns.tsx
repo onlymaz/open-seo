@@ -6,6 +6,7 @@ import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { KeywordSerpLink } from "@/client/components/KeywordSerpLink";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import {
@@ -119,6 +120,11 @@ const pinnedColumn: ColumnDef<RankTrackingRow> = {
 function makeKeywordColumn(
   onKeywordClick: (row: RankTrackingRow) => void,
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void,
+  market?: {
+    locationCode?: number;
+    languageCode?: string;
+    locationName?: string | null;
+  },
 ): ColumnDef<RankTrackingRow> {
   return {
     id: "keyword",
@@ -132,7 +138,7 @@ function makeKeywordColumn(
       />
     ),
     cell: ({ row }) => (
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 group/kw">
         <PinButton
           pinned={row.original.pinned}
           onClick={() =>
@@ -150,6 +156,7 @@ function makeKeywordColumn(
         >
           {row.original.keyword}
         </button>
+        <KeywordSerpLink keyword={row.original.keyword} market={market} />
         {row.original.matchCase && (
           <Badge
             variant="secondary"
@@ -264,6 +271,8 @@ export function useRankTrackingColumns(options: {
   selectAnchorRef: MutableRefObject<SelectionAnchor | null>;
   onKeywordClick: (row: RankTrackingRow) => void;
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
+  locationCode?: number;
+  languageCode?: string;
   locationName?: string | null;
 }): ColumnDef<RankTrackingRow>[] {
   const {
@@ -273,6 +282,8 @@ export function useRankTrackingColumns(options: {
     selectAnchorRef,
     onKeywordClick,
     onSetPinned,
+    locationCode,
+    languageCode,
     locationName,
   } = options;
   const locationLabel = locationName
@@ -282,7 +293,11 @@ export function useRankTrackingColumns(options: {
     const cols: ColumnDef<RankTrackingRow>[] = [
       pinnedColumn,
       makeSelectionColumn<RankTrackingRow>(selectAnchorRef),
-      makeKeywordColumn(onKeywordClick, onSetPinned),
+      makeKeywordColumn(onKeywordClick, onSetPinned, {
+        locationCode,
+        languageCode,
+        locationName,
+      }),
     ];
     if (showDesktop) {
       cols.push(makeDeviceColumn("desktop"));
@@ -307,6 +322,9 @@ export function useRankTrackingColumns(options: {
     selectAnchorRef,
     onKeywordClick,
     onSetPinned,
+    locationCode,
+    languageCode,
     locationLabel,
+    locationName,
   ]);
 }

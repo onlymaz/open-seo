@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
 import { Button } from "@/client/components/ui/button";
+import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import {
   getCurrentAuthRedirect,
   getOAuthSignedQuery,
@@ -222,15 +223,22 @@ export function AuthPageCard({
   footer?: React.ReactNode;
   className?: string;
 }) {
+  const brand = usePortalBrand();
+
   return (
     <div className={cn("w-full max-w-xs space-y-6", className)}>
       <div className="space-y-3 text-center">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="mx-auto size-10 rounded-lg"
-        />
+        {brand.logoUrl ? (
+          <img
+            src={brand.logoUrl}
+            alt={brand.brandName}
+            className="mx-auto size-11 rounded-xl object-cover shadow-xs"
+          />
+        ) : null}
         <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {brand.brandName}
+          </p>
           <h1 className="text-xl font-semibold text-balance">{title}</h1>
           {helperText ? (
             <p className="mt-1 text-sm text-muted-foreground">{helperText}</p>
@@ -246,6 +254,8 @@ export function AuthPageCard({
 }
 
 export function AuthPageShell({ children }: { children: React.ReactNode }) {
+  usePortalBrand();
+
   return (
     // `h-[100dvh]` + `overflow-y-auto` makes this a scroll container, and the
     // auto-margin child centers when it fits but stays fully reachable (top and

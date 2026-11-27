@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { booleanSearchParamSchema } from "@/types/schemas/domain";
 import {
   RESEARCH_SCOPES,
   RESEARCH_SCOPE_PARAM_DESCRIPTION,
@@ -178,7 +179,7 @@ export const backlinksRowsPageRequestSchema = backlinksPageRequestBase.extend({
     BACKLINKS_DEFAULT_SORT.backlinks.field,
   ),
   filters: backlinksRowsFiltersSchema.default({}),
-  mode: backlinksRowsModeSchema.default("one_per_domain"),
+  mode: backlinksRowsModeSchema.default("as_is"),
 });
 
 export const referringDomainsPageRequestSchema =
@@ -199,6 +200,7 @@ export const topPagesPageRequestSchema = backlinksPageRequestBase.extend({
 export const backlinksSearchSchema = z.object({
   includeSpam: z.boolean().optional().catch(undefined),
   target: z.string().optional(),
+  recent: booleanSearchParamSchema.optional().catch(undefined),
   scope: backlinksScopeParamSchema.optional().catch(undefined),
   tab: backlinksTabSchema.optional().catch(undefined),
   page: z.coerce.number().int().positive().optional().catch(undefined),
@@ -215,8 +217,8 @@ export const backlinksSearchSchema = z.object({
   // tab's default sort.
   sort: z.string().optional().catch(undefined),
   order: backlinksSortOrderSchema.optional().catch(undefined),
-  // Backlinks tab only: "all" shows every link; default is one per domain.
-  view: z.literal("all").optional().catch(undefined),
+  // Backlinks tab only: default is "all" (every link); "one" shows one per domain.
+  view: z.enum(["all", "one"]).optional().catch(undefined),
 });
 
 export type BacklinksLookupInput = z.infer<typeof backlinksLookupSchema>;
@@ -241,3 +243,20 @@ export type ReferringDomainsPageInput = z.infer<
   typeof referringDomainsPageRequestSchema
 >;
 export type TopPagesPageInput = z.infer<typeof topPagesPageRequestSchema>;
+
+export const verifyFreeBacklinkInputSchema = z.object({
+  projectId: z.string().min(1),
+  target: z.string().min(1).max(2048),
+  sourceUrl: z.string().trim().url("Enter a valid https:// or http:// source URL").max(2048),
+});
+
+export const importFreeBacklinksCsvInputSchema = z.object({
+  projectId: z.string().min(1),
+  target: z.string().min(1).max(2048),
+  csvContent: z.string().min(1, "CSV content is required").max(2_000_000),
+});
+
+export const reverifyFreeBacklinksInputSchema = z.object({
+  projectId: z.string().min(1),
+  target: z.string().min(1).max(2048),
+});

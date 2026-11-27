@@ -45,14 +45,16 @@ export function BacklinksOverviewPanels({
 }) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold break-all">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-bold tracking-tight text-foreground break-all">
             {data.displayTarget}
           </h2>
-          <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>
+          <Badge variant="outline" className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-accent/40">
+            {RESEARCH_SCOPE_LABELS[data.scope]}
+          </Badge>
         </div>
-        <p className="ml-auto text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Updated {formatRelativeTimestamp(data.fetchedAt)}
         </p>
       </div>
@@ -75,17 +77,24 @@ function OverviewGrid({
 
   return (
     <div
-      className={`grid grid-cols-1 gap-3 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
+      className={`grid grid-cols-1 gap-3.5 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
     >
       <div
-        className={`w-full max-w-xl rounded-lg border border-border p-3 ${domainScope ? "md:col-span-2 xl:col-span-1" : ""}`}
+        className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-border/80 bg-card/60 p-3 shadow-2xs ${domainScope ? "md:col-span-2 xl:col-span-1" : ""}`}
       >
-        <MetricsTable
-          rows={summaryStats.map((item) => ({
-            label: <HelpLabel label={item.label} helpText={item.description} />,
-            value: item.value,
-          }))}
-        />
+        {summaryStats.map((item) => (
+          <div
+            key={item.label}
+            className="flex flex-col justify-between rounded-lg border border-border/60 bg-accent/20 p-3 transition-colors hover:border-primary/40"
+          >
+            <span className="text-[11px] font-medium text-muted-foreground truncate">
+              <HelpLabel label={item.label} helpText={item.description} />
+            </span>
+            <span className="mt-1 text-xl font-bold tracking-tight text-foreground">
+              {item.value}
+            </span>
+          </div>
+        ))}
       </div>
       {domainScope ? (
         <>

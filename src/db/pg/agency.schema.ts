@@ -158,3 +158,34 @@ export const checkupSchedules = pgTable(
   },
   (table) => [index("checkup_schedules_next_check_idx").on(table.nextCheckAt)],
 );
+
+export const wordpressConnections = pgTable("wordpress_connections", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  siteUrl: text("site_url").notNull(),
+  keyCiphertext: text("key_ciphertext").notNull(),
+  seoPlugin: text("seo_plugin").notNull(),
+  pluginVersion: text("plugin_version").notNull(),
+  connectedByUserId: text("connected_by_user_id").notNull(),
+  createdAt: text("created_at").notNull().default(isoNow),
+  updatedAt: text("updated_at").notNull().default(isoNow),
+});
+
+export const wordpressChanges = pgTable(
+  "wordpress_changes",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    pageUrl: text("page_url").notNull(),
+    field: text("field", { enum: ["title", "description"] }).notNull(),
+    beforeValue: text("before_value").notNull(),
+    afterValue: text("after_value").notNull(),
+    appliedByUserId: text("applied_by_user_id").notNull(),
+    appliedAt: text("applied_at").notNull(),
+    undoneAt: text("undone_at"),
+  },
+  (table) => [index("wordpress_changes_project_idx").on(table.projectId)],
+);

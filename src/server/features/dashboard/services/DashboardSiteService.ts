@@ -50,6 +50,7 @@ async function getBacklinks(
     params: input,
     schema: z.array(backlinksItemSchema),
     maxAgeMs: 86400_000,
+    shouldCache: (items) => items.length > 0,
     load: async () => {
       const target = normalizeBacklinksTarget(input.domain, {
         scope: "subdomains",
@@ -57,27 +58,32 @@ async function getBacklinks(
       const from = new Date(Date.now() - 7 * 86400_000)
         .toISOString()
         .slice(0, 10);
-      const response = await createDataforseoClient(
-        billingCustomer,
-      ).backlinks.rows({
-        target: target.apiTarget,
-        includeSubdomains: true,
-        limit: 25,
-        mode: "one_per_domain",
-        status: input.kind === "lost" ? "lost" : "live",
-        orderBy: [input.kind === "lost" ? "last_seen,desc" : "first_seen,desc"],
-        filters:
-          input.kind === "all"
-            ? undefined
-            : [
-                [
-                  input.kind === "lost" ? "last_seen" : "first_seen",
-                  ">=",
-                  `${from} 00:00:00 +00:00`,
+      try {
+        const response = await createDataforseoClient(
+          billingCustomer,
+        ).backlinks.rows({
+          target: target.apiTarget,
+          includeSubdomains: true,
+          limit: 25,
+          mode: "one_per_domain",
+          status: input.kind === "lost" ? "lost" : "live",
+          orderBy: [input.kind === "lost" ? "last_seen,desc" : "first_seen,desc"],
+          filters:
+            input.kind === "all"
+              ? undefined
+              : [
+                  [
+                    input.kind === "lost" ? "last_seen" : "first_seen",
+                    ">=",
+                    `${from} 00:00:00 +00:00`,
+                  ],
                 ],
-              ],
-      });
-      return response.items;
+        });
+        return response.items;
+      } catch (error) {
+        console.warn("[DashboardSiteService] DataForSEO backlinks fetch failed:", error);
+        return [];
+      }
     },
   });
   return { ...result, value: mapBacklinksRows(result.value) };
@@ -301,20 +307,26 @@ async function getLinkActivity(
     params: { target },
     schema: z.array(referringDomainItemSchema),
     maxAgeMs: 86400_000,
+    shouldCache: (items) => items.length > 0,
     load: async () => {
       const from = new Date(Date.now() - 7 * 86400_000)
         .toISOString()
         .slice(0, 10);
-      const response = await createDataforseoClient(
-        billingCustomer,
-      ).backlinks.referringDomains({
-        target,
-        includeSubdomains: true,
-        limit: 25,
-        orderBy: ["first_seen,desc"],
-        filters: [["first_seen", ">=", `${from} 00:00:00 +00:00`]],
-      });
-      return response.items;
+      try {
+        const response = await createDataforseoClient(
+          billingCustomer,
+        ).backlinks.referringDomains({
+          target,
+          includeSubdomains: true,
+          limit: 25,
+          orderBy: ["first_seen,desc"],
+          filters: [["first_seen", ">=", `${from} 00:00:00 +00:00`]],
+        });
+        return response.items;
+      } catch (error) {
+        console.warn("[DashboardSiteService] DataForSEO referring domains fetch failed:", error);
+        return [];
+      }
     },
   });
   // Stale domain results must not trigger a second charge or pretend the week is quiet.

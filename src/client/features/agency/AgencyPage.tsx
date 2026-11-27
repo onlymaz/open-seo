@@ -31,12 +31,32 @@ export function AgencyPage({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        Give the agency a website. It crawls the site, checks every finding
-        against the crawl, rejects anything it can&apos;t back up, and then
-        waits for you to approve. It never publishes, edits your site, or sends
-        messages. This uses no paid services.
-      </p>
+      <div className="rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="flex size-1.5 rounded-full bg-success" />
+              <span className="font-mono text-xs text-muted-foreground">Pipeline status</span>
+            </div>
+            <h1 className="text-xl font-medium tracking-tight text-foreground">
+              Autonomous agent runs
+            </h1>
+            <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed">
+              Perceives technical health and search queries, drafts ranking optimizations,
+              validates against Google guidelines, and deploys approved fixes over SSH.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-center gap-2.5 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs">
+              <Bot className="size-4 text-muted-foreground" />
+              <div className="flex flex-col">
+                <span className="text-xs text-muted-foreground">Status</span>
+                <span className="font-mono font-medium text-foreground">Ready</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <StartRunForm projectId={projectId} onStarted={setOpenRunId} />
 
@@ -74,6 +94,13 @@ export function AgencyPage({ projectId }: { projectId: string }) {
   );
 }
 
+type MissionMode =
+  | "autonomous_full"
+  | "blog_generation"
+  | "competitor_gap"
+  | "ctr_striking_distance"
+  | "audit";
+
 function StartRunForm({
   projectId,
   onStarted,
@@ -86,11 +113,25 @@ function StartRunForm({
   const domain = projectsQuery.data?.find((p) => p.id === projectId)?.domain;
   const [url, setUrl] = useState<string | null>(null);
   const [maxPages, setMaxPages] = useState(50);
+  const [missionType, setMissionType] = useState<MissionMode>("autonomous_full");
+  const defaultGoal = domain
+    ? `Optimize ${domain} for core organic keywords and technical SEO`
+    : "Audit core pages, meta tags, and high-intent keywords";
+  const [goal, setGoal] = useState<string>(defaultGoal);
   const value = url ?? (domain ? `https://${domain}` : "");
 
   const start = useMutation({
     mutationFn: () =>
-      startAgencyRun({ data: { projectId, url: value, maxPages } }),
+      startAgencyRun({
+        data: {
+          projectId,
+          url: value,
+          maxPages,
+          missionType,
+          goal: goal.trim() || undefined,
+          objective: goal.trim() || undefined,
+        },
+      }),
     onSuccess: (result) => {
       toast.success(result.note);
       onStarted(result.snapshot.run.id);
@@ -101,35 +142,214 @@ function StartRunForm({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-5 rounded-xl border border-primary/20 bg-card p-5 shadow-sm"
       onSubmit={(event) => {
         event.preventDefault();
         if (value.trim()) start.mutate();
       }}
     >
-      <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
-        <span className="font-medium">Website</span>
+      <div className="flex items-center justify-between border-b border-border/60 pb-3">
+        <div>
+          <h3 className="font-semibold text-base text-foreground">
+            Autonomous SEO Command Center
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Configure mission parameters and dispatch autonomous AI SEO specialists.
+          </p>
+        </div>
+        <Badge variant="outline" className="border-primary/30 text-primary">
+          Mission Control
+        </Badge>
+      </div>
+
+      {/* Goal Input Field */}
+      <div className="flex flex-col gap-1.5">
+        <label className="font-medium text-xs text-foreground" htmlFor="agency-goal">
+          Primary SEO Objective / Target Keyword Goal
+        </label>
         <Input
-          value={value}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://example.com"
+          id="agency-goal"
+          value={goal}
+          onChange={(event) => setGoal(event.target.value)}
+          placeholder="e.g. Rank #1 on Google for text humanizer"
+          className="bg-background/80 text-sm"
         />
-      </label>
-      <label className="flex w-32 flex-col gap-1 text-sm">
-        <span className="font-medium">Max pages</span>
-        <Input
-          type="number"
-          min={10}
-          max={200}
-          value={maxPages}
-          onChange={(event) =>
-            setMaxPages(Math.min(200, Math.max(10, Number(event.target.value) || 10)))
-          }
-        />
-      </label>
-      <Button type="submit" disabled={start.isPending || !value.trim()}>
-        {start.isPending ? "Starting…" : "Start agency run"}
-      </Button>
+        <span className="text-[11px] text-muted-foreground">
+          Autonomous agents will optimize on-page signals, compare SERP competitors, and align Title/Meta to this goal.
+        </span>
+      </div>
+
+      {/* Mission Mode Selector */}
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          Mission mode
+        </span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* 1. autonomous_full */}
+          <button
+            type="button"
+            onClick={() => setMissionType("autonomous_full")}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
+              missionType === "autonomous_full"
+                ? "border-foreground/30 bg-secondary text-foreground"
+                : "border-border text-muted-foreground hover:bg-secondary/50"
+            }`}
+          >
+            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
+              {missionType === "autonomous_full" && (
+                <div className="size-2 rounded-full bg-primary" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
+                <span>Full Autonomous Mission</span>
+                <Badge variant="outline" size="sm">
+                  All-in-one
+                </Badge>
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Competitors + On-Page Crawl + Search Console Striking Distance optimization.
+              </div>
+            </div>
+          </button>
+
+          {/* 2. blog_generation */}
+          <button
+            type="button"
+            onClick={() => setMissionType("blog_generation")}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
+              missionType === "blog_generation"
+                ? "border-foreground/30 bg-secondary text-foreground"
+                : "border-border text-muted-foreground hover:bg-secondary/50"
+            }`}
+          >
+            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
+              {missionType === "blog_generation" && (
+                <div className="size-2 rounded-full bg-primary" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
+                <span>Keyword-to-Blog Publisher</span>
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Searches competitor search gaps, drafts 1,200+ word SEO blog with Schema &amp; CTAs, and publishes live.
+              </div>
+            </div>
+          </button>
+
+          {/* 2. competitor_gap */}
+          <button
+            type="button"
+            onClick={() => setMissionType("competitor_gap")}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
+              missionType === "competitor_gap"
+                ? "border-foreground/30 bg-secondary text-foreground"
+                : "border-border text-muted-foreground hover:bg-secondary/50"
+            }`}
+          >
+            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
+              {missionType === "competitor_gap" && (
+                <div className="size-2 rounded-full bg-primary" />
+              )}
+            </div>
+            <div>
+              <div className="font-medium text-sm text-foreground">
+                Competitor Ranking Gap Analysis
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Reverse-engineers top-ranking SERP competitors to uncover content & keyword gaps.
+              </div>
+            </div>
+          </button>
+
+          {/* 3. ctr_striking_distance */}
+          <button
+            type="button"
+            onClick={() => setMissionType("ctr_striking_distance")}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
+              missionType === "ctr_striking_distance"
+                ? "border-foreground/30 bg-secondary text-foreground"
+                : "border-border text-muted-foreground hover:bg-secondary/50"
+            }`}
+          >
+            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
+              {missionType === "ctr_striking_distance" && (
+                <div className="size-2 rounded-full bg-primary" />
+              )}
+            </div>
+            <div>
+              <div className="font-medium text-sm text-foreground">
+                Search Console Striking Distance
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Mines GSC queries in positions 4–20 and writes high-converting CTR title & meta tags.
+              </div>
+            </div>
+          </button>
+
+          {/* 4. audit */}
+          <button
+            type="button"
+            onClick={() => setMissionType("audit")}
+            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
+              missionType === "audit"
+                ? "border-foreground/30 bg-secondary text-foreground"
+                : "border-border text-muted-foreground hover:bg-secondary/50"
+            }`}
+          >
+            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
+              {missionType === "audit" && (
+                <div className="size-2 rounded-full bg-primary" />
+              )}
+            </div>
+            <div>
+              <div className="font-medium text-sm text-foreground">
+                Technical Health Crawl
+              </div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Comprehensive site crawl for technical defects, canonicals, status codes, and structural health.
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Target URL and Controls */}
+      <div className="flex flex-wrap items-end gap-3 pt-1">
+        <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
+          <span className="font-medium text-xs">Target Website URL</span>
+          <Input
+            value={value}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://example.com"
+          />
+        </label>
+        {missionType === "audit" || missionType === "autonomous_full" ? (
+          <label className="flex w-32 flex-col gap-1 text-sm">
+            <span className="font-medium text-xs">Max pages</span>
+            <Input
+              type="number"
+              min={10}
+              max={200}
+              value={maxPages}
+              onChange={(event) =>
+                setMaxPages(
+                  Math.min(200, Math.max(10, Number(event.target.value) || 10)),
+                )
+              }
+            />
+          </label>
+        ) : null}
+        <Button
+          type="submit"
+          size="lg"
+          className="h-10 px-5 font-semibold shadow-xs"
+          disabled={start.isPending || !value.trim()}
+        >
+          {start.isPending ? "Launching Mission…" : "Launch Autonomous Mission"}
+        </Button>
+      </div>
     </form>
   );
 }

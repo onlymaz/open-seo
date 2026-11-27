@@ -48,7 +48,7 @@ export function AdvancedToolsToggle({
       type="button"
       onClick={onToggle}
       aria-expanded={show}
-      className="mx-3 my-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+      className="mx-3 my-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground"
     >
       <Icon className="size-3.5" />
       {show ? "Hide advanced tools" : "Show advanced tools"}

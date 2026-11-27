@@ -86,11 +86,28 @@ const baseColumns = [
     header: ({ column }) => (
       <SortableHeader
         column={column}
-        label="Spam"
-        helpText="Spam risk score for this referring domain."
+        label="Spam Score"
+        helpText="Backlink Spam Score (0-100) for this referring domain."
       />
     ),
-    cell: ({ getValue }) => formatDecimal(getValue()),
+    cell: ({ getValue }) => {
+      const value = getValue();
+      if (value == null) return "-";
+      const rounded = Math.round(value);
+      return (
+        <span
+          className={
+            rounded >= 60
+              ? "inline-flex min-w-7 items-center justify-center rounded-md border border-destructive/40 bg-destructive/15 px-1.5 py-0.5 font-semibold tabular-nums text-destructive"
+              : rounded >= 40
+                ? "inline-flex min-w-7 items-center justify-center rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-semibold tabular-nums text-amber-600 dark:text-amber-400"
+                : "inline-flex min-w-7 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-medium tabular-nums text-emerald-700 dark:text-emerald-400"
+          }
+        >
+          {formatDecimal(value)}
+        </span>
+      );
+    },
     sortDescFirst: true,
   }),
   columnHelper.accessor("firstSeen", {

@@ -107,16 +107,17 @@ function SignUpPage() {
     });
     void google.start();
   }, [google, isHostedMode, navigate, search]);
-  // The standalone Docker edition: no Google, no email verification, and the
-  // server accepts a sign-up only for the first account or an invited address
-  // (src/server/standalone/sign-up.ts).
   const standalone = isBetterAuthMode && !isHostedMode;
+  const effectivePostSignupRedirect = standalone
+    ? redirectTo
+    : postSignupRedirect;
   const invited = redirectTo.startsWith("/accept-invitation/");
   const signUpStatus = useQuery({
     ...signUpStatusQueryOptions(),
     enabled: standalone,
   });
   const firstAccount = signUpStatus.data?.firstAccount === true;
+  const selfServeSignupOpen = signUpStatus.data?.selfServeSignupOpen !== false;
   const emailFormVisible = showEmailForm || standalone;
 
   // Turnstile is active only in hosted mode with a configured site key.
@@ -145,7 +146,7 @@ function SignUpPage() {
         );
         const verificationSearch = getVerifyEmailSearch(
           undefined,
-          postSignupRedirect,
+          effectivePostSignupRedirect,
         );
         if (verificationSearch.redirect) {
           verificationCallbackURL.searchParams.set(
@@ -154,7 +155,7 @@ function SignUpPage() {
           );
         }
         const result = await authClient.signUp.email({
-          name: email.split("@")[0] || "OpenSEO User",
+          name: email.split("@")[0] || "SEO Tracker User",
           email,
           password: value.password,
           callbackURL: verificationCallbackURL.toString(),
@@ -220,7 +221,7 @@ function SignUpPage() {
     },
   });
 
-  if (standalone && !firstAccount && !invited) {
+  if (standalone && !firstAccount && !invited && !selfServeSignupOpen) {
     if (signUpStatus.isPending) return <PageLoading />;
     return (
       <AuthPageCard

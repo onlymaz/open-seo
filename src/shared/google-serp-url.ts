@@ -38,15 +38,20 @@ function encodeUule(canonicalName: string): string {
  * interface language, country, and city. `pws=0` turns off personalised
  * results. Google can still vary results by device, account, and time.
  */
-export function googleSerpUrl(keyword: string, market: SerpMarket): string {
+export function googleSerpUrl(
+  keyword: string,
+  market?: Partial<SerpMarket> | null,
+): string {
+  const languageCode = market?.languageCode ?? "en";
+  const locationCode = market?.locationCode ?? 2840;
   const params = new URLSearchParams({
     q: keyword,
-    hl: market.languageCode,
-    gl: getIsoCountryCode(market.locationCode),
+    hl: languageCode,
+    gl: getIsoCountryCode(locationCode),
     pws: "0",
   });
   // URLSearchParams would escape the "w+" prefix that Google expects as is.
-  const uule = market.locationName
+  const uule = market?.locationName
     ? `&uule=w+${encodeURIComponent(encodeUule(market.locationName))}`
     : "";
   return `https://www.google.com/search?${params.toString()}${uule}`;

@@ -1,4 +1,17 @@
+import * as cfWorkers from "cloudflare:workers";
 import { AppError } from "@/server/lib/errors";
+
+function safeWaitUntil(promise: Promise<unknown>): void {
+  try {
+    if (typeof cfWorkers.waitUntil === "function") {
+      cfWorkers.waitUntil(promise);
+      return;
+    }
+  } catch {
+    // Fallback when running under test mocks without waitUntil exported
+  }
+  void promise;
+}
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import {
@@ -387,10 +400,24 @@ export async function research(
               creditFeature,
             );
 
-  await setCached(cacheKey, result, CACHE_TTL.researchResult);
+  // Skip primary cache if fallback returned only null-metric rows (e.g. Google Autocomplete)
+  const hasRealMetrics = result.rows.some(
+    (r) =>
+      r.searchVolume !== null ||
+      r.cpc !== null ||
+      r.competition !== null ||
+      r.keywordDifficulty !== null,
+  );
+  if (hasRealMetrics) {
+    safeWaitUntil(
+      setCached(cacheKey, result, CACHE_TTL.researchResult).catch((error) => {
+        console.error("keywords.research.cache-write failed:", error);
+      }),
+    );
+  }
   // Keyword metrics are stored per country, so local rows are not persisted.
   if (!effectiveInput.locationName)
-    void persistRows(effectiveInput, result.rows);
+    safeWaitUntil(persistRows(effectiveInput, result.rows));
 
   return result;
 }

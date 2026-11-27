@@ -170,6 +170,7 @@ const filterNumberParam = optionalSearchNumberParam;
 
 export const domainSearchSchema = z.object({
   domain: z.string().optional(),
+  recent: booleanSearchParamSchema.optional().catch(undefined),
   scope: researchScopeSchema.optional().catch(undefined),
   /** Legacy param: pre-scope URLs encoded "Include subdomains" here. */
   subdomains: booleanSearchParamSchema.optional(),

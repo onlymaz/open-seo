@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const signUpStatusSchema = z.object({
   firstAccount: z.boolean(),
+  selfServeSignupOpen: z.boolean().optional().default(false),
   chatGptSignIn: z.boolean(),
 });
 

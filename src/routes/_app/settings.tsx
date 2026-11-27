@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { NavTab, NavTabs } from "@/client/components/NavTabs";
 import { PageHeader } from "@/client/components/PageHeader";
+import { workspaceProviderSummaryQueryOptions } from "@/client/features/portal/WorkspaceProvidersSettings";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -13,8 +15,15 @@ export const Route = createFileRoute("/_app/settings")({
 // signed-in user (theme, API keys, analytics); Organization = the active org
 // (team). Billing keeps its own page — it's linked from paywalls all over.
 function SettingsLayout() {
+  const { data: portalSummary } = useQuery(
+    workspaceProviderSummaryQueryOptions(),
+  );
   const tabs = [
     { to: "/settings" as const, label: "Personal", exact: true },
+    { to: "/settings/providers" as const, label: "Data & Keys" },
+    ...(portalSummary?.isSuperAdmin
+      ? [{ to: "/settings/portal" as const, label: "Agency Portal" }]
+      : []),
     // Access / no-auth self-host has no memberships — the organization tab
     // would 404.
     ...(usesBetterAuthClient()

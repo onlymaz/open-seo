@@ -32,6 +32,9 @@ export type AgencySeverity = "critical" | "warning" | "info";
 /** The task kinds this slice knows how to execute. */
 export type AgencyTaskKind =
   | "site_audit"
+  | "striking_distance"
+  | "competitor_analysis"
+  | "blog_generation"
   | "quality_review"
   | "director_review";
 
@@ -102,6 +105,124 @@ export type AuditFindingEvidence = {
   count: number;
   sampleUrls: string[];
   collectedAt: string;
+};
+
+/** Evidence for a striking-distance CTR optimization opportunity. */
+export type StrikingDistanceOpportunityEvidence = {
+  source: "gsc";
+  query: string;
+  page: string;
+  position: number;
+  impressions: number;
+  clicks: number;
+  currentCtr: number;
+  targetCtr: number;
+  estimatedMonthlyGain: number;
+  currentTitle?: string;
+  suggestedTitle: string;
+  currentDescription?: string;
+  suggestedDescription: string;
+  collectedAt: string;
+};
+
+export type CompetitorBenchmark = {
+  domain: string;
+  url: string;
+  title: string;
+  description: string;
+  strengths: string[];
+};
+
+export type CompetitorGap = {
+  type:
+    | "title_length"
+    | "title_modifiers"
+    | "description_length"
+    | "description_cta"
+    | "missing_schema"
+    | "heading_structure";
+  issue: string;
+  recommendation: string;
+};
+
+export type StrategicAngle = {
+  angleName: string;
+  title: string;
+  description: string;
+  rationale: string;
+};
+
+export type AgentDeliberationResult = {
+  intentAnalysis: string;
+  angles: StrategicAngle[];
+  chosenTitle: string;
+  chosenDescription: string;
+  auditorFeedback: string;
+  auditorScore: number;
+  provider: "gemini" | "openrouter" | "heuristic";
+};
+
+/** Evidence for competitor gap intelligence and recommendations. */
+export type CompetitorAnalysisEvidence = {
+  source: "competitor_analysis";
+  targetUrl: string;
+  focusKeyword: string;
+  currentTitle: string;
+  currentTitleLength: number;
+  currentDescription: string;
+  currentDescriptionLength: number;
+  h1Tags: string[];
+  h2Tags: string[];
+  hasJsonLdSchema: boolean;
+  competitorComparisons: CompetitorBenchmark[];
+  identifiedGaps: CompetitorGap[];
+  proposedTitle: string;
+  proposedDescription: string;
+  suggestedTitle?: string;
+  suggestedDescription?: string;
+  page?: string;
+  query?: string;
+  competitors?: CompetitorBenchmark[];
+  agentDeliberation?: AgentDeliberationResult;
+  collectedAt: string;
+};
+
+/** Evidence for an autonomous blog post drafted and ready for publishing. */
+export type BlogPostEvidence = {
+  source: "blog_generation";
+  targetKeyword: string;
+  slug: string;
+  title: string;
+  titleLength: number;
+  metaDescription: string;
+  metaDescriptionLength: number;
+  h1: string;
+  lede: string;
+  contentHtml: string;
+  wordCount: number;
+  estimatedReadTimeMinutes: number;
+  schemaJson: string;
+  publishedUrl: string;
+  targetFile: string;
+  fullHtml: string;
+  collectedAt: string;
+};
+
+export type GscPerformanceRow = {
+  query: string;
+  page: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+};
+
+export type GscGateway = {
+  getPerformance: (input: {
+    projectId: string;
+    startDate?: string;
+    endDate?: string;
+  }) => Promise<GscPerformanceRow[]>;
 };
 
 export type AuditIssueGroup = {
@@ -245,6 +366,7 @@ export type AgencyStore = {
 export type AgencyDeps = {
   store: AgencyStore;
   audit: AuditGateway;
+  gsc?: GscGateway;
   now: () => Date;
 };
 

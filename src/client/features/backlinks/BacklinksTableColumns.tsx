@@ -248,18 +248,29 @@ function buildBaseColumns(
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="Spam"
-          helpText="Estimated spam risk for this backlink. Higher scores are more likely to be manipulative or low quality."
+          label="Spam Score"
+          helpText="Estimated backlink spam risk (0-100). Scores 40+ indicate higher spam risk."
           align="right"
         />
       ),
       sortDescFirst: true,
       cell: linkCell((row) => {
         const value = row.spamScore;
+        const rounded = value != null ? Math.round(value) : null;
         return (
           <div className="text-right tabular-nums text-sm">
-            {value != null ? (
-              Math.round(value)
+            {rounded != null ? (
+              <span
+                className={
+                  rounded >= 60
+                    ? "inline-flex min-w-7 items-center justify-center rounded-md border border-destructive/40 bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive"
+                    : rounded >= 40
+                      ? "inline-flex min-w-7 items-center justify-center rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-600 dark:text-amber-400"
+                      : "inline-flex min-w-7 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-400"
+                }
+              >
+                {rounded}
+              </span>
             ) : (
               <span title="Spam score unknown">-</span>
             )}

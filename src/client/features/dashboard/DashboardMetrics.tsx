@@ -48,11 +48,11 @@ export function MetricRow({
               />
             ) : null}
           </dt>
-          <dd className="mt-1 text-xl leading-7 font-semibold tabular-nums">
+          <dd className="mt-2 text-[28px] leading-none font-medium tabular-nums">
             {metric.value}
           </dd>
           <dd
-            className={cn("text-xs tabular-nums", changeClass(metric.change))}
+            className={cn("mt-1.5 font-mono text-xs tabular-nums", changeClass(metric.change))}
           >
             {changeLabel(metric.change)}
           </dd>

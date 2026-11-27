@@ -84,7 +84,8 @@ export function useBacklinksPageData({
   );
 
   const { target, scope, tab, page, pageSize, sort, order, view } = searchState;
-  const rowsMode = view === "all" ? "as_is" : "one_per_domain";
+  const includeSpam = searchState.includeSpam ?? true;
+  const rowsMode = view === "one" ? "one_per_domain" : "as_is";
   const targetReady = Boolean(target);
   const baseQueryKeyParts = [projectId, scope, target] as const;
   const pageInputBase = { projectId, target, scope, page, pageSize };
@@ -121,7 +122,7 @@ export function useBacklinksPageData({
   const rowsFilterError = backlinksFilterBudgetError(
     filters.backlinks.values,
     scope,
-    !searchState.includeSpam,
+    !includeSpam,
   );
   const rowsQuery = useQuery({
     queryKey: [
@@ -133,7 +134,7 @@ export function useBacklinksPageData({
       rowsSort.order,
       rowsFilters,
       rowsMode,
-      searchState.includeSpam ?? false,
+      includeSpam,
     ],
     enabled: targetReady && tab === "backlinks" && !rowsFilterError,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
@@ -148,7 +149,7 @@ export function useBacklinksPageData({
           sortOrder: rowsSort.order,
           filters: rowsFilters,
           mode: rowsMode,
-          hideSpam: !searchState.includeSpam,
+          hideSpam: !includeSpam,
         },
       }),
   });
@@ -264,6 +265,7 @@ export function navigateToBacklinksSearch(
       page: undefined,
       sort: undefined,
       order: undefined,
+      recent: undefined,
     }),
     replace: true,
   });

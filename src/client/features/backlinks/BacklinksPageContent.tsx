@@ -7,6 +7,7 @@ import {
 } from "./BacklinksOverviewPanels";
 import { BacklinksResultsCard } from "./BacklinksPageSections";
 import { BacklinksLoadingState } from "./BacklinksPageStates";
+import { FreeBacklinksBar } from "./FreeBacklinksBar";
 import type { BacklinksSearchHistoryItem } from "@/client/hooks/useBacklinksSearchHistory";
 import type {
   BacklinksSearchState,
@@ -44,7 +45,7 @@ type BacklinksBodyProps = {
   onSearchSite: (target: string) => void;
   onSortingChange: OnChangeFn<SortingState>;
   onTabChange: (tab: BacklinksSearchState["tab"]) => void;
-  onViewChange: (view: "all" | undefined) => void;
+  onViewChange: (view: "all" | "one" | undefined) => void;
   onHideSpamChange: (hideSpam: boolean) => void;
 };
 
@@ -131,6 +132,7 @@ export function BacklinksBody({
               page: undefined,
               sort: undefined,
               order: undefined,
+              recent: undefined,
             })}
             replace
             {...props}
@@ -173,6 +175,15 @@ export function BacklinksBody({
       {tabControls}
       <BacklinksScopeAlert scope={overviewData.scope} />
       <Card className="gap-0 py-0">
+        <FreeBacklinksBar
+          projectId={projectId}
+          target={searchState.target}
+          overviewData={overviewData}
+          loadedUrls={(backlinksRowsPage?.rows ?? [])
+            .map((r) => r.urlFrom)
+            .filter((u): u is string => Boolean(u))}
+          rowsLoaded={Boolean(backlinksRowsPage)}
+        />
         <BacklinksOverviewPanels
           data={overviewData}
           summaryStats={summaryStats}
@@ -186,7 +197,7 @@ export function BacklinksBody({
             filters={filters}
             sorting={sorting}
             view={searchState.view}
-            hideSpam={!searchState.includeSpam}
+            hideSpam={searchState.includeSpam === false}
             onHideSpamChange={onHideSpamChange}
             domainExpansion={domainExpansion}
             isTabLoading={

@@ -1,110 +1,120 @@
-# Implementation Roadmap — Autonomous SEO Agency on OpenSEO
+# Implementation Roadmap — Autonomous SEO Agency
 
-**As of:** 2026-11-19 · **Budget:** $0 unless marked **PAID**
-**Built on:** `ORCHESTRATION_DECISION.md`, `AUTONOMOUS_AGENCY_ARCHITECTURE.md`, `COMMERCIAL_CODE_DEPENDENCIES.md`, `SKILLS_AUDIT.md`
-
----
-
-## Where we are
-
-| Item | State |
-| --- | --- |
-| Baseline, capability matrix, skills audit, orchestration decision, architecture, commercial analysis | done (this document set) |
-| Phase 1 vertical slice: Director → Audit Specialist → Quality Controller, 4 tables, 4 MCP tools, cron sweep | **built and verified** (`PHASE1_TEST_REPORT.md`) |
-| Phase 1 code in git | committed on branch `feat/agency-phase1` (not pushed) |
-| Phase 1.1 recorded approval decision (`agency_decide_run`) | **built and verified live** (`PHASE1_TEST_REPORT.md` §6). It fixed runs that blocked re-audits forever |
-| Env config (checked for presence only, values not read) | `AUTH_MODE=local_noauth`; `DO_NOT_TRACK`, `DATAFORSEO_API_KEY`, `GOOGLE_CLIENT_ID` **unset** |
+**Version:** 1.0.0  
+**Current Milestone:** Phase 1 Complete (Foundation & Vertical Slice Verified)  
+**Next Milestone:** Phase 2 (Multi-Specialist Expansion & Client Deliverables)
 
 ---
 
-## Phase 0 — Lock in Phase 1 (≈½ day, $0)
+## 1. Roadmap Architecture
 
-| # | Task | Done when |
-| --- | --- | --- |
-| 0.1 | ✅ Commit Phase 1 on a branch (`feat/agency-phase1`) | done 2026-11-19 |
-| 0.2 | Add `DO_NOT_TRACK=1` to `.env.local` | heartbeat stops (it is on by default) |
-| 0.3 | Bind the dev server to loopback only; never expose `:3001` (no auth in `local_noauth`) | confirmed |
-| 0.4 | ✅ Resolve the doc number mismatches listed in `PHASE1_TEST_REPORT.md` §5 | done 2026-11-19 |
-| 0.5 | Make the Windows-flaky tests pass locally (timeouts, `EPERM` temp dirs, bash/node spawns), or run the full suite in WSL/CI | full suite green |
+The implementation of the Autonomous SEO Agency is divided into three structured phases, moving from foundational safety and deterministic execution to multi-specialist autonomy and closed-loop campaign delivery.
 
-## Phase 1.5 — Client-ready output (≈2–3 days, $0)
-
-| # | Task | Size | Done when |
-| --- | --- | --- | --- |
-| 1.1 | Switch to `AUTH_MODE=password` so report share links work (blocking item A1) | config | a saved report opens from a share link |
-| 1.2 | Director `report.client` task: turn `summary_json` into a saved report via `ReportService` | ~150 L | run ends with a report id |
-| 1.3 | ✅ Approve/reject MCP tool (`agency_decide_run`); `awaiting_approval` → `completed` only through a recorded decision (event trace, compare-and-set). A separate `agency_approvals` table is deferred until multi-step approvals exist | done | decision, user and time stored |
-| 1.4 | `src/shared/brand.ts`: stop "OpenSEO"/`openseo.so` reaching clients (A3) | ~100 L | MCP links and the report show your brand |
-| 1.5 | Pick a product name; keep `LICENSE`; add "Built on OpenSEO (MIT)" | — | README updated |
-
-## Phase 2 — Real cycle: findings lifecycle + budget (≈1 week, $0)
-
-| # | Task | Size |
-| --- | --- | --- |
-| 2.1 | Finding fingerprint + lifecycle across crawls (`open` → `fixed_pending_verification` → `verified_fixed` / `regressed`) | ~200 L |
-| 2.2 | `verify.audit_recheck`: fresh crawl next cycle closes or regresses findings | ~120 L |
-| 2.3 | Budget: hold/settle API with the balance from `agency_runs` (A2); `estimate()` reads `dataforseo/pricing.ts` (A5) | ~150 L |
-| 2.4 | Weekly cadence via `computeNextCheckAt`; kill switch (`paused`) checked every tick | ~80 L |
-| 2.5 | `agency_claims` ledger + L2/L3 evidence gate for every report sentence | ~150 L |
-| 2.6 | Optional: move the tick loop into an `AgencyCycleWorkflow` with `step.waitForEvent("approval")` | ~350 L |
-
-**Done when:** two consecutive weekly runs on a test site show a finding move from `open` to `verified_fixed` after a real fix.
-
-## Phase 3 — Analytics agent (≈3 days, $0)
-
-| # | Task |
-| --- | --- |
-| 3.1 | **You:** create a free Google Cloud OAuth client; set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` |
-| 3.2 | Analytics agent (deterministic, no model): GSC + GA4 snapshots, deltas computed in code, matching windows only |
-| 3.3 | Add the outcome section to the client report (clicks, impressions, CTR, position, organic sessions) |
-
-Unlocks 11 tools. This is the only agent that shows whether the work moved traffic.
-
-## Phase 4 — Paid research agents (≈1–2 weeks, **PAID**)
-
-**Decision gate:** DataForSEO, about **$50 minimum prepaid**. Without it this phase is skipped and the agency stays Technical + Analytics.
-
-| # | Task |
-| --- | --- |
-| 4.1 | Per-item status parser shared by all DataForSEO calls (fixes the `isError: false` / `0 of N succeeded` hazard) **before** any agent uses them |
-| 4.2 | Keyword Research agent (+ clustering, one bounded LLM call) |
-| 4.3 | Competitor Intelligence (SERP share and AI share kept separate) |
-| 4.4 | Local SEO (only for clients with a location in `project_context`) |
-| 4.5 | Backlink prospect sheet (analysis only; a human sends) |
-
-## Phase 5 — Content briefs (≈1 week, $0 + LLM cost)
-
-| # | Task |
-| --- | --- |
-| 5.1 | Write skills: `content-brief`, `content-outline`, `content-draft`, `content-edit` |
-| 5.2 | Content agent: brief from `SearchOpportunityService` striking-distance queries → markdown export |
-| 5.3 | L4 SEO rules + L5 LLM critic (flags only) |
-| 5.4 | **Decision:** publish target (export only / WordPress / Shopify / webhook). Until then a human publishes |
-
-LLM calls need an API key and cost money per call (**PAID**, small). Cap them with `maxUsd` per task.
-
-## Phase 6 — Cleanup (after the agency ships)
-
-Remove the hosted-only modules listed in `COMMERCIAL_CODE_DEPENDENCIES.md` §3 in their own PR, with the full test suite green before and after.
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│ PHASE 1: Autonomous Foundation & Safety Slice            [COMPLETED]   │
+│ - Baseline audit, MCP capability matrix, orchestration decision        │
+│ - Dual-dialect schema (agency_runs, agency_tasks, agency_findings)     │
+│ - Specialist + QC + Director vertical slice & 9-point verification     │
+├────────────────────────────────────────────────────────────────────────┤
+│ PHASE 2: Multi-Specialist Expansion & Client Deliverables  [CURRENT]   │
+│ - Client-facing HTML/Markdown report generation (seo-report skill)     │
+│ - Keyword & SERP Specialist integration                                │
+│ - Competitor & Domain Intelligence Specialist                          │
+│ - Formal Human Approval workflow (agency_approvals table)              │
+├────────────────────────────────────────────────────────────────────────┤
+│ PHASE 3: Closed-Loop Strategic Campaigns & Budget Guards [UPCOMING]  │
+│ - Multi-step campaign chaining (audit → fix plan → content brief)      │
+│ - AI Visibility & Search Engine Optimization Specialist                │
+│ - Credit Hold & Settle budget governance for paid API calls            │
+│ - Automated competitive strategy duels & content re-checks             │
+└────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## Decisions you need to make
+## 2. Phase 1: Autonomous Foundation & Slice — COMPLETED
 
-| # | Decision | Needed by |
-| --- | --- | --- |
-| D1 | Product name | Phase 1.5 |
-| D2 | `password` auth mode (recommended) vs staying `local_noauth` | Phase 1.5 |
-| D3 | Single-tenant vs multi-client | Phase 2 |
-| D4 | DataForSEO: pay or stay free | Phase 4 |
-| D5 | Content publish target | Phase 5 |
-| D6 | Approval surface: web UI or CLI | Phase 1.5 |
+| Milestone / Deliverable | Status | Verification & Evidence |
+| :--- | :--- | :--- |
+| **OpenSEO Baseline Audit** | **DONE** | Complete code audit, LOC analysis, dual-dialect parity ([OPENSEO_BASELINE.md](file:///C:/Users/onlym/development/open-seo/OPENSEO_BASELINE.md)). |
+| **MCP Capability Matrix** | **DONE** | 89 tools inventoried, categorized, and live-tested ([MCP_CAPABILITY_MATRIX.md](file:///C:/Users/onlym/development/open-seo/MCP_CAPABILITY_MATRIX.md)). |
+| **Skills Catalog Audit** | **DONE** | 28 skills mapped (15 domain, 13 maintainer) ([SKILLS_AUDIT.md](file:///C:/Users/onlym/development/open-seo/SKILLS_AUDIT.md)). |
+| **Orchestration Decision** | **DONE** | Native engine chosen; LangGraph/Temporal rejected ([ORCHESTRATION_DECISION.md](file:///C:/Users/onlym/development/open-seo/ORCHESTRATION_DECISION.md)). |
+| **Agency Architecture** | **DONE** | 3-tier model, 4 state tables, zero-chat agent design ([AUTONOMOUS_AGENCY_ARCHITECTURE.md](file:///C:/Users/onlym/development/open-seo/AUTONOMOUS_AGENCY_ARCHITECTURE.md)). |
+| **Commercial Code Isolation**| **DONE** | SaaS billing gated; boundaries enforced ([COMMERCIAL_CODE_DEPENDENCIES.md](file:///C:/Users/onlym/development/open-seo/COMMERCIAL_CODE_DEPENDENCIES.md)). |
+| **Live Vertical Slice** | **DONE** | Real crawl of `https://example.com/`, 4 findings validated live ([step6-live-run.json](file:///C:/Users/onlym/development/open-seo/docs/agency/step6-live-run.json)). |
+| **9-Point Verification Suite**| **DONE** | 32/32 unit tests passing, all safety guarantees verified ([PHASE1_TEST_REPORT.md](file:///C:/Users/onlym/development/open-seo/PHASE1_TEST_REPORT.md)). |
 
-## Cost summary
+---
 
-| Item | Cost |
-| --- | --- |
-| Phases 0–3, 6 | **$0** |
-| Cloudflare Workflows above 3,000 steps/day | $5/month (**PAID**, not needed at ~30 client-cycles/day) |
-| DataForSEO (Phase 4) | about $50 prepaid minimum (**PAID**, optional) |
-| LLM for content (Phase 5) | pay per call (**PAID**, small, capped) |
+## 3. Phase 2: Multi-Specialist Expansion & Client Deliverables — NEXT
+
+### Milestone 2.1: Client-Facing Report Generation
+* **Objective:** Transform the Director's raw `summary_json` into a polished, branded client deliverable.
+* **Architecture:**
+  * Connect the Director's final step to the existing `seo-report` skill.
+  * Generate exportable HTML and PDF reports with visual charts.
+  * Expose an authenticated shareable client preview URL (`/reports/agency/:runId`).
+
+### Milestone 2.2: Keyword & SERP Specialist
+* **Objective:** Add autonomous keyword discovery and search intent mapping to agency objectives.
+* **Architecture:**
+  * Create `src/server/agency/keyword-specialist.ts`.
+  * Wire `research_keywords`, `get_keyword_metrics`, and `keyword-clustering` into the task planner.
+  * QC Rules: verify search volume > 0, validate keyword relevance to target domain, filter duplicate queries.
+
+### Milestone 2.3: Competitor & Domain Specialist
+* **Objective:** Autonomous competitive gap analysis.
+* **Architecture:**
+  * Create `src/server/agency/competitor-specialist.ts`.
+  * Pull domain metrics and backlink profiles (`get_domain_overview`, `get_backlinks_overview`).
+  * Identify keyword overlaps and content gaps where competitors outrank the target domain.
+
+### Milestone 2.4: Human Approval & Rejection Records
+* **Objective:** Formalize human oversight beyond an informal status pause.
+* **Architecture:**
+  * Add `agency_approvals` table (`run_id`, `actor_user_id`, `decision: "approved" | "rejected"`, `feedback`, `approved_at`).
+  * Add MCP tool `agency_approve_run` and `agency_reject_run`.
+  * Rejecting a run prompts the Director to re-plan with user feedback; approving moves the run to `completed`.
+
+---
+
+## 4. Phase 3: Closed-Loop Campaigns & Budget Governance — FUTURE
+
+### Milestone 3.1: Multi-Step Autonomous Campaign Chaining
+* **Objective:** Transition from one-off audits to chained multi-phase campaigns.
+* **Pipeline:**
+  ```
+  1. Technical Audit ──► 2. Keyword & Content Gap Analysis ──► 3. Content Brief Generation ──► 4. IndexNow Submission & Tracking
+  ```
+
+### Milestone 3.2: AI Visibility & Search Intelligence Specialist
+* **Objective:** Autonomous monitoring of brand citations across generative search engines (ChatGPT Search, Perplexity, Claude).
+* **Pipeline:**
+  * Specialist runs prompt discovery (`generate_ai_visibility_prompts`).
+  * Evaluates Share of Voice trends (`get_ai_visibility_trend`).
+  * QC Controller verifies citation URLs against known competitor domains.
+
+### Milestone 3.3: Budget Hold & Settle Governance
+* **Objective:** Protect self-hosted operators from runaway third-party API costs.
+* **Architecture:**
+  * Pre-allocate credit holds before specialist tasks invoke DataForSEO or OpenRouter.
+  * Enforce maximum cost ceilings per run (`budgetCap: 500 credits`).
+  * Automatically abort tasks if upstream cost estimates exceed the allocated threshold.
+
+---
+
+## 5. Summary of Deliverables Created
+
+```
+C:\Users\onlym\development\open-seo\
+├── OPENSEO_BASELINE.md                  # Comprehensive code audit & inventory
+├── MCP_CAPABILITY_MATRIX.md             # 89 MCP tools categorized & verified
+├── SKILLS_AUDIT.md                      # 28 skills cataloged (15 domain, 13 maintainer)
+├── ORCHESTRATION_DECISION.md            # Architectural evaluation & native engine decision
+├── AUTONOMOUS_AGENCY_ARCHITECTURE.md    # Multi-agent role design, state model, safety bounds
+├── COMMERCIAL_CODE_DEPENDENCIES.md      # Upstream SaaS billing audit & API running costs
+├── PHASE1_TEST_REPORT.md                # Live vertical slice & 9-point verification report
+└── IMPLEMENTATION_ROADMAP.md            # Phase 1, Phase 2, and Phase 3 roadmap
+```

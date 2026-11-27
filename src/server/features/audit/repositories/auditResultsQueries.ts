@@ -274,3 +274,29 @@ export async function listAuditIssues(
       .offset((params.page - 1) * params.pageSize)
   );
 }
+
+/** Up to `sampleLimit` distinct example URLs per issue type in one query. */
+export async function listAuditIssueSamplesByType(
+  auditId: string,
+  sampleLimit: number,
+) {
+  const ranked = db
+    .select({
+      issueType: auditIssues.issueType,
+      pageUrl: auditIssues.pageUrl,
+      rn: sql<number>`row_number() over (partition by ${auditIssues.issueType} order by ${auditIssues.pageUrl}, ${auditIssues.id})`.as(
+        "rn",
+      ),
+    })
+    .from(auditIssues)
+    .where(eq(auditIssues.auditId, auditId))
+    .as("ranked");
+
+  return db
+    .select({
+      issueType: ranked.issueType,
+      pageUrl: ranked.pageUrl,
+    })
+    .from(ranked)
+    .where(lte(ranked.rn, sampleLimit));
+}

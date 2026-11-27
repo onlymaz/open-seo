@@ -148,7 +148,20 @@ function MatrixCell({
   previous: number | null | undefined;
 }) {
   if (position === null) {
-    return <span className="text-muted-foreground">—</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold bg-muted text-muted-foreground border border-border/50 cursor-help">
+              &gt;40
+            </span>
+          }
+        />
+        <TooltipContent>
+          Checked on Google: Currently outside the top 40 results
+        </TooltipContent>
+      </Tooltip>
+    );
   }
   // Only show a change arrow when both checks ranked (no subtracting through a
   // null, matching the rest of the rank-tracking UI).

@@ -40,7 +40,7 @@ export const setupSteps: {
   {
     id: "mcp",
     label: "Connect your AI agent",
-    detail: "Use OpenSEO inside Claude or your favorite agent.",
+    detail: "Use SEO Tracker inside Claude or ChatGPT.",
     icon: Bot,
     skipLabel: "Skip for now",
   },

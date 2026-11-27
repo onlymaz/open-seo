@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AuditService } from "@/server/features/audit/services/AuditService";
 import {
   getAuditIssueGroups,
-  listAuditIssues,
+  listAuditIssueSamplesByType,
 } from "@/server/features/audit/repositories/auditResultsQueries";
 import {
   getCheckupSchedule,
@@ -29,22 +29,22 @@ type CheckView = {
 };
 
 async function groupsWithSamples(auditId: string) {
-  const groups = await getAuditIssueGroups(auditId);
-  return Promise.all(
-    groups.map(async (group) => {
-      const rows = await listAuditIssues(auditId, {
-        issueType: group.issueType,
-        page: 1,
-        pageSize: SAMPLE_PAGES,
-      });
-      return {
-        issueType: group.issueType,
-        severity: group.severity,
-        count: group.count,
-        samplePages: [...new Set(rows.map((row) => row.pageUrl))],
-      };
-    }),
-  );
+  const [groups, sampleRows] = await Promise.all([
+    getAuditIssueGroups(auditId),
+    listAuditIssueSamplesByType(auditId, SAMPLE_PAGES),
+  ]);
+  const byType = new Map<string, string[]>();
+  for (const row of sampleRows) {
+    const urls = byType.get(row.issueType) ?? [];
+    if (!urls.includes(row.pageUrl)) urls.push(row.pageUrl);
+    byType.set(row.issueType, urls);
+  }
+  return groups.map((group) => ({
+    issueType: group.issueType,
+    severity: group.severity,
+    count: group.count,
+    samplePages: byType.get(group.issueType) ?? [],
+  }));
 }
 
 function hostOf(url: string): string | null {

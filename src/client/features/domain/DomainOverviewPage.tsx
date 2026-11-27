@@ -1,7 +1,7 @@
 /* eslint-disable max-lines, max-lines-per-function -- Domain Overview keeps page-only orchestration colocated to avoid fake indirection. */
 import { useCallback, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
-import { Info } from "lucide-react";
+import { Globe, Info, Search, TrendingUp } from "lucide-react";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
@@ -145,6 +145,7 @@ function getHistorySearchUpdate(
   return {
     ...buildDomainFiltersClearSearchUpdate(),
     domain: item.domain,
+    recent: undefined,
     scope: toScopeSearchParam(item.domain, item.scope),
     subdomains: undefined,
     sort: toSortSearchParam(item.sort),
@@ -175,6 +176,7 @@ function getSearchSubmitUpdate({
   return {
     ...buildDomainFiltersClearSearchUpdate(),
     domain,
+    recent: undefined,
     scope: toScopeSearchParam(domain, scope),
     subdomains: undefined,
     sort: toSortSearchParam(sort),
@@ -643,49 +645,80 @@ export function DomainOverviewPage({
               </Alert>
             ) : null}
 
-            <Card className="gap-0 py-0">
-              <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
-                <h2 className="text-lg font-semibold break-all">
-                  {state.overview.displayTarget}
-                </h2>
-                <Badge variant="outline">
-                  {RESEARCH_SCOPE_LABELS[state.overview.scope]}
-                </Badge>
+            <Card className="gap-0 overflow-hidden border border-border bg-card py-0 shadow-xs dark:shadow-none">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-secondary text-foreground">
+                    <Globe className="size-4" />
+                  </div>
+                  <h2 className="font-mono text-lg font-medium tracking-tight text-foreground break-all">
+                    {state.overview.displayTarget}
+                  </h2>
+                  <Badge variant="outline">
+                    {RESEARCH_SCOPE_LABELS[state.overview.scope]}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-success" />
+                  <span>Verified Google Data</span>
+                </div>
               </div>
-              <div className="px-4 pb-4">
-                <div className="w-full max-w-xl rounded-lg border border-border p-3">
-                  <MetricsTable
-                    rows={[
-                      {
-                        label: overviewMetricsHint ? (
+
+              <div className="p-5">
+                <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-border bg-card p-4 transition-colors duration-150 hover:border-foreground/20">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {overviewMetricsHint ? (
                           <HelpLabel
                             label="Estimated organic traffic"
                             helpText={overviewMetricsHint}
                           />
                         ) : (
                           "Estimated organic traffic"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicTraffic,
-                          state.overview.hasData,
-                        ),
-                      },
-                      {
-                        label: overviewMetricsHint ? (
+                        )}
+                      </span>
+                      <div className="flex size-7 items-center justify-center rounded-md bg-success/12 text-success">
+                        <TrendingUp className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[28px] leading-none font-medium tracking-tight text-foreground tabular-nums">
+                      {formatMetric(
+                        state.overview.organicTraffic,
+                        state.overview.hasData,
+                      )}
+                    </p>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Monthly search visitors
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border bg-card p-4 transition-colors duration-150 hover:border-foreground/20">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {overviewMetricsHint ? (
                           <HelpLabel
                             label="Organic keywords"
                             helpText={overviewMetricsHint}
                           />
                         ) : (
                           "Organic keywords"
-                        ),
-                        value: formatMetric(
-                          state.overview.organicKeywords,
-                          state.overview.hasData,
-                        ),
-                      },
-                    ]}
-                  />
+                        )}
+                      </span>
+                      <div className="flex size-7 items-center justify-center rounded-md bg-secondary text-foreground">
+                        <Search className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-2xl font-extrabold tracking-tight text-foreground">
+                      {formatMetric(
+                        state.overview.organicKeywords,
+                        state.overview.hasData,
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-medium text-primary">
+                      Ranking in Google top 100
+                    </p>
+                  </div>
                 </div>
               </div>
 

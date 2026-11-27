@@ -1,3 +1,4 @@
+// oxlint-disable eslint/max-lines
 /**
  * The SEO Director: the planning end of the slice.
  *
@@ -62,6 +63,14 @@ export type PlanInput = {
   targetUrl: string;
   actorUserId: string;
   maxPages?: number;
+  objectiveKind?:
+    | "site_audit"
+    | "striking_distance"
+    | "competitor_analysis"
+    | "blog_generation"
+    | "comprehensive";
+  focusKeyword?: string;
+  forceNew?: boolean;
 };
 
 function clampPages(requested: number | undefined): number {
@@ -82,6 +91,35 @@ export function planObjective(
   const now = at.toISOString();
   const runId = newId("run");
   const maxPages = clampPages(input.maxPages);
+  const isBlogGeneration =
+    input.objectiveKind === "blog_generation" ||
+    /\b(blog|article|post|write|draft|publish)\b/i.test(input.objective);
+
+  const isCompetitorAnalysis =
+    !isBlogGeneration &&
+    (input.objectiveKind === "competitor_analysis" ||
+      (input.objectiveKind !== "striking_distance" &&
+        /\b(competitor|competitors|competition|rank|ranking|humaniz|bypass|keyword|optimiz|autonomous)\b/i.test(
+          input.objective,
+        )));
+
+  const isStrikingDistance =
+    !isBlogGeneration &&
+    !isCompetitorAnalysis &&
+    (input.objectiveKind === "striking_distance" ||
+      /\b(ctr|striking\s*distance|click-through|title\s*tag|search\s*console)\b/i.test(
+        input.objective,
+      ));
+
+  const initialKind = isBlogGeneration
+    ? input.focusKeyword
+      ? "blog_generation"
+      : "competitor_analysis"
+    : isCompetitorAnalysis
+      ? "competitor_analysis"
+      : isStrikingDistance
+        ? "striking_distance"
+        : "site_audit";
 
   const run: AgencyRun = {
     id: runId,
@@ -89,8 +127,8 @@ export function planObjective(
     objective: input.objective.trim(),
     targetUrl: input.targetUrl,
     status: "planning",
-    stage: "site_audit",
-    nextActionKind: "site_audit",
+    stage: initialKind,
+    nextActionKind: initialKind,
     nextActionAt: now,
     summaryJson: null,
     lastErrorCode: null,
@@ -102,51 +140,253 @@ export function planObjective(
   };
 
   const base = { runId, status: "pending" as const, createdAt: now };
-  const tasks: AgencyTask[] = [
-    {
-      ...base,
-      id: newId("task"),
-      seq: 1,
-      kind: "site_audit",
-      inputJson: JSON.stringify({
-        url: input.targetUrl,
-        maxPages,
-        lighthouseStrategy: "none",
-      }),
-      outputJson: null,
-      providerRef: null,
-      attempt: 0,
-      errorCode: null,
-      startedAt: null,
-      finishedAt: null,
-    },
-    {
-      ...base,
-      id: newId("task"),
-      seq: 2,
-      kind: "quality_review",
-      inputJson: JSON.stringify({ auditTaskSeq: 1 }),
-      outputJson: null,
-      providerRef: null,
-      attempt: 0,
-      errorCode: null,
-      startedAt: null,
-      finishedAt: null,
-    },
-    {
-      ...base,
-      id: newId("task"),
-      seq: 3,
-      kind: "director_review",
-      inputJson: JSON.stringify({ qualityTaskSeq: 2 }),
-      outputJson: null,
-      providerRef: null,
-      attempt: 0,
-      errorCode: null,
-      startedAt: null,
-      finishedAt: null,
-    },
-  ];
+  let tasks: AgencyTask[];
+
+  if (isBlogGeneration) {
+    if (input.focusKeyword) {
+      tasks = [
+        {
+          ...base,
+          id: newId("task"),
+          seq: 1,
+          kind: "blog_generation",
+          inputJson: JSON.stringify({
+            targetUrl: input.targetUrl,
+            keyword: input.focusKeyword,
+          }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+        {
+          ...base,
+          id: newId("task"),
+          seq: 2,
+          kind: "quality_review",
+          inputJson: JSON.stringify({ auditTaskSeq: 1 }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+        {
+          ...base,
+          id: newId("task"),
+          seq: 3,
+          kind: "director_review",
+          inputJson: JSON.stringify({ qualityTaskSeq: 2 }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+      ];
+    } else {
+      tasks = [
+        {
+          ...base,
+          id: newId("task"),
+          seq: 1,
+          kind: "competitor_analysis",
+          inputJson: JSON.stringify({
+            targetUrl: input.targetUrl,
+          }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+        {
+          ...base,
+          id: newId("task"),
+          seq: 2,
+          kind: "blog_generation",
+          inputJson: JSON.stringify({
+            targetUrl: input.targetUrl,
+          }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+        {
+          ...base,
+          id: newId("task"),
+          seq: 3,
+          kind: "quality_review",
+          inputJson: JSON.stringify({ auditTaskSeq: 2 }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+        {
+          ...base,
+          id: newId("task"),
+          seq: 4,
+          kind: "director_review",
+          inputJson: JSON.stringify({ qualityTaskSeq: 3 }),
+          outputJson: null,
+          providerRef: null,
+          attempt: 0,
+          errorCode: null,
+          startedAt: null,
+          finishedAt: null,
+        },
+      ];
+    }
+  } else if (isCompetitorAnalysis) {
+    tasks = [
+      {
+        ...base,
+        id: newId("task"),
+        seq: 1,
+        kind: "competitor_analysis",
+        inputJson: JSON.stringify({
+          targetUrl: input.targetUrl,
+          focusKeyword: input.focusKeyword,
+        }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 2,
+        kind: "quality_review",
+        inputJson: JSON.stringify({ auditTaskSeq: 1 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 3,
+        kind: "director_review",
+        inputJson: JSON.stringify({ qualityTaskSeq: 2 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+    ];
+  } else if (isStrikingDistance) {
+    tasks = [
+      {
+        ...base,
+        id: newId("task"),
+        seq: 1,
+        kind: "striking_distance",
+        inputJson: JSON.stringify({
+          targetUrl: input.targetUrl,
+          minPosition: 4,
+          maxPosition: 20,
+          minImpressions: 50,
+        }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 2,
+        kind: "quality_review",
+        inputJson: JSON.stringify({ auditTaskSeq: 1 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 3,
+        kind: "director_review",
+        inputJson: JSON.stringify({ qualityTaskSeq: 2 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+    ];
+  } else {
+    tasks = [
+      {
+        ...base,
+        id: newId("task"),
+        seq: 1,
+        kind: "site_audit",
+        inputJson: JSON.stringify({
+          url: input.targetUrl,
+          maxPages,
+          lighthouseStrategy: "none",
+        }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 2,
+        kind: "quality_review",
+        inputJson: JSON.stringify({ auditTaskSeq: 1 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+      {
+        ...base,
+        id: newId("task"),
+        seq: 3,
+        kind: "director_review",
+        inputJson: JSON.stringify({ qualityTaskSeq: 2 }),
+        outputJson: null,
+        providerRef: null,
+        attempt: 0,
+        errorCode: null,
+        startedAt: null,
+        finishedAt: null,
+      },
+    ];
+  }
 
   return { run, tasks };
 }
@@ -167,13 +407,15 @@ export async function startRun(
   }
   const targetUrl = normalizeTargetUrl(input.targetUrl);
 
-  const existing = await deps.store.findOpenRun(input.projectId, targetUrl);
-  if (existing) {
-    return {
-      run: existing,
-      created: false,
-      snapshot: await getSnapshot(deps, existing.id),
-    };
+  if (!input.forceNew) {
+    const existing = await deps.store.findOpenRun(input.projectId, targetUrl);
+    if (existing) {
+      return {
+        run: existing,
+        created: false,
+        snapshot: await getSnapshot(deps, existing.id),
+      };
+    }
   }
 
   const { run, tasks } = planObjective({ ...input, targetUrl }, deps.now());
@@ -195,7 +437,7 @@ export async function startRun(
     runId: run.id,
     type: "run_started",
     message: "Director accepted the objective and queued the first task.",
-    data: { nextActionKind: "site_audit" },
+    data: { nextActionKind: run.nextActionKind },
   });
 
   return { run, created: true, snapshot: await getSnapshot(deps, run.id) };
@@ -313,8 +555,15 @@ export function buildDirectorSummary(input: {
     );
   }
   if (input.qualityVerdict !== "fail" && counts.validated > 0) {
+    const hasRemediation = input.findings.some(
+      (f) =>
+        f.kind === "competitor_gap" ||
+        f.kind === "striking_distance_opportunity",
+    );
     actions.push(
-      "Approved next step: turn the validated findings into a client report. This slice does not generate or send it.",
+      hasRemediation
+        ? "Review and approve the optimized Title tag and Meta Description to deploy live to your server over SSH."
+        : "Approved next step: turn the validated findings into a client report. This slice does not generate or send it.",
     );
   }
   if (

@@ -230,6 +230,7 @@ export async function postRankCheckTasks(input: {
       // DataForSEO task id back to our keyword without relying on order.
       tag: `${task.keywordId}:${task.device}`,
     })),
+    { maxServerErrorRetries: 0 },
   );
 
   if (!response || response.status_code !== 20000) {

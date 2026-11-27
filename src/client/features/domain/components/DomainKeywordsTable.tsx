@@ -14,6 +14,7 @@ import {
 import { ExternalUrlCell } from "@/client/components/table/url";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { KeywordSerpLink } from "@/client/components/KeywordSerpLink";
 import {
   domainSortColumn,
   formatNumber,
@@ -63,7 +64,10 @@ export function DomainKeywordsTable({
       keywordColumnHelper.accessor("keyword", {
         header: () => "Keyword",
         cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium">{getValue()}</span>
+            <KeywordSerpLink keyword={getValue()} />
+          </div>
         ),
       }),
       keywordColumnHelper.accessor("position", {

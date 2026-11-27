@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { leanWorkerBundle } from "./vite-plugin-lean-worker-bundle.ts";
 import { mcpWidgets } from "./vite-plugin-mcp-widgets.ts";
+import { agencySshDispatcher } from "./vite-plugin-agency-dispatcher.ts";
 
 const require = createRequire(import.meta.url);
 // Better Auth's workerd export selects node:crypto.scrypt, which celld does
@@ -94,6 +95,9 @@ export default defineConfig(
       server: {
         allowedHosts,
         port,
+        hmr: {
+          overlay: false,
+        },
       },
       preview: {
         allowedHosts,
@@ -139,6 +143,7 @@ export default defineConfig(
           }
         : undefined,
       plugins: [
+        agencySshDispatcher(),
         mcpWidgets(),
         leanWorkerBundle(),
         showDevtools

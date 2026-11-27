@@ -76,7 +76,7 @@ export function DashboardLinkActivity({
                         label={row.domain}
                       />
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono tabular-nums">
                       {row.backlinks?.toLocaleString() ?? "—"}
                     </TableCell>
                   </TableRow>
@@ -112,7 +112,7 @@ export function DashboardLinkActivity({
               variant="plain"
               icon={Link2}
               title="No new links this week"
-              description="Explore the sites already linking to you."
+              description="Explore the sites already linking to this domain"
               action={
                 <Button
                   variant="outline"

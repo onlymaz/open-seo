@@ -48,7 +48,7 @@ export function Ga4ConnectCard({
           variant="plain"
           icon={ChartLine}
           title="Do you use Google Analytics 4?"
-          description="Bring your organic traffic and conversions into your dashboard."
+          description="Bring organic traffic and conversions into this view"
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => setUsesGa4(true)}>Yes, connect GA4</Button>

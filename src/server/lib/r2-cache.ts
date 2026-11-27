@@ -39,11 +39,28 @@ export async function buildCacheKey(
  * drift between writes and reads is otherwise silent.
  */
 export async function getCached(key: string): Promise<unknown> {
+  return readR2CachedJson(key, { allowExpired: false });
+}
+
+/**
+ * Get a cached JSON value from R2 even if its TTL has expired.
+ * Used as a graceful fallback when upstream paid APIs are unavailable.
+ */
+export async function getStaleCached(key: string): Promise<unknown> {
+  return readR2CachedJson(key, { allowExpired: true });
+}
+
+async function readR2CachedJson(
+  key: string,
+  options: { allowExpired: boolean },
+): Promise<unknown> {
   const obj = await env.R2.get(`${CACHE_PREFIX}${key}`);
   if (!obj) return null;
 
   const expiresAt = obj.customMetadata?.expiresAt;
-  if (expiresAt && Date.parse(expiresAt) < Date.now()) return null;
+  if (!options.allowExpired && expiresAt && Date.parse(expiresAt) < Date.now()) {
+    return null;
+  }
 
   try {
     return JSON.parse(await obj.text());

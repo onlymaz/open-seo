@@ -17,6 +17,9 @@ import {
   type PlanInput,
 } from "./director";
 import { collectAuditTask, startAuditTask } from "./audit-specialist";
+import { runStrikingDistanceTask } from "./ctr-specialist";
+import { runCompetitorAnalysisTask } from "./competitor-specialist";
+import { runBlogPostTask } from "./blog-specialist";
 import { reviewFindings } from "./quality";
 import { appendEvent } from "./events";
 import {
@@ -128,6 +131,43 @@ export async function tickRun(
       return result(
         true,
         "Checked the site audit and recorded what it returned.",
+        await getSnapshot(deps, runId),
+      );
+    }
+    case "striking_distance": {
+      await runStrikingDistanceTask(deps, {
+        run,
+        task,
+        billing: options.billing ?? (await resolveBilling(deps, run)),
+      });
+      return result(
+        true,
+        "Striking-distance analysis finished; CTR opportunities recorded.",
+        await getSnapshot(deps, runId),
+      );
+    }
+    case "competitor_analysis": {
+      await runCompetitorAnalysisTask(deps, {
+        run,
+        task,
+        billing: options.billing ?? (await resolveBilling(deps, run)),
+      });
+      return result(
+        true,
+        "Competitor gap analysis finished; intelligence findings recorded.",
+        await getSnapshot(deps, runId),
+      );
+    }
+    case "blog_generation": {
+      await runBlogPostTask(
+        deps,
+        run,
+        task,
+        options.billing ?? (await resolveBilling(deps, run)),
+      );
+      return result(
+        true,
+        "Blog generation finished; long-form SEO article drafted and ready.",
         await getSnapshot(deps, runId),
       );
     }

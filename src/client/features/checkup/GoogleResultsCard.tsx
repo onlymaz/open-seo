@@ -61,12 +61,12 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
   const wins = quickWins(report.strikingDistance);
 
   return (
-    <section className="space-y-4 rounded-3xl border bg-card p-6">
+    <section className="space-y-4 rounded-xl border border-border bg-card p-6">
       <div className="flex items-start gap-3">
         <GoogleSearchConsoleLogo className="mt-0.5 size-6 shrink-0" />
         <div>
-          <h2 className="text-lg font-semibold">Your Google results</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-base font-medium text-foreground">Your Google Search performance</h2>
+          <p className="text-xs text-muted-foreground">
             Last 28 days, compared with the 28 days before.{" "}
             {googleHeadline(totals, prevTotals)}
           </p>
@@ -75,23 +75,23 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat
-          className="bg-primary/10"
+          className="bg-primary/5"
           icon={<MousePointerClick className="size-4 text-primary" />}
           label="Visitors from Google"
           value={totals.clicks.toLocaleString()}
           change={countChange(totals.clicks, prevTotals.clicks)}
         />
         <Stat
-          className="bg-info/10"
+          className="bg-info/5"
           icon={<Eye className="size-4 text-info" />}
-          label="Times you showed up"
+          label="Google Impressions"
           value={totals.impressions.toLocaleString()}
           change={countChange(totals.impressions, prevTotals.impressions)}
         />
         <Stat
-          className="bg-warning/15"
+          className="bg-warning/10"
           icon={<Trophy className="size-4 text-warning-foreground dark:text-warning" />}
-          label="Your usual spot"
+          label="Average SERP Spot"
           value={plainPosition(totals.position)}
           change={positionChange(totals.position, prevTotals.position)}
         />
@@ -102,9 +102,9 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
       <Link
         to="/p/$projectId/search-performance"
         params={{ projectId }}
-        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
       >
-        See every search people use to find you <ArrowRight className="size-3.5" />
+        <span>Explore all Google search queries</span> <ArrowRight className="size-3.5" />
       </Link>
     </section>
   );
@@ -124,13 +124,13 @@ function Stat({
   change: PlainChange;
 }) {
   return (
-    <div className={`rounded-2xl p-4 ${className}`}>
-      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <div className={`rounded-xl border border-border p-4 transition-colors duration-150 hover:border-foreground/20 ${className}`}>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         {icon}
         {label}
       </p>
-      <p className="mt-1 text-xl font-semibold">{value}</p>
-      <p className={`text-sm ${CHANGE_TONE[change.tone]}`}>{change.text}</p>
+      <p className="mt-1 text-2xl font-medium tracking-tight text-foreground tabular-nums">{value}</p>
+      <p className={`mt-0.5 text-xs font-medium ${CHANGE_TONE[change.tone]}`}>{change.text}</p>
     </div>
   );
 }

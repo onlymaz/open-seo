@@ -9,7 +9,13 @@
  * the evidence of a bad collection is how a system learns nothing.
  */
 import type { AgencyFinding, AgencySeverity } from "./types";
-import { auditFindingEvidenceSchema, parseJsonWithSchema } from "./json";
+import {
+  auditFindingEvidenceSchema,
+  blogPostEvidenceSchema,
+  competitorAnalysisEvidenceSchema,
+  parseJsonWithSchema,
+  strikingDistanceEvidenceSchema,
+} from "./json";
 
 export type QualityCheck = {
   id: string;
@@ -51,6 +57,216 @@ function parseEvidence(raw: string) {
   return parseJsonWithSchema(raw, auditFindingEvidenceSchema);
 }
 
+function validateGscFinding(
+  finding: AgencyFinding,
+  targetHost: string | null,
+): FindingDecision {
+  const gscEvidence = parseJsonWithSchema(
+    finding.evidenceJson,
+    strikingDistanceEvidenceSchema,
+  );
+  if (!gscEvidence) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Striking-distance evidence is missing or malformed.",
+    };
+  }
+  if (gscEvidence.suggestedTitle.length > 65) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Suggested title length (${gscEvidence.suggestedTitle.length}) exceeds 65 characters.`,
+    };
+  }
+  if (gscEvidence.suggestedTitle.length < 5) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Suggested title is too short.",
+    };
+  }
+  if (gscEvidence.suggestedDescription.length > 165) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Suggested description length (${gscEvidence.suggestedDescription.length}) exceeds 165 characters.`,
+    };
+  }
+  if (gscEvidence.suggestedDescription.length < 20) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Suggested description is too short.",
+    };
+  }
+  const pageHost = siteHost(gscEvidence.page);
+  if (targetHost && pageHost && pageHost !== targetHost) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Evidence page "${gscEvidence.page}" does not belong to target host "${targetHost}".`,
+    };
+  }
+  return {
+    findingId: finding.id,
+    status: "validated",
+    note: `Validated CTR recommendation for "${gscEvidence.query}" (+${gscEvidence.estimatedMonthlyGain} est. monthly clicks).`,
+  };
+}
+
+function validateCompetitorFinding(
+  finding: AgencyFinding,
+  targetHost: string | null,
+): FindingDecision {
+  const evidence = parseJsonWithSchema(
+    finding.evidenceJson,
+    competitorAnalysisEvidenceSchema,
+  );
+  if (!evidence) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Competitor analysis evidence is missing or malformed.",
+    };
+  }
+  if (evidence.proposedTitle.length > 65) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Proposed title length (${evidence.proposedTitle.length}) exceeds 65 characters.`,
+    };
+  }
+  if (evidence.proposedTitle.length < 5) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Proposed title is too short.",
+    };
+  }
+  if (evidence.proposedDescription.length > 165) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Proposed description length (${evidence.proposedDescription.length}) exceeds 165 characters.`,
+    };
+  }
+  if (evidence.proposedDescription.length < 20) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Proposed description is too short.",
+    };
+  }
+  const pageHost = siteHost(evidence.targetUrl);
+  if (targetHost && pageHost && pageHost !== targetHost) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Evidence page "${evidence.targetUrl}" does not belong to target host "${targetHost}".`,
+    };
+  }
+  return {
+    findingId: finding.id,
+    status: "validated",
+    note: `Validated competitor gap recommendation for "${evidence.focusKeyword}" (${evidence.identifiedGaps.length} gap(s) identified).`,
+  };
+}
+
+function validateBlogPostFinding(
+  finding: AgencyFinding,
+  _targetHost: string | null,
+): FindingDecision {
+  const evidence = parseJsonWithSchema(
+    finding.evidenceJson,
+    blogPostEvidenceSchema,
+  );
+  if (!evidence) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Blog post evidence is missing or malformed.",
+    };
+  }
+  if (evidence.title.length > 65) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Blog title length (${evidence.title.length}) exceeds 65 characters.`,
+    };
+  }
+  if (evidence.metaDescription.length > 165) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Blog meta description length (${evidence.metaDescription.length}) exceeds 165 characters.`,
+    };
+  }
+  if (evidence.wordCount < 100) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Blog article word count (${evidence.wordCount}) is too short.`,
+    };
+  }
+  return {
+    findingId: finding.id,
+    status: "validated",
+    note: `Validated blog post for "${evidence.targetKeyword}" (${evidence.wordCount} words, schema markup verified).`,
+  };
+}
+
+function validateAuditFinding(
+  finding: AgencyFinding,
+  auditId: string | null,
+  targetHost: string | null,
+): FindingDecision {
+  const evidence = parseEvidence(finding.evidenceJson);
+  if (!evidence) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Evidence is missing or malformed.",
+    };
+  }
+  if (!auditId || evidence.auditId !== auditId) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Evidence points at audit ${evidence.auditId}, not this run's audit.`,
+    };
+  }
+  if (evidence.count < 1) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Evidence reports zero affected pages.",
+    };
+  }
+  if (evidence.sampleUrls.length === 0) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "Evidence names no affected URL.",
+    };
+  }
+  const offSite = evidence.sampleUrls.filter(
+    (url) => siteHost(url) !== targetHost,
+  );
+  if (!targetHost || offSite.length > 0) {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: `Evidence includes a URL outside ${targetHost ?? "the target host"}: ${offSite[0] ?? "unknown"}.`,
+    };
+  }
+  return {
+    findingId: finding.id,
+    status: "validated",
+    note: `Matches ${evidence.count} affected page(s) in audit ${evidence.auditId}.`,
+  };
+}
+
 /**
  * Review one run's findings.
  *
@@ -67,13 +283,22 @@ export function reviewFindings(input: {
   const targetHost = siteHost(input.targetUrl);
   const decisions: FindingDecision[] = [];
 
+  const hasAuditFindings = input.findings.some(
+    (f) =>
+      f.kind !== "striking_distance_opportunity" &&
+      f.kind !== "competitor_gap" &&
+      f.kind !== "blog_post_ready",
+  );
+
   const checks: QualityCheck[] = [
     {
-      id: "audit_reference_present",
-      ok: Boolean(input.auditId),
+      id: "source_reference_present",
+      ok: Boolean(input.auditId || !hasAuditFindings),
       detail: input.auditId
         ? `Findings reference audit ${input.auditId}.`
-        : "No audit id was recorded for this collection.",
+        : !hasAuditFindings
+          ? "Findings reference Google Search Console query performance or competitor benchmarks."
+          : "No audit id was recorded for this collection.",
     },
     {
       id: "target_host_identified",
@@ -84,58 +309,44 @@ export function reviewFindings(input: {
     },
     {
       id: "audit_crawl_finished",
-      ok: input.auditStatus === "completed",
+      ok: !hasAuditFindings || input.auditStatus === "completed",
       detail:
-        input.auditStatus === "completed"
-          ? "The crawl reported completion."
-          : input.auditStatus === "failed"
-            ? "The crawl stopped early; findings cover part of the site."
-            : "The crawl's terminal state was not recorded.",
+        !hasAuditFindings
+          ? "Performance query or competitor collection completed."
+          : input.auditStatus === "completed"
+            ? "The crawl reported completion."
+            : input.auditStatus === "failed"
+              ? "The crawl stopped early; findings cover part of the site."
+              : "The crawl's terminal state was not recorded.",
     },
   ];
 
   for (const finding of input.findings) {
-    const reject = (note: string) =>
-      decisions.push({ findingId: finding.id, status: "rejected", note });
-
     if (!severityOf(finding.severity)) {
-      reject(`Unknown severity "${finding.severity}".`);
-      continue;
-    }
-    const evidence = parseEvidence(finding.evidenceJson);
-    if (!evidence) {
-      reject("Evidence is missing or malformed.");
-      continue;
-    }
-    if (!input.auditId || evidence.auditId !== input.auditId) {
-      reject(
-        `Evidence points at audit ${evidence.auditId}, not this run's audit.`,
-      );
-      continue;
-    }
-    if (evidence.count < 1) {
-      reject("Evidence reports zero affected pages.");
-      continue;
-    }
-    if (evidence.sampleUrls.length === 0) {
-      reject("Evidence names no affected URL.");
-      continue;
-    }
-    const offSite = evidence.sampleUrls.filter(
-      (url) => siteHost(url) !== targetHost,
-    );
-    if (!targetHost || offSite.length > 0) {
-      reject(
-        `Evidence includes a URL outside ${targetHost ?? "the target host"}: ${offSite[0] ?? "unknown"}.`,
-      );
+      decisions.push({
+        findingId: finding.id,
+        status: "rejected",
+        note: `Unknown severity "${finding.severity}".`,
+      });
       continue;
     }
 
-    decisions.push({
-      findingId: finding.id,
-      status: "validated",
-      note: `Matches ${evidence.count} affected page(s) in audit ${evidence.auditId}.`,
-    });
+    if (finding.kind === "striking_distance_opportunity") {
+      decisions.push(validateGscFinding(finding, targetHost));
+      continue;
+    }
+
+    if (finding.kind === "competitor_gap") {
+      decisions.push(validateCompetitorFinding(finding, targetHost));
+      continue;
+    }
+
+    if (finding.kind === "blog_post_ready") {
+      decisions.push(validateBlogPostFinding(finding, targetHost));
+      continue;
+    }
+
+    decisions.push(validateAuditFinding(finding, input.auditId, targetHost));
   }
 
   const validated = decisions.filter((d) => d.status === "validated").length;
@@ -147,7 +358,7 @@ export function reviewFindings(input: {
   const verdict: QualityResult["verdict"] =
     decisions.length > 0 && validated === 0
       ? "fail"
-      : rejected > 0 || input.auditStatus !== "completed"
+      : rejected > 0 || (hasAuditFindings && input.auditStatus !== "completed")
         ? "warn"
         : "pass";
 

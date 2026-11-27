@@ -130,6 +130,7 @@ export function BacklinksPage({
                   size: undefined,
                   sort: undefined,
                   order: undefined,
+                  recent: true,
                 }}
                 replace
               >
@@ -182,7 +183,7 @@ export function BacklinksPage({
           onViewChange={(view) => updateSearch({ view, page: undefined })}
           onHideSpamChange={(hideSpam) =>
             updateSearch({
-              includeSpam: hideSpam ? undefined : true,
+              includeSpam: hideSpam ? false : undefined,
               page: undefined,
             })
           }

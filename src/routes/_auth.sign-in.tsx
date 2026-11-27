@@ -155,10 +155,23 @@ function SignInPage() {
       title="Sign in"
       footer={
         emailOnly ? (
-          <p className="text-sm text-foreground/50">
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
-          </p>
+          signUpStatus.data?.selfServeSignupOpen !== false ? (
+            <p className="text-sm text-foreground/50">
+              Don&apos;t have an account?{" "}
+              <Link
+                to="/sign-up"
+                search={getSignInSearch(redirectTo)}
+                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+              >
+                Create account
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-foreground/50">
+              Need an account? Ask an administrator for an invitation. Forgot
+              your password? Ask your server administrator to reset it.
+            </p>
+          )
         ) : isHostedMode ? (
           <div
             className={

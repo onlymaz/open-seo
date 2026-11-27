@@ -12,6 +12,7 @@ import {
   MapPin,
   MessageSquare,
   Search,
+  Swords,
   TrendingUp,
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
@@ -19,9 +20,19 @@ import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 
 const projectNavItems = [
   {
+    to: "/p/$projectId/agency" as const,
+    label: "Autonomous Agent",
+    icon: Bot,
+  },
+  {
     to: "/p/$projectId/checkup" as const,
     label: "Website check-up",
     icon: HeartPulse,
+  },
+  {
+    to: "/p/$projectId/competitors" as const,
+    label: "Competitor Analysis",
+    icon: Swords,
   },
   {
     to: "/p/$projectId" as const,
@@ -97,11 +108,6 @@ const projectNavItems = [
     label: "Context",
     icon: Brain,
   },
-  {
-    to: "/p/$projectId/agency" as const,
-    label: "Agency",
-    icon: Bot,
-  },
 ] as const;
 
 // Project-independent. Rendered inside the project "AI Tools" group when a project
@@ -143,8 +149,9 @@ export function getProjectNavGroups(projectId: string) {
       label: "Your website",
       advanced: false,
       items: [
-        byPath("/p/$projectId/checkup"),
         byPath("/p/$projectId/agency"),
+        byPath("/p/$projectId/checkup"),
+        byPath("/p/$projectId/competitors"),
         byPath("/p/$projectId/reports"),
       ],
     },

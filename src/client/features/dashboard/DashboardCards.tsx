@@ -160,7 +160,7 @@ export function GscCard({
             <TrendChart config={gscChartConfig} data={report.trend} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              No search data for this period yet.
+              No search data for this period yet
             </p>
           )}
         </div>
@@ -294,8 +294,8 @@ export function AuditHealthCard({
       icon={siteHealthIcon}
       titleInfo={
         audit.status === "completed" ? (
-          <span className={cardMetaClass}>
-            {audit.pagesCrawled} pages checked · {formatDay(audit.startedAt)}
+          <span className={`${cardMetaClass} whitespace-nowrap font-mono tabular-nums`}>
+            {audit.pagesCrawled} pages · {formatDay(audit.startedAt)}
           </span>
         ) : null
       }
@@ -350,7 +350,7 @@ export function AuditHealthCard({
                         : "Info"}
                   </SeverityBadge>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-right font-mono tabular-nums">
                   {issue.count}
                 </TableCell>
               </TableRow>

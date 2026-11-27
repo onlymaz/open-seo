@@ -223,7 +223,10 @@ export class FakeAudit implements AuditGateway {
 }
 
 export class Clock {
-  private value = new Date("2026-11-19T09:00:00.000Z");
+  private value: Date;
+  constructor(initial: Date = new Date("2026-11-19T09:00:00.000Z")) {
+    this.value = initial;
+  }
   now = () => this.value;
   advance(ms: number) {
     this.value = new Date(this.value.getTime() + ms);

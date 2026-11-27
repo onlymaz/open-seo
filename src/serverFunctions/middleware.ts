@@ -1,6 +1,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { z } from "zod";
 import { AppError } from "@/server/lib/errors";
+import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import { errorHandlingMiddleware } from "@/middleware/errorHandling";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { ensureUserMiddleware } from "@/middleware/ensureUser";
@@ -34,9 +35,11 @@ export const requireAuthenticatedContext = [
   createMiddleware({ type: "function" }).server(async ({ next, context }) => {
     const authenticatedContext = getAuthenticatedContext(context);
 
-    return next({
-      context: authenticatedContext,
-    });
+    return withWorkspaceProviderContext(authenticatedContext.organizationId, () =>
+      next({
+        context: authenticatedContext,
+      }),
+    );
   }),
 ] as const;
 
@@ -51,12 +54,15 @@ export const requireProjectContext = [
       );
     }
 
-    return next({
-      context: {
-        ...authenticatedContext,
-        project: authenticatedContext.project,
-        projectId: authenticatedContext.project.id,
-      },
-    });
+    const project = authenticatedContext.project;
+    return withWorkspaceProviderContext(authenticatedContext.organizationId, () =>
+      next({
+        context: {
+          ...authenticatedContext,
+          project,
+          projectId: project.id,
+        },
+      }),
+    );
   }),
 ] as const;

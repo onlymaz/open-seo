@@ -195,3 +195,42 @@ export const checkupSchedules = sqliteTable(
   },
   (table) => [index("checkup_schedules_next_check_idx").on(table.nextCheckAt)],
 );
+
+// A WordPress site connected through the Site Check-up Connector plugin. The
+// plugin's connection key is stored encrypted; the client never receives it.
+export const wordpressConnections = sqliteTable("wordpress_connections", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  siteUrl: text("site_url").notNull(),
+  keyCiphertext: text("key_ciphertext").notNull(),
+  seoPlugin: text("seo_plugin").notNull(),
+  pluginVersion: text("plugin_version").notNull(),
+  connectedByUserId: text("connected_by_user_id").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(current_timestamp)`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(current_timestamp)`),
+});
+
+// Every change applied through the connector, mirrored from the plugin's own
+// history so the check-up can show it and offer undo.
+export const wordpressChanges = sqliteTable(
+  "wordpress_changes",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    pageUrl: text("page_url").notNull(),
+    field: text("field", { enum: ["title", "description"] }).notNull(),
+    beforeValue: text("before_value").notNull(),
+    afterValue: text("after_value").notNull(),
+    appliedByUserId: text("applied_by_user_id").notNull(),
+    appliedAt: text("applied_at").notNull(),
+    undoneAt: text("undone_at"),
+  },
+  (table) => [index("wordpress_changes_project_idx").on(table.projectId)],
+);

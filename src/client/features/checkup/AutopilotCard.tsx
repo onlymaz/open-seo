@@ -46,7 +46,7 @@ export function AutopilotCard({ projectId }: { projectId: string }) {
     : null;
 
   return (
-    <section className="flex items-start gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+    <section className="flex items-start gap-4 rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-foreground/20">
       <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <label htmlFor="checkup-autopilot" className="font-medium">

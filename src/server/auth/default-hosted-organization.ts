@@ -1,5 +1,6 @@
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { markDubReferredOrganization } from "@/server/referrals/dub";
+import { ensureNewCustomerTrialPolicy } from "@/server/portal/workspaceVault";
 import { toHex } from "./org-slug";
 
 type HostedUser = {
@@ -114,6 +115,13 @@ async function createActiveHostedOrganization(
     createOrganization,
   );
 
+  // Provision default Free/Trial SaaS policy on newly created customer orgs.
+  await ensureNewCustomerTrialPolicy({
+    organizationId,
+    clientEmail: hostedUser.email,
+    clientName: hostedUser.name ?? undefined,
+  }).catch(() => undefined);
+
   // Read the role instead of asserting "owner": a create that lost a race
   // falls back to whatever membership won, which may not be owner-created.
   const membership = await AuthRepository.getMembership(userId, organizationId);
@@ -144,6 +152,14 @@ export async function resolveActiveHostedOrganization(
     await repairDubReferralPin(userId);
     return existing;
   }
+  const founderId = await AuthRepository.getFounderUserId();
+  if (founderId === userId) {
+    const adopted =
+      await AuthRepository.adoptDelegatedLocalWorkspaceForFounder(userId);
+    if (adopted) {
+      return { organizationId: adopted, role: "owner" };
+    }
+  }
   const created = await createActiveHostedOrganization(
     userId,
     createOrganization,
@@ -172,6 +188,15 @@ export async function resolveSignInHostedOrganization(
   const hostedUser = await getHostedUser(userId);
   if (await AuthRepository.hasPendingInvitationForEmail(hostedUser.email)) {
     return null;
+  }
+
+  const founderId = await AuthRepository.getFounderUserId();
+  if (founderId === userId) {
+    const adopted =
+      await AuthRepository.adoptDelegatedLocalWorkspaceForFounder(userId);
+    if (adopted) {
+      return { organizationId: adopted, role: "owner" };
+    }
   }
 
   const created = await createActiveHostedOrganization(

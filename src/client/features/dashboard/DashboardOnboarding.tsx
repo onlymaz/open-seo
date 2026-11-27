@@ -66,11 +66,10 @@ export function DashboardOnboarding({
       aria-label="Onboarding checklist"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <header className="border-b border-border px-5 py-5 sm:px-6">
-        <h2 className="text-lg font-semibold">Get started</h2>
+      <header className="border-b border-border px-6 py-4">
+        <h2 className="text-base font-medium">Get started</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Research competitors and keywords, audit your site, and connect your
-          tools.
+          Finish your domain setup to connect search and crawl telemetry
         </p>
       </header>
       <Accordion

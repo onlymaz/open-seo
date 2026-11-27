@@ -5,6 +5,7 @@ import { Button } from "@/client/components/ui/button";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
@@ -43,12 +44,13 @@ function AcceptInvitationPage() {
 // exposed pre-auth by design.
 function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
   const redirect = `/accept-invitation/${invitationId}`;
+  const brand = usePortalBrand();
 
   return (
     <AuthPageCard title="You&rsquo;re invited">
       <p className="text-sm text-muted-foreground">
-        You&rsquo;ve been invited to join an organization on OpenSEO. Sign in
-        with the email address that received the invitation, or create an
+        You&rsquo;ve been invited to join a workspace on {brand.brandName}. Sign
+        in with the email address that received the invitation, or create an
         account with it, to accept.
       </p>
       <div className="space-y-2">

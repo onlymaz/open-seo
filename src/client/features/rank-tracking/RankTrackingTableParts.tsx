@@ -68,29 +68,51 @@ export function DeviceRankCell({
 }) {
   const { position, previousPosition } = result;
 
-  // Nothing at all
+  // Unranked: outside top 40 results
   if (position === null && previousPosition === null) {
-    return <span className="text-muted-foreground">-</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs font-semibold bg-muted text-muted-foreground border border-border/60 hover:bg-muted/80 cursor-help transition-colors">
+              &gt;40
+            </span>
+          }
+        />
+        <TooltipContent>
+          Checked on Google: Currently outside the top 40 results
+        </TooltipContent>
+      </Tooltip>
+    );
   }
 
-  // Was ranking, now lost
+  // Was ranking, now lost (dropped outside top 40)
   if (position === null && previousPosition !== null) {
     return (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="w-6 text-right font-mono text-xs text-muted-foreground">
-          {previousPosition}
-        </span>
-        <span className="text-muted-foreground/60">→</span>
-        <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-destructive/15 text-destructive">
-          lost
-        </span>
-      </span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="inline-flex items-center gap-1.5 cursor-help">
+              <span className="w-6 text-right font-mono text-xs text-muted-foreground">
+                {previousPosition}
+              </span>
+              <span className="text-muted-foreground/60">→</span>
+              <span className="font-mono rounded px-1.5 py-0.5 text-xs font-semibold bg-destructive/15 text-destructive border border-destructive/20">
+                &gt;40
+              </span>
+            </span>
+          }
+        />
+        <TooltipContent>
+          Checked on Google: Dropped outside the top 40 results (previously #{previousPosition})
+        </TooltipContent>
+      </Tooltip>
     );
   }
 
   // First check — no previous data
   if (previousPosition === null) {
-    return <span className="font-mono">{position}</span>;
+    return <span className="font-mono font-medium">{position}</span>;
   }
 
   // Both exist — show old → new with colored badge
@@ -122,7 +144,20 @@ export function DeviceUrlCell({
   domain: string;
 }) {
   if (!result.rankingUrl) {
-    return <span className="text-xs text-muted-foreground">-</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="text-xs text-muted-foreground/60 cursor-help">
+              Not in top 40
+            </span>
+          }
+        />
+        <TooltipContent>
+          No URL ranked in the top 40 Google results for this keyword.
+        </TooltipContent>
+      </Tooltip>
+    );
   }
   const href = toFullUrl(result.rankingUrl, domain);
   // Until a run resolves them, Google's goto links have no useful path to show.

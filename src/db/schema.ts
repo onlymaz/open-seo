@@ -159,4 +159,6 @@ export const {
   agencyFindings,
   agencyEvents,
   checkupSchedules,
+  wordpressConnections,
+  wordpressChanges,
 } = schema;

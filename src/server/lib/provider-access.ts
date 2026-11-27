@@ -8,11 +8,15 @@ import { AppError } from "@/server/lib/errors";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
+import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
+import { getActiveProviderOrganizationId } from "@/server/lib/dataforseo/workspaceContext";
 import {
-  getOptionalEnvValue,
-  getRequiredEnvValue,
-  getWorkersEnv,
-} from "@/server/lib/runtime-env";
+  getAgencySharedDataforseoKey,
+  getWorkspaceByoDataforseoKey,
+  getWorkspaceMonthlyUsage,
+  getWorkspacePlanPolicy,
+  incrementWorkspaceMonthlyUsage,
+} from "@/server/portal/workspaceVault";
 
 // How OpenSEO reaches the APIs it calls with a key (DataForSEO, Context.dev).
 // Self-hosters without a DataForSEO account can reach it through treg
@@ -59,7 +63,7 @@ async function gatewayFetch(provider: OpenSeoProvider) {
   }
 }
 
-/** A fetch that reaches DataForSEO authenticated, for this deployment. */
+/** A fetch that reaches DataForSEO authenticated, for this deployment / workspace. */
 export async function getDataforseoFetch(): Promise<typeof fetch> {
   if (await isBehindEveryAppGateway()) {
     const providerFetch = await gatewayFetch("dataforseo");
@@ -77,13 +81,67 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     }
     return providerFetch;
   }
-  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) {
+
+  const activeOrgId = getActiveProviderOrganizationId();
+  if (activeOrgId) {
+    const policy = await getWorkspacePlanPolicy(activeOrgId);
+    if (policy.status === "paused") {
+      throw new AppError(
+        "PAYMENT_REQUIRED",
+        "Workspace subscription is paused. Please contact your portal administrator or upgrade your plan.",
+      );
+    }
+
+    const byoKey = await getWorkspaceByoDataforseoKey(activeOrgId);
+    if (byoKey) {
+      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
+      return withAuthorization(`Basic ${byoKey}`);
+    }
+
+    if (!policy.allowSharedAgencyKey) {
+      throw new AppError(
+        "DATAFORSEO_AUTH_FAILED",
+        "Shared portal DataForSEO access is disabled for this workspace. Add your own DataForSEO key in Settings → Data & Keys.",
+      );
+    }
+
+    if (policy.monthlyQuota !== null) {
+      const usage = await getWorkspaceMonthlyUsage(activeOrgId);
+      if (usage.usedCalls >= policy.monthlyQuota) {
+        throw new AppError(
+          "INSUFFICIENT_CREDITS",
+          "Monthly workspace request quota reached. Upgrade your plan or add your own DataForSEO key.",
+        );
+      }
+    }
+
+    const agency = await getAgencySharedDataforseoKey();
+    if (agency.apiKey) {
+      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
+      return withAuthorization(`Basic ${agency.apiKey}`);
+    }
+    const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
+    if (tregKey) {
+      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
+      return createTregDataforseoFetch(tregKey);
+    }
+    throw new AppError(
+      "DATAFORSEO_AUTH_FAILED",
+      "Missing DATAFORSEO_API_KEY or TREG_API_TOKEN.",
+    );
+  }
+
+  const agency = await getAgencySharedDataforseoKey();
+  if (!agency.apiKey) {
     // No DataForSEO account of its own: buy the calls through treg instead.
     const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
     if (tregKey) return createTregDataforseoFetch(tregKey);
+    throw new AppError(
+      "DATAFORSEO_AUTH_FAILED",
+      "Missing DATAFORSEO_API_KEY or TREG_API_TOKEN.",
+    );
   }
-  const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
-  return withAuthorization(`Basic ${apiKey}`);
+  return withAuthorization(`Basic ${agency.apiKey}`);
 }
 
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
@@ -112,10 +170,19 @@ export async function hasProviderAccess(
     });
     return status.ready;
   }
-  if (await getOptionalEnvValue(KEY_ENV[provider])) return true;
-  return provider === "dataforseo"
-    ? Boolean(await getOptionalEnvValue("TREG_API_TOKEN"))
-    : false;
+  if (provider === "dataforseo") {
+    const activeOrgId = getActiveProviderOrganizationId();
+    if (activeOrgId) {
+      const policy = await getWorkspacePlanPolicy(activeOrgId);
+      if (policy.status === "paused") return false;
+      if (await getWorkspaceByoDataforseoKey(activeOrgId)) return true;
+      if (!policy.allowSharedAgencyKey) return false;
+    }
+    const agency = await getAgencySharedDataforseoKey();
+    if (agency.apiKey) return true;
+    return Boolean(await getOptionalEnvValue("TREG_API_TOKEN"));
+  }
+  return Boolean(await getOptionalEnvValue(KEY_ENV[provider]));
 }
 
 export function hasDataforseoAccess(): Promise<boolean> {

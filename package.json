@@ -9,6 +9,7 @@
   "packageManager": "pnpm@10.30.1",
   "scripts": {
     "predev": "pnpm build:report-widgets",
+    "setup": "node scripts/setup.mjs",
     "dev": "vite dev",
     "predev:agents": "pnpm build:report-widgets",
     "dev:agents": "mkdir -p .logs && portless run vite dev 2>&1 | tee .logs/dev-server.log",

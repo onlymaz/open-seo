@@ -15,6 +15,7 @@ import {
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
+import { KeywordSerpLink } from "@/client/components/KeywordSerpLink";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import {
@@ -61,7 +62,10 @@ export function SavedKeywordsTable({
           <SortableHeader column={column} label="Keyword" />
         ),
         cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium">{getValue()}</span>
+            <KeywordSerpLink keyword={getValue()} />
+          </div>
         ),
       }),
       columnHelper.accessor("searchVolume", {

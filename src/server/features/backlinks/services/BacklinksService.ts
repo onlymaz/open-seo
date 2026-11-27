@@ -152,3 +152,40 @@ async function buildPageCacheKey(
 
 export const BacklinksService = createBacklinksService();
 export { createBacklinksService };
+
+export async function getOverviewCacheKey(
+  input: BacklinksLookupInput,
+  billingCustomer: BillingCustomerContext,
+): Promise<string> {
+  return buildCacheKey("backlinks:overview:v2", {
+    ...buildTargetCacheInput(input, billingCustomer),
+  });
+}
+
+export async function getRowsPageCacheKey(
+  input: BacklinksRowsPageServiceInput,
+  billingCustomer: BillingCustomerContext,
+  options?: BacklinksSpamFilterOptions,
+): Promise<string> {
+  return buildPageCacheKey("backlinks:rows-page:v2", input, billingCustomer, options);
+}
+
+export async function getReferringDomainsCacheKey(
+  input: ReferringDomainsPageServiceInput,
+  billingCustomer: BillingCustomerContext,
+  options?: BacklinksSpamFilterOptions,
+): Promise<string> {
+  return buildPageCacheKey(
+    "backlinks:referring-domains-page",
+    input,
+    billingCustomer,
+    options,
+  );
+}
+
+export async function getTopPagesCacheKey(
+  input: TopPagesPageServiceInput,
+  billingCustomer: BillingCustomerContext,
+): Promise<string> {
+  return buildPageCacheKey("backlinks:top-pages-page", input, billingCustomer);
+}

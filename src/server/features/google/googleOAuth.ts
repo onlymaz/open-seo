@@ -268,6 +268,13 @@ async function handleGoogleOAuthCallback(input: {
     provider: input.integration.provider,
   });
   if (!rawState || !state || state.userId !== input.userId) {
+    console.warn("google.oauth.state_mismatch", {
+      provider: input.integration.provider,
+      hasRawState: Boolean(rawState),
+      stateFound: Boolean(state),
+      stateUserId: state?.userId ?? null,
+      requestUserId: input.userId,
+    });
     return redirect("/auth-error?error=state_mismatch");
   }
   const fail = (code: string) => {

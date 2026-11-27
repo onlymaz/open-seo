@@ -16,9 +16,13 @@ import {
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
+  account,
+  ga4Connections,
+  gscConnections,
   invitation,
   member,
   organization,
+  projects,
   user as authUser,
   userSignupCampaigns,
 } from "@/db/schema";
@@ -345,6 +349,315 @@ async function setProductUpdatesOptIn(
     .where(eq(authUser.id, userId));
 }
 
+async function getFounderUserId(): Promise<string | null> {
+  const [realUser] = await db
+    .select({ id: authUser.id })
+    .from(authUser)
+    .where(ne(authUser.id, "local-admin"))
+    .orderBy(asc(authUser.createdAt), asc(authUser.id))
+    .limit(1);
+  return realUser?.id ?? null;
+}
+
+export type OrganizationSummaryRow = {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: Date;
+  memberCount: number;
+  projectCount: number;
+  pendingInvitationId: string | null;
+  pendingInvitationEmail: string | null;
+  pendingInvitationExpiresAt: Date | null;
+};
+
+async function listAllOrganizationsSummary(): Promise<OrganizationSummaryRow[]> {
+  const orgs = await db
+    .select({
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+      createdAt: organization.createdAt,
+    })
+    .from(organization)
+    .orderBy(asc(organization.createdAt));
+
+  if (orgs.length === 0) return [];
+
+  const orgIds = orgs.map((org) => org.id);
+  const now = new Date();
+
+  const [memberRows, projectRows, pendingInvites] = await Promise.all([
+    db
+      .select({ organizationId: member.organizationId })
+      .from(member)
+      .where(inArray(member.organizationId, orgIds)),
+    db
+      .select({
+        organizationId: projects.organizationId,
+        archivedAt: projects.archivedAt,
+      })
+      .from(projects)
+      .where(inArray(projects.organizationId, orgIds)),
+    db
+      .select({
+        id: invitation.id,
+        organizationId: invitation.organizationId,
+        email: invitation.email,
+        expiresAt: invitation.expiresAt,
+        createdAt: invitation.createdAt,
+      })
+      .from(invitation)
+      .where(
+        and(
+          inArray(invitation.organizationId, orgIds),
+          eq(invitation.status, "pending"),
+          gt(invitation.expiresAt, now),
+        ),
+      )
+      .orderBy(desc(invitation.createdAt)),
+  ]);
+
+  const memberCountByOrg = new Map<string, number>();
+  for (const row of memberRows) {
+    memberCountByOrg.set(
+      row.organizationId,
+      (memberCountByOrg.get(row.organizationId) ?? 0) + 1,
+    );
+  }
+
+  const projectCountByOrg = new Map<string, number>();
+  for (const row of projectRows) {
+    if (row.archivedAt !== null) continue;
+    projectCountByOrg.set(
+      row.organizationId,
+      (projectCountByOrg.get(row.organizationId) ?? 0) + 1,
+    );
+  }
+
+  const latestInviteByOrg = new Map<
+    string,
+    { id: string; email: string; expiresAt: Date }
+  >();
+  for (const inv of pendingInvites) {
+    if (!latestInviteByOrg.has(inv.organizationId)) {
+      latestInviteByOrg.set(inv.organizationId, {
+        id: inv.id,
+        email: inv.email,
+        expiresAt: inv.expiresAt,
+      });
+    }
+  }
+
+  return orgs.map((org) => {
+    const latestInvite = latestInviteByOrg.get(org.id) ?? null;
+    return {
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      createdAt: org.createdAt,
+      memberCount: memberCountByOrg.get(org.id) ?? 0,
+      projectCount: projectCountByOrg.get(org.id) ?? 0,
+      pendingInvitationId: latestInvite?.id ?? null,
+      pendingInvitationEmail: latestInvite?.email ?? null,
+      pendingInvitationExpiresAt: latestInvite?.expiresAt ?? null,
+    };
+  });
+}
+
+function buildWorkspaceSlug(name: string): string {
+  const base = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 36);
+  const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 6);
+  return `${base || "workspace"}-${suffix}`;
+}
+
+async function createIsolatedClientWorkspaceWithInvite(input: {
+  name: string;
+  clientEmail: string;
+  inviterUserId: string;
+}) {
+  const organizationId = crypto.randomUUID();
+  const invitationId = crypto.randomUUID();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+  const normalizedEmail = input.clientEmail.trim().toLowerCase();
+  const slug = buildWorkspaceSlug(input.name);
+
+  await runBatch((tx) => [
+    tx.insert(organization).values({
+      id: organizationId,
+      name: input.name.trim(),
+      slug,
+      logo: null,
+      createdAt: now,
+      metadata: null,
+    }),
+    tx.insert(invitation).values({
+      id: invitationId,
+      organizationId,
+      email: normalizedEmail,
+      role: "admin",
+      status: "pending",
+      expiresAt,
+      createdAt: now,
+      inviterId: input.inviterUserId,
+    }),
+  ]);
+
+  return {
+    organizationId,
+    organizationName: input.name.trim(),
+    slug,
+    invitationId,
+    clientEmail: normalizedEmail,
+    expiresAt,
+  };
+}
+
+async function reissueClientWorkspaceInvitation(input: {
+  organizationId: string;
+  clientEmail: string;
+  inviterUserId: string;
+}) {
+  const [org] = await db
+    .select({ id: organization.id, name: organization.name })
+    .from(organization)
+    .where(eq(organization.id, input.organizationId))
+    .limit(1);
+  if (!org) return null;
+
+  const invitationId = crypto.randomUUID();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+  const normalizedEmail = input.clientEmail.trim().toLowerCase();
+
+  await runBatch((tx) => [
+    tx
+      .update(invitation)
+      .set({ status: "canceled" })
+      .where(
+        and(
+          eq(invitation.organizationId, input.organizationId),
+          eq(invitation.status, "pending"),
+        ),
+      ),
+    tx.insert(invitation).values({
+      id: invitationId,
+      organizationId: input.organizationId,
+      email: normalizedEmail,
+      role: "admin",
+      status: "pending",
+      expiresAt,
+      createdAt: now,
+      inviterId: input.inviterUserId,
+    }),
+  ]);
+
+  return {
+    organizationId: org.id,
+    organizationName: org.name,
+    invitationId,
+    clientEmail: normalizedEmail,
+    expiresAt,
+  };
+}
+
+/**
+ * If the deployment previously ran in `local_noauth` and already owns projects
+ * under `delegated-local-admin`, attach the first registered founder account as
+ * its owner so switching to `password` mode keeps existing projects intact.
+ */
+async function adoptDelegatedLocalWorkspaceForFounder(
+  userId: string,
+): Promise<string | null> {
+  const localOrgId = "delegated-local-admin";
+  const [org] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.id, localOrgId))
+    .limit(1);
+  if (!org) return null;
+
+  const [existingMember, existingProject] = await Promise.all([
+    db
+      .select({ id: member.id })
+      .from(member)
+      .where(eq(member.organizationId, localOrgId))
+      .limit(1),
+    db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.organizationId, localOrgId))
+      .limit(1),
+  ]);
+
+  if (existingMember.length > 0 || existingProject.length === 0) return null;
+
+  const existingGrant = aliasedTable(account, "existing_grant");
+  await runBatch((tx) => [
+    tx.insert(member).values({
+      id: crypto.randomUUID(),
+      organizationId: localOrgId,
+      userId,
+      role: "owner",
+      createdAt: new Date(),
+    }),
+    tx
+      .update(authUser)
+      .set({ lastActiveOrganizationId: localOrgId })
+      .where(eq(authUser.id, userId)),
+    tx
+      .update(gscConnections)
+      .set({ connectedByUserId: userId })
+      .where(
+        and(
+          eq(gscConnections.organizationId, localOrgId),
+          eq(gscConnections.connectedByUserId, "local-admin"),
+        ),
+      ),
+    tx
+      .update(ga4Connections)
+      .set({ connectedByUserId: userId })
+      .where(
+        and(
+          eq(ga4Connections.organizationId, localOrgId),
+          eq(ga4Connections.connectedByUserId, "local-admin"),
+        ),
+      ),
+    tx
+      .update(account)
+      .set({ userId })
+      .where(
+        and(
+          eq(account.userId, "local-admin"),
+          inArray(account.providerId, [
+            "google-search-console",
+            "google-analytics",
+          ]),
+          notExists(
+            db
+              .select({ id: existingGrant.id })
+              .from(existingGrant)
+              .where(
+                and(
+                  eq(existingGrant.userId, userId),
+                  eq(existingGrant.providerId, account.providerId),
+                  eq(existingGrant.accountId, account.accountId),
+                ),
+              ),
+          ),
+        ),
+      ),
+  ]);
+
+  return localOrgId;
+}
+
 export const AuthRepository = {
   upsertDelegatedOrganization,
   findFirstOrganizationIdForUser,
@@ -365,4 +678,9 @@ export const AuthRepository = {
   hasAnyUser,
   isAnalyticsOptedOut,
   saveSignupCampaign,
+  getFounderUserId,
+  listAllOrganizationsSummary,
+  createIsolatedClientWorkspaceWithInvite,
+  reissueClientWorkspaceInvitation,
+  adoptDelegatedLocalWorkspaceForFounder,
 } as const;

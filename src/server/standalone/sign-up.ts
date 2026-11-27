@@ -1,23 +1,24 @@
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
+import { getPortalBrandConfig } from "@/server/portal/workspaceVault";
 import { isOperatorRequest } from "@/server/standalone/operator-auth";
 
 const signUpBodySchema = z.object({ email: z.string() });
 
-// The standalone Docker edition closes public registration. Two sign-ups are
-// still allowed from the browser: the first account on a fresh installation,
-// which becomes the administrator, and an address that holds a pending
-// invitation, which joins the inviter's organization. Everything else comes
-// from the operator command (src/server/standalone/admin.ts).
+// In standalone password mode, either open self-serve SaaS registration is
+// enabled (portal brand `allowSelfServeSignup`), or signup is limited to the
+// first account (administrator) and invited emails.
 export async function isFirstAccountOpen(): Promise<boolean> {
-  return !(await AuthRepository.hasAnyUser());
+  return (await AuthRepository.getFounderUserId()) === null;
 }
 
 export async function isStandaloneSignUpOpen(
   email: string | undefined,
 ): Promise<boolean> {
   if (await isFirstAccountOpen()) return true;
+  const brand = await getPortalBrandConfig();
+  if (brand.allowSelfServeSignup !== false) return true;
   if (!email) return false;
   return AuthRepository.hasPendingInvitationForEmail(email);
 }

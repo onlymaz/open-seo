@@ -153,6 +153,17 @@ function createAuthenticatedFetch(
       try {
         response = await providerFetch(url, { ...init, headers, signal });
       } catch (error) {
+        // If it is a transient network / socket error (and not an intentional deadline abort),
+        // retry if attempts remain before giving up.
+        const isTimeoutOrAbort =
+          error instanceof Error &&
+          (error.name === "TimeoutError" || error.name === "AbortError");
+        if (!isTimeoutOrAbort && attempt < maxServerErrorRetries) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
+          );
+          continue;
+        }
         // Both abort flavours mean "we ran out of time", and neither carries a
         // useful name of its own: the shared budget above rejects with
         // TimeoutError, while Lighthouse passes its own AbortController
@@ -170,8 +181,9 @@ function createAuthenticatedFetch(
       const refused = await gatewayRefusalError(response);
       if (refused) throw refused;
 
-      // Transient upstream 5xx on an idempotent read -> back off and retry.
+      // Transient upstream 5xx on an idempotent read -> cancel unused stream, back off and retry.
       if (response.status >= 500 && attempt < maxServerErrorRetries) {
+        await response.body?.cancel().catch(() => {});
         await new Promise((resolve) =>
           setTimeout(resolve, DATAFORSEO_RETRY_BACKOFF_MS * (attempt + 1)),
         );

@@ -37,8 +37,8 @@ export type BacklinksSearchState = {
   /** Sort column id for the active tab; falls back to the tab's default. */
   sort?: string;
   order?: BacklinksSortOrder;
-  /** Backlinks tab only: "all" lists every link; default is one per domain. */
-  view?: "all";
+  /** Backlinks tab only: default is "all" (every link); "one" shows one per domain. */
+  view?: "all" | "one";
 };
 
 export type BacklinksNavigate = (args: {
