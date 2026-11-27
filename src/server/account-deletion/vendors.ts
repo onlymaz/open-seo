@@ -53,6 +53,10 @@ const personListSchema = z.object({
  *  API lives on the app host (us.posthog.com), not the ingestion host
  *  (us.i.posthog.com) the capture key uses. */
 export async function deletePostHogPerson(userId: string) {
+  // Skipped where PostHog was never set up (it holds nothing about anyone),
+  // so a deployment without analytics can still erase accounts. With
+  // analytics on, a missing deletion key below still fails the erasure.
+  if (!(await getOptionalEnvValue("POSTHOG_PUBLIC_KEY"))) return;
   const ingestionHost = await getRequiredEnvValue("POSTHOG_HOST");
   const host = new URL(ingestionHost).origin.replace(
     ".i.posthog.com",
