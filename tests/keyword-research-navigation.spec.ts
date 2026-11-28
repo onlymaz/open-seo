@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function getProjectId(page: Page) {
   await page.goto("/");
-  await page.waitForURL(/\/p\/([^/]+)\/?$/, {
+  await page.waitForURL(/\/p\/([^/]+)\/checkup\/?$/, {
     timeout: 30_000,
   });
 

@@ -181,7 +181,7 @@ export async function openDomainOverview(page: Page, tab: DomainTab) {
     window.sessionStorage.setItem("domain-overview-e2e-cleared", "1");
   });
   await page.goto("/");
-  await page.waitForURL(/\/p\/([^/]+)\/?$/, {
+  await page.waitForURL(/\/p\/([^/]+)\/checkup\/?$/, {
     timeout: 30_000,
   });
 
@@ -238,13 +238,13 @@ export async function switchDomainTab(page: Page, tab: DomainTab) {
 
 export async function openFilters(page: Page) {
   await page.getByRole("button", { name: /Filters/ }).click();
-  await expect(page.getByText("Refine table results")).toBeVisible();
+  await expect(page.getByText("Refine results")).toBeVisible();
   await expectPageResponsive(page, "after opening filters");
 }
 
 export async function closeFilters(page: Page) {
   await page.getByRole("button", { name: /Filters/ }).click();
-  await expect(page.getByText("Refine table results")).toBeHidden();
+  await expect(page.getByText("Refine results")).toBeHidden();
   await expectPageResponsive(page, "after closing filters");
 }
 

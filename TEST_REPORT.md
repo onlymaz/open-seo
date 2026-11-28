@@ -1,32 +1,45 @@
 # Test report
 
-Run 27.11.2026 on Windows 11 (Node 22, pnpm 10), branch
-`feat/saas-production` at the last commit of this pass.
+Run 28.11.2026 on Windows 11 (Node 22, pnpm 10), branch
+`feat/saas-production`.
 
 ## Summary
 
-| Check                                                                       | Result                                                                     |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Production build (`pnpm build`: report widgets, Vite build, `tsc --noEmit`) | **Pass**                                                                   |
-| Typecheck (`tsc --noEmit`)                                                  | **Pass**                                                                   |
-| Formatting (`prettier --check .`)                                           | **Pass**                                                                   |
-| Lint on all files changed in this pass (`oxlint --type-aware`)              | **Pass**                                                                   |
-| Unit tests (`vitest run`, 2,286 tests)                                      | **2,248 pass, 9 fail, 29 skipped**; every failure is environmental (below) |
-| Knip (unused code)                                                          | **Fail**: earlier agency code (3 unused WordPress files, ~40 exports)      |
-| Playwright end-to-end, tenant-isolation suite                               | Not run (needs a running app with provider keys)                           |
-| Live Stripe/Autumn/DataForSEO calls                                         | Not run (no keys on this machine)                                          |
+| Check                                                   | Result                                                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Typecheck (`tsc --noEmit`)                              | **Pass**                                                                                                          |
+| Formatting (`prettier --check`, all tracked files)      | **Pass**                                                                                                          |
+| Lint, whole repo (`oxlint . --type-aware`, 1,573 files) | **Pass**: 0 errors, 0 warnings                                                                                    |
+| Knip (unused code)                                      | **Pass**                                                                                                          |
+| Unit tests (`vitest run`, 2,289 tests)                  | **2,272 pass, 5 fail, 12 skipped**; the 8 failing files fail the same way on an unchanged `main` checkout (below) |
+| Playwright end-to-end, main suite (11 tests)            | **Pass** (local Windows config with longer timeouts)                                                              |
+| Playwright tenant-isolation suite                       | Not run: needs hosted mode with Autumn sandbox keys, which this machine does not have                             |
+| Live Stripe/Autumn/DataForSEO calls                     | Not run (no keys on this machine)                                                                                 |
 
-Before this pass the suite had **89 failing tests** (earlier-session changes
-had never been run against it).
+Before the first pass the suite had **89 failing tests** (earlier-session
+changes had never been run against it).
 
-## Remaining failures: all environmental
+## Remaining unit-test failures: all environmental
 
-| Kind                                            | Tests                                                                                                                                                                    | Evidence                                        |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Timeouts under full-suite load                  | workspace-merge, stripe-projects handler, Google connector/OAuth hooks, schema-parity `db.batch` scan, openrouter (2, one leaks a fetch into the next), get-serp-results | Pass when run alone or with longer timeouts     |
-| Windows `EPERM` deleting a temp database folder | GoogleAccountService, googleOAuthMigration                                                                                                                               | Assertions pass; cleanup fails on a locked file |
-| Child `node` process spawn on Windows           | string-retention (2), site-audit crawl memory                                                                                                                            | Spawned process times out here                  |
-| serp poll abort                                 | `fetchSerpTaskResult … signal fires`                                                                                                                                     | Also fails with upstream's unchanged code       |
+Each of these was run on a clean `main` checkout on the same machine and
+fails there too.
+
+| Kind                                            | Tests                                                                      | Evidence                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
+| Hook timeouts                                   | stripe-projects handler, Google connector/OAuth suites                     | Same on `main`                                  |
+| Windows `EPERM` deleting a temp database folder | GoogleAccountService, googleOAuthMigration, connectorIsMember, googleOAuth | Assertions pass; cleanup fails on a locked file |
+| Child `node` process spawn on Windows           | string-retention (2), site-audit crawl memory                              | Spawned process fails here                      |
+
+Fixed in this pass: `fetchSerpTaskResult … signal fires` failed only on this
+branch. The workspace key lookup let a request start after its deadline; the
+DataForSEO client now checks the deadline before each request.
+
+## Browser tests: what changed
+
+- The app now lands on the Website check-up, so the tests wait for
+  `/p/<id>/checkup` instead of the project dashboard.
+- The domain filter tests looked for the heading "Refine table results"; the
+  panel says "Refine results", on `main` too (CI does not run these tests).
 
 CI runs on Linux (`.github/workflows/ci.yml`), where these are expected to
 pass; confirm on the first CI run.

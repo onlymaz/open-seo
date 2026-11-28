@@ -658,8 +658,8 @@ export function DomainOverviewPage({
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="size-1.5 rounded-full bg-success" />
-                  <span>Verified Google Data</span>
+                  <span className="size-1.5 rounded-full bg-muted-foreground" />
+                  <span>Estimates from search data</span>
                 </div>
               </div>
 
