@@ -166,6 +166,12 @@ interface ImportMetaEnv {
   readonly VITE_SUPPORT_EMAIL?: string;
   /** Product name customers see (src/shared/brand.ts). */
   readonly VITE_BRAND_NAME?: string;
+  /** Operator details on the legal pages (src/client/features/legal). */
+  readonly VITE_LEGAL_NAME?: string;
+  readonly VITE_LEGAL_ADDRESS?: string;
+  readonly VITE_LEGAL_COUNTRY?: string;
+  readonly VITE_LEGAL_EMAIL?: string;
+  readonly VITE_LEGAL_VAT_ID?: string;
 }
 
 interface ImportMeta {

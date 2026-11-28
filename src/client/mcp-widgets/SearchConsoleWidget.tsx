@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/shared/brand";
 import { useState } from "react";
 import { z } from "zod";
 import { SearchConsoleConnection } from "./SearchConsoleConnection";
@@ -326,7 +327,7 @@ export function SearchConsoleWidget({
       )}
       {saved && (
         <p role="status" className="text-sm">
-          Keywords saved to OpenSEO.
+          Keywords saved to {BRAND_NAME}.
         </p>
       )}
       {rows.length > 0 && (

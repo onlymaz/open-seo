@@ -1,7 +1,33 @@
 # Deployment guide (hosted SaaS on Cloudflare)
 
-Nothing has been deployed by these changes. Deploy only after the Stripe
-test-mode journey in `deploy/autumn/README.md` passes.
+Two ways to put the app online:
+
+- **Free demo** (below): password accounts, no payments. Good for showing the
+  product to people you invite.
+- **Paid SaaS** (sections 1 to 6): public sign-up, free trial and €15 per user
+  per month through Stripe. Needs Workers Paid ($5/month) and the accounts
+  listed under Requirements. Run the Stripe test-mode journey in
+  `deploy/autumn/README.md` first.
+
+## Free demo on Cloudflare's free plan
+
+1. In the Cloudflare dashboard, open **Workers & Pages** once (this creates
+   your workers.dev subdomain) and **R2** once (Cloudflare asks for a card to
+   turn R2 on, even within the free tier; nothing is charged within it).
+2. Log in from this folder:
+   `pnpm alchemy login deploy/alchemy/alchemy.run.ts`, then
+   `pnpm alchemy cloudflare bootstrap`.
+3. In `.env.selfhost` (git-ignored, already created from
+   `deploy/.env.selfhost.example`), set `DATAFORSEO_API_KEY` and, before
+   showing the app to anyone, the `VITE_LEGAL_*` lines with your name,
+   address, country and contact email. They fill in `/legal/privacy` and
+   `/legal/terms`, which show `[PLACEHOLDERS]` until set.
+4. `pnpm deploy:selfhost --yes`, then open the printed URL at once and create
+   the administrator account (the first account to sign up becomes it).
+5. Invite people from Settings → Members. Free-plan limit: site audits stop
+   after about 40 pages.
+
+Remove it again with the teardown step in `docs/SELF_HOSTING_CLOUDFLARE.md`.
 
 ## Requirements
 
@@ -36,7 +62,9 @@ Required in hosted mode: `AUTH_MODE=hosted` (var), `BETTER_AUTH_URL`,
 transactional template IDs the app uses), `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `PLATFORM_ADMIN_EMAILS`.
 Build-time: `TURNSTILE_SITE_KEY`, `VITE_SUPPORT_EMAIL`, `VITE_BRAND_NAME` (your
-product name; default "SEO Tracker"). Replace `src/public/transparent-logo.png`
+product name; default "SEO Tracker"), and `VITE_LEGAL_NAME`,
+`VITE_LEGAL_ADDRESS`, `VITE_LEGAL_COUNTRY`, `VITE_LEGAL_EMAIL`,
+`VITE_LEGAL_VAT_ID` for the Privacy Policy and Terms pages. Replace `src/public/transparent-logo.png`
 and the favicons with your logo.
 Optional analytics: `POSTHOG_PUBLIC_KEY`, `POSTHOG_HOST`; if you set them,
 also set `POSTHOG_PROJECT_ID` and `POSTHOG_ACCOUNT_DELETION_API_KEY`, or

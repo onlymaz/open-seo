@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/shared/brand";
 import { ExternalLink, MessageSquare, RefreshCw } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { safeHttpUrl } from "@/shared/safe-url";
@@ -28,9 +29,9 @@ export function SearchConsoleConnection({
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {setupUrl
-            ? "This self-hosted OpenSEO instance needs Google OAuth configuration before you can connect a property."
+            ? `This self-hosted ${BRAND_NAME} instance needs Google OAuth configuration before you can connect a property.`
             : connection
-              ? "Connect Google and choose a Search Console property in OpenSEO. Then return here and check the connection. Your Google sign-in stays in OpenSEO."
+              ? `Connect Google and choose a Search Console property in ${BRAND_NAME}. Then return here and check the connection. Your Google sign-in stays in ${BRAND_NAME}.`
               : host.snapshot?.text}
         </p>
       </div>
@@ -43,8 +44,8 @@ export function SearchConsoleConnection({
             {setupUrl
               ? "Setup instructions"
               : connection
-                ? "Connect in OpenSEO"
-                : "Check connection in OpenSEO"}
+                ? `Connect in ${BRAND_NAME}`
+                : `Check connection in ${BRAND_NAME}`}
             <ExternalLink />
           </Button>
         )}
@@ -63,7 +64,7 @@ export function SearchConsoleConnection({
           disabled={busy}
           onClick={() =>
             host.ask(
-              "Help me research Google search results for this OpenSEO project. Ask me which keyword and market to use first.",
+              `Help me research Google search results for this ${BRAND_NAME} project. Ask me which keyword and market to use first.`,
               { projectId: input.projectId },
             )
           }

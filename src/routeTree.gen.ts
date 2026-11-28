@@ -36,6 +36,8 @@ import { Route as ApiCspReportRouteImport } from './routes/api/csp-report'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiPrivacyRegionRouteImport } from './routes/api/privacy-region'
 import { Route as ApiSignUpStatusRouteImport } from './routes/api/sign-up-status'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as RReportIdRouteImport } from './routes/r/$reportId'
 import { Route as StripeProjectsLoginRouteImport } from './routes/stripe-projects.login'
 import { Route as AppBillingFixPaymentRouteImport } from './routes/_app/billing_.fix-payment'
@@ -223,6 +225,16 @@ const ApiPrivacyRegionRoute = ApiPrivacyRegionRouteImport.update({
 const ApiSignUpStatusRoute = ApiSignUpStatusRouteImport.update({
   id: '/api/sign-up-status',
   path: '/api/sign-up-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RReportIdRoute = RReportIdRouteImport.update({
@@ -538,6 +550,8 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/api/privacy-region': typeof ApiPrivacyRegionRoute
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/r/$reportId': typeof RReportIdRoute
   '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/p/$projectId': typeof AppPProjectIdRouteRouteWithChildren
@@ -616,6 +630,8 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/api/privacy-region': typeof ApiPrivacyRegionRoute
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/r/$reportId': typeof RReportIdRoute
   '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/billing/fix-payment': typeof AppBillingFixPaymentRoute
@@ -693,6 +709,8 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/api/privacy-region': typeof ApiPrivacyRegionRoute
   '/api/sign-up-status': typeof ApiSignUpStatusRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/r/$reportId': typeof RReportIdRoute
   '/stripe-projects/login': typeof StripeProjectsLoginRoute
   '/_app/': typeof AppIndexRoute
@@ -775,6 +793,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/privacy-region'
     | '/api/sign-up-status'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/r/$reportId'
     | '/stripe-projects/login'
     | '/p/$projectId'
@@ -853,6 +873,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/privacy-region'
     | '/api/sign-up-status'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/r/$reportId'
     | '/stripe-projects/login'
     | '/billing/fix-payment'
@@ -929,6 +951,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/privacy-region'
     | '/api/sign-up-status'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/r/$reportId'
     | '/stripe-projects/login'
     | '/_app/'
@@ -1001,6 +1025,8 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiPrivacyRegionRoute: typeof ApiPrivacyRegionRoute
   ApiSignUpStatusRoute: typeof ApiSignUpStatusRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalTermsRoute: typeof LegalTermsRoute
   RReportIdRoute: typeof RReportIdRoute
   StripeProjectsLoginRoute: typeof StripeProjectsLoginRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -1204,6 +1230,20 @@ declare module '@tanstack/react-router' {
       path: '/api/sign-up-status'
       fullPath: '/api/sign-up-status'
       preLoaderRoute: typeof ApiSignUpStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/r/$reportId': {
@@ -1801,6 +1841,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiPrivacyRegionRoute: ApiPrivacyRegionRoute,
   ApiSignUpStatusRoute: ApiSignUpStatusRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalTermsRoute: LegalTermsRoute,
   RReportIdRoute: RReportIdRoute,
   StripeProjectsLoginRoute: StripeProjectsLoginRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
