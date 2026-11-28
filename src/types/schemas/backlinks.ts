@@ -247,13 +247,23 @@ export type TopPagesPageInput = z.infer<typeof topPagesPageRequestSchema>;
 export const verifyFreeBacklinkInputSchema = z.object({
   projectId: z.string().min(1),
   target: z.string().min(1).max(2048),
-  sourceUrl: z.string().trim().url("Enter a valid https:// or http:// source URL").max(2048),
+  sourceUrl: z
+    .string()
+    .trim()
+    .url("Enter a valid https:// or http:// source URL")
+    .max(2048),
 });
 
 export const importFreeBacklinksCsvInputSchema = z.object({
   projectId: z.string().min(1),
   target: z.string().min(1).max(2048),
   csvContent: z.string().min(1, "CSV content is required").max(2_000_000),
+});
+
+export const importBingBacklinksInputSchema = z.object({
+  projectId: z.string().min(1),
+  target: z.string().min(1).max(2048),
+  apiKey: z.string().trim().max(200).optional(),
 });
 
 export const reverifyFreeBacklinksInputSchema = z.object({

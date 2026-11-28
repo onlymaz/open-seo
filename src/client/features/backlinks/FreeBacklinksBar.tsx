@@ -12,6 +12,7 @@ import {
   reverifyFreeBacklinks,
   verifyFreeBacklinkUrl,
 } from "@/serverFunctions/backlinks";
+import { BingImportControl } from "./BingImportControl";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
 
 import { backlinkQueueFileSchema } from "@/shared/backlink-queue";
@@ -272,6 +273,12 @@ export function FreeBacklinksBar({
           {isImporting ? <Spinner /> : <Upload data-icon="inline-start" />}
           Import Ahrefs / GSC CSV
         </Button>
+
+        <BingImportControl
+          projectId={projectId}
+          target={target}
+          onImported={invalidateBacklinks}
+        />
 
         <Button
           type="button"

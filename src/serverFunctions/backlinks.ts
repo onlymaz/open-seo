@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
+import { importBingWebmasterBacklinks } from "@/server/features/backlinks/services/bingWebmasterBacklinks";
 import {
   getFreeFallbackOverview,
   getFreeFallbackReferringDomainsPage,
@@ -17,6 +18,7 @@ import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   backlinksOverviewInputSchema,
   backlinksRowsPageRequestSchema,
+  importBingBacklinksInputSchema,
   importFreeBacklinksCsvInputSchema,
   referringDomainsPageRequestSchema,
   reverifyFreeBacklinksInputSchema,
@@ -142,5 +144,18 @@ export const reverifyFreeBacklinks = createServerFn({
     reverifyStoredFreeBacklinks({
       organizationId: context.organizationId,
       target: data.target,
+    }),
+  );
+
+export const importBingBacklinks = createServerFn({
+  method: "POST",
+})
+  .middleware(requireProjectContext)
+  .validator(importBingBacklinksInputSchema)
+  .handler(({ data, context }) =>
+    importBingWebmasterBacklinks({
+      organizationId: context.organizationId,
+      target: data.target,
+      apiKey: data.apiKey,
     }),
   );

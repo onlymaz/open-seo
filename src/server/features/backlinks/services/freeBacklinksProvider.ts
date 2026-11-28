@@ -124,7 +124,8 @@ export function computeFreeBacklinkSpamScore(input: {
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
-type BacklinkRow = BacklinksRowsPageResult["rows"][number];
+export type FreeBacklinkRow = BacklinksRowsPageResult["rows"][number];
+type BacklinkRow = FreeBacklinkRow;
 type ReferringDomainRow = ReferringDomainsPageResult["rows"][number];
 type TopPageRow = TopPagesPageResult["rows"][number];
 
@@ -175,7 +176,7 @@ function discoveryCacheKey(domain: string): string {
   return `free-backlinks:discovery:v1:${domain}`;
 }
 
-function resolveTargetApexDomain(rawTarget: string): string {
+export function resolveTargetApexDomain(rawTarget: string): string {
   const normalized = normalizeBacklinksTarget(rawTarget, {});
   return (
     getDomain(normalized.apiTarget) ??
@@ -670,17 +671,27 @@ export async function importFreeBacklinksFromCsv(args: {
     );
   }
 
-  const existing = await readStoredRows(args.organizationId, targetApex);
+  return saveImportedFreeBacklinks(
+    args.organizationId,
+    targetApex,
+    importedRows,
+  );
+}
+
+/** Adds imported rows to the workspace's stored free backlinks; a row for a
+ *  source URL already stored replaces the old one. */
+export async function saveImportedFreeBacklinks(
+  organizationId: string,
+  targetApex: string,
+  importedRows: BacklinkRow[],
+): Promise<{ importedCount: number; totalStored: number }> {
+  const existing = await readStoredRows(organizationId, targetApex);
   const byUrl = new Map<string, BacklinkRow>();
-  for (const row of existing) {
-    if (row.urlFrom) byUrl.set(row.urlFrom, row);
-  }
-  for (const row of importedRows) {
+  for (const row of [...existing, ...importedRows]) {
     if (row.urlFrom) byUrl.set(row.urlFrom, row);
   }
   const merged = [...byUrl.values()];
-  await writeStoredRows(args.organizationId, targetApex, merged);
-
+  await writeStoredRows(organizationId, targetApex, merged);
   return { importedCount: importedRows.length, totalStored: merged.length };
 }
 

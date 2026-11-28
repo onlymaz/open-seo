@@ -95,7 +95,7 @@ interface AgentDeliberationResult {
   provider: "gemini" | "openrouter" | "heuristic";
 }
 
-export interface StrategistInput {
+interface StrategistInput {
   targetUrl: string;
   focusKeyword: string;
   currentTitle: string;
