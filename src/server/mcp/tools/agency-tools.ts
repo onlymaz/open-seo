@@ -159,7 +159,8 @@ function render(snapshot: Snapshot): string {
     }
   }
   const lastEvent = snapshot.events.at(-1);
-  if (lastEvent) lines.push(`Last event: ${lastEvent.type} — ${lastEvent.message}`);
+  if (lastEvent)
+    lines.push(`Last event: ${lastEvent.type} — ${lastEvent.message}`);
   lines.push(
     snapshot.run.status === "awaiting_approval"
       ? "This run published nothing and sent no external message. It waits for a human: use agency_decide_run to approve or reject it."
@@ -327,9 +328,7 @@ export const agencyDecideRunTool = {
     inputSchema: {
       projectId: z.string().describe("Project the run belongs to."),
       runId: z.string().describe("Run id from agency_start_run."),
-      decision: z
-        .enum(["approve", "reject"])
-        .describe("The user's decision."),
+      decision: z.enum(["approve", "reject"]).describe("The user's decision."),
       note: z
         .string()
         .max(1000)
@@ -396,7 +395,9 @@ export const agencyListRunsTool = {
     const runs = await runtime.store.listRuns(args.projectId, args.limit ?? 10);
     const lines =
       runs.length === 0
-        ? ["No agency runs yet. Use agency_start_run with the site and an objective."]
+        ? [
+            "No agency runs yet. Use agency_start_run with the site and an objective.",
+          ]
         : runs.map(
             (run) =>
               `- ${run.id}  ${run.status}  ${run.targetUrl}  next:${run.nextActionKind ?? "none"}`,

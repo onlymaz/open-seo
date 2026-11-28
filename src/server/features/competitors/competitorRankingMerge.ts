@@ -224,6 +224,131 @@ export type KeywordComparisonInputSources = {
   }>;
 };
 
+type DomainKeywordItem = NonNullable<
+  KeywordComparisonInputSources["domainKeywordsByHost"]
+>[number]["items"][number];
+type SerpItem = NonNullable<
+  KeywordComparisonInputSources["serpResults"]
+>[number]["items"][number];
+
+/** `competitorHost` null means the item is a ranking of your own domain. */
+function applyDomainKeyword(
+  bucket: MutableKeywordBucket,
+  item: DomainKeywordItem,
+  competitorHost: string | null,
+) {
+  bucket.sources.add("domain_keywords");
+  if (item.searchVolume != null) bucket.searchVolume ??= item.searchVolume;
+  if (item.keywordDifficulty != null) {
+    bucket.keywordDifficulty ??= item.keywordDifficulty;
+  }
+  const entry: DomainKeywordRankEntry = {
+    position: item.position,
+    url: item.url,
+    traffic: item.traffic,
+    source: "domain_keywords",
+  };
+  if (competitorHost == null) {
+    bucket.yourRank = preferRankEntry(bucket.yourRank, entry);
+  } else {
+    bucket.competitorRanks[competitorHost] = preferRankEntry(
+      bucket.competitorRanks[competitorHost],
+      entry,
+    );
+  }
+}
+
+function serpRankFor(
+  items: SerpItem[],
+  domain: string,
+): DomainKeywordRankEntry {
+  const match = items.find((item) =>
+    domainMatchesHostname(item.domain, domain),
+  );
+  return {
+    position: match ? match.rank : null,
+    url: match?.url ?? null,
+    title: match?.title ?? null,
+    source: "serp",
+  };
+}
+
+function applySerpResult(
+  bucket: MutableKeywordBucket,
+  items: SerpItem[],
+  yourDomain: string | null,
+  competitors: string[],
+) {
+  bucket.sources.add("serp");
+  bucket.topSerpDomains = items.slice(0, 3).map((item) => ({
+    rank: item.rank,
+    domain: normalizeHostname(item.domain),
+    url: item.url,
+    title: item.title,
+  }));
+  if (yourDomain) {
+    bucket.yourRank = preferRankEntry(
+      bucket.yourRank,
+      serpRankFor(items, yourDomain),
+    );
+  }
+  for (const comp of competitors) {
+    bucket.competitorRanks[comp] = preferRankEntry(
+      bucket.competitorRanks[comp],
+      serpRankFor(items, comp),
+    );
+  }
+}
+
+function comparisonStatus(
+  yourPos: number | null,
+  bestPos: number | null,
+): KeywordComparisonStatus {
+  if (yourPos != null && bestPos != null) {
+    if (yourPos < bestPos) return "winning";
+    return yourPos === bestPos ? "tied" : "losing";
+  }
+  if (yourPos != null) return "winning";
+  return bestPos != null ? "gap" : "tracked_only";
+}
+
+function toComparisonRow(
+  bucket: MutableKeywordBucket,
+): CompetitorKeywordComparisonRow {
+  const rankedCompetitors = sort(
+    Object.entries(bucket.competitorRanks).filter(
+      (pair): pair is [string, DomainKeywordRankEntry & { position: number }] =>
+        pair[1].position != null,
+    ),
+    (a, b) => a[1].position - b[1].position,
+  );
+  const topComp = rankedCompetitors[0];
+  const bestCompetitor = topComp
+    ? {
+        domain: topComp[0],
+        position: topComp[1].position,
+        url: topComp[1].url,
+        source: topComp[1].source,
+      }
+    : null;
+  const yourPos = bucket.yourRank?.position ?? null;
+  return {
+    keyword: bucket.keyword,
+    searchVolume: bucket.searchVolume,
+    keywordDifficulty: bucket.keywordDifficulty,
+    yourRank: bucket.yourRank,
+    competitorRanks: bucket.competitorRanks,
+    bestCompetitor,
+    positionDelta:
+      yourPos != null && bestCompetitor != null
+        ? bestCompetitor.position - yourPos
+        : null,
+    status: comparisonStatus(yourPos, bestCompetitor?.position ?? null),
+    topSerpDomains: bucket.topSerpDomains,
+    sources: Array.from(bucket.sources),
+  };
+}
+
 export function mergeCompetitorKeywordRankings(
   input: KeywordComparisonInputSources,
 ): CompetitorKeywordComparisonRow[] {
@@ -299,130 +424,19 @@ export function mergeCompetitorKeywordRankings(
   for (const domainSet of input.domainKeywordsByHost ?? []) {
     const host = normalizeHostname(domainSet.host);
     const isSelf = yourDomain != null && host === yourDomain;
-    const isTrackedComp = competitors.includes(host);
-    if (!isSelf && !isTrackedComp) continue;
-
+    if (!isSelf && !competitors.includes(host)) continue;
     for (const item of domainSet.items) {
       const bucket = ensureBucket(item.keyword);
-      if (!bucket) continue;
-      bucket.sources.add("domain_keywords");
-      if (item.searchVolume != null) bucket.searchVolume ??= item.searchVolume;
-      if (item.keywordDifficulty != null) {
-        bucket.keywordDifficulty ??= item.keywordDifficulty;
-      }
-
-      const entry: DomainKeywordRankEntry = {
-        position: item.position,
-        url: item.url,
-        traffic: item.traffic,
-        source: "domain_keywords",
-      };
-
-      if (isSelf) {
-        bucket.yourRank = preferRankEntry(bucket.yourRank, entry);
-      } else {
-        bucket.competitorRanks[host] = preferRankEntry(
-          bucket.competitorRanks[host],
-          entry,
-        );
-      }
+      if (bucket) applyDomainKeyword(bucket, item, isSelf ? null : host);
     }
   }
 
   for (const serp of input.serpResults ?? []) {
     const bucket = ensureBucket(serp.keyword);
-    if (!bucket) continue;
-    bucket.sources.add("serp");
-    bucket.topSerpDomains = serp.items.slice(0, 3).map((item) => ({
-      rank: item.rank,
-      domain: normalizeHostname(item.domain),
-      url: item.url,
-      title: item.title,
-    }));
-
-    if (yourDomain) {
-      const match = serp.items.find((item) =>
-        domainMatchesHostname(item.domain, yourDomain),
-      );
-      bucket.yourRank = preferRankEntry(bucket.yourRank, {
-        position: match ? match.rank : null,
-        url: match?.url ?? null,
-        title: match?.title ?? null,
-        source: "serp",
-      });
-    }
-
-    for (const comp of competitors) {
-      const match = serp.items.find((item) =>
-        domainMatchesHostname(item.domain, comp),
-      );
-      bucket.competitorRanks[comp] = preferRankEntry(
-        bucket.competitorRanks[comp],
-        {
-          position: match ? match.rank : null,
-          url: match?.url ?? null,
-          title: match?.title ?? null,
-          source: "serp",
-        },
-      );
-    }
+    if (bucket) applySerpResult(bucket, serp.items, yourDomain, competitors);
   }
 
-  const rows: CompetitorKeywordComparisonRow[] = [];
-
-  for (const bucket of buckets.values()) {
-    const rankedCompetitors = sort(
-      Object.entries(bucket.competitorRanks).filter(
-        (
-          pair,
-        ): pair is [string, DomainKeywordRankEntry & { position: number }] =>
-          pair[1].position != null,
-      ),
-      (a, b) => a[1].position - b[1].position,
-    );
-
-    const topComp = rankedCompetitors[0];
-    const bestCompetitor = topComp
-      ? {
-          domain: topComp[0],
-          position: topComp[1].position,
-          url: topComp[1].url,
-          source: topComp[1].source,
-        }
-      : null;
-
-    const yourPos = bucket.yourRank?.position ?? null;
-    const positionDelta =
-      yourPos != null && bestCompetitor != null
-        ? bestCompetitor.position - yourPos
-        : null;
-
-    let status: KeywordComparisonStatus;
-    if (yourPos != null && bestCompetitor == null) {
-      status = "winning";
-    } else if (yourPos != null && bestCompetitor != null) {
-      if (yourPos < bestCompetitor.position) status = "winning";
-      else if (yourPos === bestCompetitor.position) status = "tied";
-      else status = "losing";
-    } else if (bestCompetitor != null) {
-      status = "gap";
-    } else {
-      status = "tracked_only";
-    }
-
-    rows.push({
-      keyword: bucket.keyword,
-      searchVolume: bucket.searchVolume,
-      keywordDifficulty: bucket.keywordDifficulty,
-      yourRank: bucket.yourRank,
-      competitorRanks: bucket.competitorRanks,
-      bestCompetitor,
-      positionDelta,
-      status,
-      topSerpDomains: bucket.topSerpDomains,
-      sources: Array.from(bucket.sources),
-    });
-  }
+  const rows = [...buckets.values()].map(toComparisonRow);
 
   const statusOrder: Record<KeywordComparisonStatus, number> = {
     losing: 0,

@@ -26,8 +26,11 @@ export function createMcpClient(base) {
     const sid = res.headers.get("mcp-session-id");
     if (sid) sessionId = sid;
     const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status} on ${method}: ${text.slice(0, 400)}`);
-    if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    if (!res.ok)
+      throw new Error(`HTTP ${res.status} on ${method}: ${text.slice(0, 400)}`);
+    if (
+      !(res.headers.get("content-type") ?? "").includes("text/event-stream")
+    ) {
       return JSON.parse(text);
     }
     for (const line of text.split("\n")) {
@@ -51,7 +54,10 @@ export function createMcpClient(base) {
     await fetch(endpoint, {
       method: "POST",
       headers: headers(),
-      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "notifications/initialized",
+      }),
     });
   }
 
@@ -62,7 +68,9 @@ export function createMcpClient(base) {
   async function callTool(name, args) {
     const response = await rpc("tools/call", { name, arguments: args });
     if (response.error) {
-      throw new Error(`${name}: ${response.error.message ?? JSON.stringify(response.error)}`);
+      throw new Error(
+        `${name}: ${response.error.message ?? JSON.stringify(response.error)}`,
+      );
     }
     const result = response.result ?? {};
     return {

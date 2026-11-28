@@ -294,7 +294,9 @@ export function AuditHealthCard({
       icon={siteHealthIcon}
       titleInfo={
         audit.status === "completed" ? (
-          <span className={`${cardMetaClass} whitespace-nowrap font-mono tabular-nums`}>
+          <span
+            className={`${cardMetaClass} whitespace-nowrap font-mono tabular-nums`}
+          >
             {audit.pagesCrawled} pages · {formatDay(audit.startedAt)}
           </span>
         ) : null

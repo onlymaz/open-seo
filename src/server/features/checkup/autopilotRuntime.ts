@@ -54,7 +54,9 @@ export async function setCheckupSchedule(input: {
   return getCheckupSchedule(input.projectId);
 }
 
-export function createAutopilotDeps(now: () => Date = () => new Date()): AutopilotDeps {
+export function createAutopilotDeps(
+  now: () => Date = () => new Date(),
+): AutopilotDeps {
   return {
     now,
     listDue: (nowIso, limit) =>
@@ -89,7 +91,10 @@ export function createAutopilotDeps(now: () => Date = () => new Date()): Autopil
     },
     siteFor: async (projectId) => {
       const [project] = await db
-        .select({ domain: projects.domain, organizationId: projects.organizationId })
+        .select({
+          domain: projects.domain,
+          organizationId: projects.organizationId,
+        })
         .from(projects)
         .where(eq(projects.id, projectId))
         .limit(1);
@@ -104,7 +109,8 @@ export function createAutopilotDeps(now: () => Date = () => new Date()): Autopil
         userEmail: input.userEmail,
         projectId: input.projectId,
       };
-      const limitTier = await AuditService.resolveAuditLimitTier(billingCustomer);
+      const limitTier =
+        await AuditService.resolveAuditLimitTier(billingCustomer);
       return AuditService.startAudit({
         actorUserId: input.userId,
         billingCustomer,

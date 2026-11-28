@@ -44,7 +44,9 @@ function harness(rows: CheckupSchedule[], options: { failStart?: Error } = {}) {
       row.lastErrorCode = result.errorCode;
     },
     siteFor: async (projectId) =>
-      projectId === "no-site" ? null : { domain: "example.com", organizationId: "o1" },
+      projectId === "no-site"
+        ? null
+        : { domain: "example.com", organizationId: "o1" },
     startCheck: async (input) => {
       if (options.failStart) throw options.failStart;
       started.push({ projectId: input.projectId, startUrl: input.startUrl });
@@ -58,8 +60,12 @@ describe("check-up autopilot (mocked)", () => {
   it("starts a check for a due schedule and moves it a week ahead", async () => {
     const h = harness([schedule()]);
     const outcomes = await runDueCheckups(h.deps);
-    expect(outcomes).toEqual([{ projectId: "p1", result: "started", auditId: "audit_p1" }]);
-    expect(h.started).toEqual([{ projectId: "p1", startUrl: "https://example.com" }]);
+    expect(outcomes).toEqual([
+      { projectId: "p1", result: "started", auditId: "audit_p1" },
+    ]);
+    expect(h.started).toEqual([
+      { projectId: "p1", startUrl: "https://example.com" },
+    ]);
     expect(h.store.get("p1")?.nextCheckAt).toBe("2026-11-26T12:00:00.000Z");
     expect(h.store.get("p1")?.lastAuditId).toBe("audit_p1");
   });
@@ -83,7 +89,9 @@ describe("check-up autopilot (mocked)", () => {
 
   it("records a failed start and waits a full week instead of retrying", async () => {
     const h = harness([schedule()], {
-      failStart: Object.assign(new Error("busy"), { code: "AUDIT_ALREADY_RUNNING" }),
+      failStart: Object.assign(new Error("busy"), {
+        code: "AUDIT_ALREADY_RUNNING",
+      }),
     });
     const outcomes = await runDueCheckups(h.deps);
     expect(outcomes).toEqual([

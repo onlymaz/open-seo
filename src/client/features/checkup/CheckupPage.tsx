@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the check-up page: form, progress and the findings it explains */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

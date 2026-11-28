@@ -34,10 +34,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, runId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "runId"
-      ]
+      "required": ["projectId", "runId"]
     },
     {
       "tool": "agency_list_runs",
@@ -152,10 +149,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires query, countryCode - contract advertised, not exercised",
-      "required": [
-        "query",
-        "countryCode"
-      ]
+      "required": ["query", "countryCode"]
     },
     {
       "tool": "get_ai_visibility_tracker",
@@ -180,10 +174,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, keyword - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "keyword"
-      ]
+      "required": ["projectId", "keyword"]
     },
     {
       "tool": "complete_ai_research_setup",
@@ -226,10 +217,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, runId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "runId"
-      ]
+      "required": ["projectId", "runId"]
     },
     {
       "tool": "get_ai_visibility_results",
@@ -242,10 +230,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, observationId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "observationId"
-      ]
+      "required": ["projectId", "observationId"]
     },
     {
       "tool": "get_ai_visibility_sources",
@@ -282,10 +267,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, trackerId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "trackerId"
-      ]
+      "required": ["projectId", "trackerId"]
     },
     {
       "tool": "add_rank_tracking_keywords",
@@ -310,10 +292,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, trackerId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "trackerId"
-      ]
+      "required": ["projectId", "trackerId"]
     },
     {
       "tool": "run_rank_tracker",
@@ -410,10 +389,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, urls - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "urls"
-      ]
+      "required": ["projectId", "urls"]
     },
     {
       "tool": "submit_indexnow_urls",
@@ -552,10 +528,7 @@
       "readOnly": true,
       "verdict": "reachable-argcheck",
       "detail": "requires projectId, reportId - contract advertised, not exercised",
-      "required": [
-        "projectId",
-        "reportId"
-      ]
+      "required": ["projectId", "reportId"]
     },
     {
       "tool": "set_report_sharing",

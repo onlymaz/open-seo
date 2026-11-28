@@ -52,7 +52,10 @@ export function MetricRow({
             {metric.value}
           </dd>
           <dd
-            className={cn("mt-1.5 font-mono text-xs tabular-nums", changeClass(metric.change))}
+            className={cn(
+              "mt-1.5 font-mono text-xs tabular-nums",
+              changeClass(metric.change),
+            )}
           >
             {changeLabel(metric.change)}
           </dd>

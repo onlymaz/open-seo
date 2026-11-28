@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- one comparison table with its filters, columns and data states */
+/* eslint-disable max-lines, max-lines-per-function -- one comparison table with its filters, columns and data states */
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -283,7 +283,7 @@ export function CompetitorKeywordRankingsSection({
   };
 
   const data = comparisonQuery.data;
-  const rows = data?.rows ?? [];
+  const rows = useMemo(() => data?.rows ?? [], [data]);
   const summary = data?.summary;
   const displayedCompetitors = sortedCompetitors.slice(0, 3);
 

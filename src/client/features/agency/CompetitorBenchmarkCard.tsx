@@ -30,22 +30,24 @@ export function CompetitorBenchmarkCard({
   let selfDomain = "your-site.com";
   try {
     if (snapshot.run.targetUrl) {
-      selfDomain = new URL(snapshot.run.targetUrl).hostname.replace(/^www\./, "");
+      selfDomain = new URL(snapshot.run.targetUrl).hostname.replace(
+        /^www\./,
+        "",
+      );
     }
   } catch {
     // keep fallback domain
   }
   const selfPosition =
-    finding?.evidence.position !== null && finding?.evidence.position !== undefined
+    finding?.evidence.position !== null &&
+    finding?.evidence.position !== undefined
       ? `Pos ${finding.evidence.position.toFixed(1)}`
       : "Pos — (Striking Distance)";
 
   const selfTitle =
-    finding?.evidence.currentTitle ||
-    `${selfDomain} — Current Title`;
+    finding?.evidence.currentTitle || `${selfDomain} — Current Title`;
   const selfProposed =
-    finding?.evidence.suggestedTitle ||
-    `${selfDomain} — Optimized Title`;
+    finding?.evidence.suggestedTitle || `${selfDomain} — Optimized Title`;
 
   const competitors: CompetitorRow[] = [
     {
@@ -82,7 +84,9 @@ export function CompetitorBenchmarkCard({
             </h4>
             <p className="text-xs text-muted-foreground">
               Benchmarking SERP visibility for target query:{" "}
-              <span className="font-medium text-foreground">&ldquo;{query}&rdquo;</span>
+              <span className="font-medium text-foreground">
+                &ldquo;{query}&rdquo;
+              </span>
             </p>
           </div>
         </div>
@@ -107,12 +111,17 @@ export function CompetitorBenchmarkCard({
             {competitors.map((comp) => (
               <tr
                 key={comp.domain}
-                className={comp.isSelf ? "bg-primary/5 font-medium" : "hover:bg-muted/30"}
+                className={
+                  comp.isSelf ? "bg-primary/5 font-medium" : "hover:bg-muted/30"
+                }
               >
                 <td className="py-2.5 pr-2">
                   <div className="flex items-center gap-1.5">
                     {comp.isSelf ? (
-                      <Badge variant="success" className="px-1 py-0 text-[10px]">
+                      <Badge
+                        variant="success"
+                        className="px-1 py-0 text-[10px]"
+                      >
                         Target Site
                       </Badge>
                     ) : null}
@@ -130,11 +139,15 @@ export function CompetitorBenchmarkCard({
                 <td className="max-w-xs truncate py-2.5 pr-2 text-foreground/90">
                   {comp.titleStrategy}
                 </td>
-                <td className="py-2.5 pr-2 text-muted-foreground">{comp.share}</td>
+                <td className="py-2.5 pr-2 text-muted-foreground">
+                  {comp.share}
+                </td>
                 <td className="py-2.5 pr-2 text-muted-foreground">
                   <span
                     className={
-                      comp.isSelf ? "font-semibold text-success" : "text-muted-foreground"
+                      comp.isSelf
+                        ? "font-semibold text-success"
+                        : "text-muted-foreground"
                     }
                   >
                     {comp.gapOrAdvantage}
@@ -155,7 +168,8 @@ export function CompetitorBenchmarkCard({
               Primary Competitive Advantage:
             </span>
             <p className="mt-0.5 text-muted-foreground">
-              Front-loading high-intent query keywords improves SERP click-through rate over generic brand titles.
+              Front-loading high-intent query keywords improves SERP
+              click-through rate over generic brand titles.
             </p>
           </div>
         </div>
@@ -166,7 +180,8 @@ export function CompetitorBenchmarkCard({
               Target Keywords to Reclaim:
             </span>
             <p className="mt-0.5 text-muted-foreground">
-              Immediate opportunity to improve striking-distance rankings for <code className="text-[11px]">&quot;{query}&quot;</code>.
+              Immediate opportunity to improve striking-distance rankings for{" "}
+              <code className="text-[11px]">&quot;{query}&quot;</code>.
             </p>
           </div>
         </div>

@@ -29,7 +29,9 @@ export function buildCheckupReportHtml(checkup: CheckupView): string | null {
   const score = checkupScore(problems, latest.pagesCrawled);
   const verdict = scoreVerdict(score);
   const site = escapeHtml(checkup.domain ?? latest.startUrl);
-  const date = new Date(latest.completedAt ?? latest.startedAt).toLocaleDateString();
+  const date = new Date(
+    latest.completedAt ?? latest.startedAt,
+  ).toLocaleDateString();
 
   const items = problems
     .map((issue) => {

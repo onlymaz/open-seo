@@ -14,10 +14,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createMcpClient } from "./mcp-client.mjs";
 
-const [siteUrl, maxPagesArg = "50", decision = "none", base = "http://localhost:3001"] =
-  process.argv.slice(2);
+const [
+  siteUrl,
+  maxPagesArg = "50",
+  decision = "none",
+  base = "http://localhost:3001",
+] = process.argv.slice(2);
 if (!siteUrl) {
-  console.error("Usage: node scripts/agency/run-agency-cycle.mjs <siteUrl> [maxPages] [approve|reject|none]");
+  console.error(
+    "Usage: node scripts/agency/run-agency-cycle.mjs <siteUrl> [maxPages] [approve|reject|none]",
+  );
   process.exit(2);
 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -47,7 +53,8 @@ async function main() {
   console.log(`Run ${runId}: ${snap.run.status} / ${snap.run.stage}`);
 
   for (let tick = 1; tick <= 40; tick += 1) {
-    if (["awaiting_approval", "completed", "failed"].includes(snap.run.status)) break;
+    if (["awaiting_approval", "completed", "failed"].includes(snap.run.status))
+      break;
     if (snap.run.status === "awaiting_external") await sleep(10_000);
     snap = await mustCall("agency_tick_run", { projectId: project.id, runId });
     console.log(`  tick ${tick}: ${snap.run.status} / ${snap.run.stage}`);
@@ -57,18 +64,23 @@ async function main() {
   console.log(`\nFindings: ${findings.length}`);
   for (const f of findings) {
     const ev = f.evidence ?? {};
-    console.log(`  [${f.severity}] ${f.title} — ${f.status}, ${ev.count ?? "?"} page(s)${f.qcNote ? ` (${f.qcNote})` : ""}`);
+    console.log(
+      `  [${f.severity}] ${f.title} — ${f.status}, ${ev.count ?? "?"} page(s)${f.qcNote ? ` (${f.qcNote})` : ""}`,
+    );
   }
   const summary = snap.run.summary ?? {};
   console.log(`\nVerdict: ${summary.verdict ?? "n/a"}`);
-  for (const action of summary.recommendedNextActions ?? []) console.log(`  next: ${action}`);
+  for (const action of summary.recommendedNextActions ?? [])
+    console.log(`  next: ${action}`);
 
   if (snap.run.status === "awaiting_approval" && decision !== "none") {
     snap = await mustCall("agency_decide_run", {
       projectId: project.id,
       runId,
       decision,
-      ...(decision === "reject" ? { note: "Rejected from run-agency-cycle.mjs" } : {}),
+      ...(decision === "reject"
+        ? { note: "Rejected from run-agency-cycle.mjs" }
+        : {}),
     });
     console.log(`\nDecision recorded: ${snap.run.status} / ${snap.run.stage}`);
   }

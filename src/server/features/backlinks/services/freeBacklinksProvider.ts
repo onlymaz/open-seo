@@ -334,6 +334,46 @@ function cleanAnchorText(innerHtml: string): string {
   return "(no anchor text)";
 }
 
+function readAttribute(attrs: string, name: string): string {
+  const match = new RegExp(
+    `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
+    "i",
+  ).exec(attrs);
+  return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
+}
+
+/** Every `<a>` in `html` that points at `targetApex`: the first one's href,
+ *  anchor text and rel values, and how many there are. */
+function findTargetLinks(html: string, baseHref: string, targetApex: string) {
+  const found = {
+    matchedHref: null as string | null,
+    anchor: null as string | null,
+    relAttributes: [] as string[],
+    matchesCount: 0,
+  };
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attrs = match[1] ?? "";
+    const rawHref = readAttribute(attrs, "href");
+    if (!rawHref) continue;
+    let resolvedHref: URL;
+    try {
+      resolvedHref = new URL(decodeBasicEntities(rawHref), baseHref);
+    } catch {
+      continue;
+    }
+    if (!matchesTargetDomain(resolvedHref, targetApex)) continue;
+    found.matchesCount += 1;
+    if (found.matchedHref) continue;
+    found.matchedHref = resolvedHref.href;
+    found.anchor = cleanAnchorText(match[2] ?? "");
+    found.relAttributes = readAttribute(attrs, "rel")
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+  return found;
+}
+
 /**
  * Fetches `sourceUrl` over HTTP and inspects all `<a>` tags to determine if it
  * currently links to `targetDomain`, whether the link is dofollow/nofollow, and
@@ -367,45 +407,11 @@ export async function verifyAndSaveFreeBacklink(args: {
     httpStatus = 0;
   }
 
-  let matchedHref: string | null = null;
-  let anchor: string | null = null;
-  let relAttributes: string[] = [];
-  let matchesCount = 0;
-
-  if (html) {
-    const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-    for (const match of html.matchAll(anchorRegex)) {
-      const attrs = match[1] ?? "";
-      const hrefMatch = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(
-        attrs,
-      );
-      const rawHref = hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3] ?? "";
-      if (!rawHref) continue;
-
-      let resolvedHref: URL;
-      try {
-        resolvedHref = new URL(decodeBasicEntities(rawHref), parsedSource.href);
-      } catch {
-        continue;
-      }
-
-      if (!matchesTargetDomain(resolvedHref, targetApex)) continue;
-      matchesCount += 1;
-      if (!matchedHref) {
-        matchedHref = resolvedHref.href;
-        anchor = cleanAnchorText(match[2] ?? "");
-        const relMatch = /\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(
-          attrs,
-        );
-        const relRaw = relMatch?.[1] ?? relMatch?.[2] ?? relMatch?.[3] ?? "";
-        relAttributes = relRaw
-          .toLowerCase()
-          .split(/\s+/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
-    }
-  }
+  const { matchedHref, anchor, relAttributes, matchesCount } = findTargetLinks(
+    html,
+    parsedSource.href,
+    targetApex,
+  );
 
   const isBroken = httpStatus === 0 || httpStatus >= 400;
   const verifiedLive = !isBroken && matchesCount > 0;
@@ -535,134 +541,15 @@ export async function importFreeBacklinksFromCsv(args: {
     ].some((h) => c.includes(h)),
   );
 
-  const importedRows: BacklinkRow[] = [];
-  if (looksLikeHeader) {
-    const colIndex = (candidates: string[]) =>
-      firstCols.findIndex((c) =>
-        candidates.some((cand) => c === cand || c.includes(cand)),
-      );
-
-    const idxUrlFrom = colIndex([
-      "referring page url",
-      "source url",
-      "linking page",
-      "from",
-    ]);
-    const idxDomain = colIndex(["domain", "linking site", "site"]);
-    const idxUrlTo = colIndex(["target url", "target page", "to"]);
-    const idxAnchor = colIndex(["anchor"]);
-    const idxDr = colIndex(["domain rating", "dr", "rank", "authority"]);
-    const idxSpam = colIndex([
-      "backlink spam score",
-      "backlinks spam score",
-      "spam score",
-      "spam",
-    ]);
-    const idxType = colIndex(["type", "link type", "nofollow"]);
-    const idxFirstSeen = colIndex(["first seen", "discovered"]);
-    const idxLastSeen = colIndex(["last seen", "last crawled", "updated"]);
-
-    for (const line of records.slice(1)) {
-      const cols = parseDelimitedLine(line, delimiter);
-      const rawUrlFrom =
-        idxUrlFrom >= 0 ? cols[idxUrlFrom]?.replace(/[\r\n]+/g, "").trim() : "";
-      const rawDomain = idxDomain >= 0 ? cols[idxDomain]?.trim() : "";
-      const urlFrom = rawUrlFrom?.startsWith("http")
-        ? rawUrlFrom
-        : rawDomain
-          ? `https://${normalizeDomainInput(rawDomain, true)}/`
-          : null;
-      if (!urlFrom) continue;
-
-      let domainFrom: string | null = null;
-      try {
-        domainFrom = normalizeDomainInput(new URL(urlFrom).hostname, true);
-      } catch {
-        domainFrom = rawDomain ? normalizeDomainInput(rawDomain, true) : null;
-      }
-
-      const rawUrlTo = idxUrlTo >= 0 ? cols[idxUrlTo]?.trim() : "";
-      const urlTo = rawUrlTo
-        ? rawUrlTo.startsWith("http")
-          ? rawUrlTo
-          : `https://${targetApex}${rawUrlTo.startsWith("/") ? "" : "/"}${rawUrlTo}`
-        : `https://${targetApex}/`;
-
-      const drVal = idxDr >= 0 ? Number(cols[idxDr]) : NaN;
-      const rank = Number.isFinite(drVal) && drVal >= 0 ? drVal : null;
-      const spamVal = idxSpam >= 0 ? Number(cols[idxSpam]) : NaN;
-      const csvSpam =
-        Number.isFinite(spamVal) && spamVal >= 0 && spamVal <= 100
-          ? Math.round(spamVal)
-          : null;
-      const typeVal = (idxType >= 0 ? cols[idxType] : "").toLowerCase();
-      const isNofollow = typeVal.includes("nofollow") || typeVal === "true";
-
-      importedRows.push({
-        domainFrom,
-        urlFrom,
-        urlTo,
-        anchor: idxAnchor >= 0 ? cols[idxAnchor]?.trim() || null : null,
-        itemType: "anchor",
-        isDofollow: typeVal ? !isNofollow : true,
-        relAttributes: isNofollow ? ["nofollow"] : [],
-        rank,
-        domainFromRank: rank,
-        pageFromRank: null,
-        spamScore:
-          csvSpam ??
-          computeFreeBacklinkSpamScore({
-            domainFrom,
-            urlFrom,
-            urlTo,
-            isDofollow: typeVal ? !isNofollow : true,
-            domainFromRank: rank,
-          }),
-        firstSeen:
-          (idxFirstSeen >= 0 ? cols[idxFirstSeen]?.trim() : "") || nowIso,
-        lastSeen: (idxLastSeen >= 0 ? cols[idxLastSeen]?.trim() : "") || nowIso,
-        isLost: false,
-        isBroken: false,
-        linksCount: 1,
-      });
-    }
-  } else {
-    // Plain URL list fallback (one URL per line)
-    for (const line of records) {
-      const candidate = line.split(/[,\t\s]/)[0]?.trim();
-      if (!candidate?.startsWith("http")) continue;
-      let domainFrom: string | null = null;
-      try {
-        domainFrom = normalizeDomainInput(new URL(candidate).hostname, true);
-      } catch {
-        continue;
-      }
-      importedRows.push({
-        domainFrom,
-        urlFrom: candidate,
-        urlTo: `https://${targetApex}/`,
-        anchor: null,
-        itemType: "anchor",
-        isDofollow: true,
-        relAttributes: [],
-        rank: null,
-        domainFromRank: null,
-        pageFromRank: null,
-        spamScore: computeFreeBacklinkSpamScore({
-          domainFrom,
-          urlFrom: candidate,
-          urlTo: `https://${targetApex}/`,
-          isDofollow: true,
-          domainFromRank: null,
-        }),
-        firstSeen: nowIso,
-        lastSeen: nowIso,
-        isLost: false,
-        isBroken: false,
-        linksCount: 1,
-      });
-    }
-  }
+  const importedRows = looksLikeHeader
+    ? parseHeaderedBacklinkCsv(
+        records,
+        delimiter,
+        firstCols,
+        targetApex,
+        nowIso,
+      )
+    : parsePlainUrlList(records, targetApex, nowIso);
 
   if (importedRows.length === 0) {
     throw new AppError(
@@ -676,6 +563,152 @@ export async function importFreeBacklinksFromCsv(args: {
     targetApex,
     importedRows,
   );
+}
+
+/** Rows of an Ahrefs Webmaster Tools / Search Console export, matched by
+ *  header names. */
+function parseHeaderedBacklinkCsv(
+  records: string[],
+  delimiter: string,
+  firstCols: string[],
+  targetApex: string,
+  nowIso: string,
+): BacklinkRow[] {
+  const importedRows: BacklinkRow[] = [];
+  const colIndex = (candidates: string[]) =>
+    firstCols.findIndex((c) =>
+      candidates.some((cand) => c === cand || c.includes(cand)),
+    );
+
+  const idxUrlFrom = colIndex([
+    "referring page url",
+    "source url",
+    "linking page",
+    "from",
+  ]);
+  const idxDomain = colIndex(["domain", "linking site", "site"]);
+  const idxUrlTo = colIndex(["target url", "target page", "to"]);
+  const idxAnchor = colIndex(["anchor"]);
+  const idxDr = colIndex(["domain rating", "dr", "rank", "authority"]);
+  const idxSpam = colIndex([
+    "backlink spam score",
+    "backlinks spam score",
+    "spam score",
+    "spam",
+  ]);
+  const idxType = colIndex(["type", "link type", "nofollow"]);
+  const idxFirstSeen = colIndex(["first seen", "discovered"]);
+  const idxLastSeen = colIndex(["last seen", "last crawled", "updated"]);
+
+  for (const line of records.slice(1)) {
+    const cols = parseDelimitedLine(line, delimiter);
+    const rawUrlFrom =
+      idxUrlFrom >= 0 ? cols[idxUrlFrom]?.replace(/[\r\n]+/g, "").trim() : "";
+    const rawDomain = idxDomain >= 0 ? cols[idxDomain]?.trim() : "";
+    const urlFrom = rawUrlFrom?.startsWith("http")
+      ? rawUrlFrom
+      : rawDomain
+        ? `https://${normalizeDomainInput(rawDomain, true)}/`
+        : null;
+    if (!urlFrom) continue;
+
+    let domainFrom: string | null = null;
+    try {
+      domainFrom = normalizeDomainInput(new URL(urlFrom).hostname, true);
+    } catch {
+      domainFrom = rawDomain ? normalizeDomainInput(rawDomain, true) : null;
+    }
+
+    const rawUrlTo = idxUrlTo >= 0 ? cols[idxUrlTo]?.trim() : "";
+    const urlTo = rawUrlTo
+      ? rawUrlTo.startsWith("http")
+        ? rawUrlTo
+        : `https://${targetApex}${rawUrlTo.startsWith("/") ? "" : "/"}${rawUrlTo}`
+      : `https://${targetApex}/`;
+
+    const drVal = idxDr >= 0 ? Number(cols[idxDr]) : NaN;
+    const rank = Number.isFinite(drVal) && drVal >= 0 ? drVal : null;
+    const spamVal = idxSpam >= 0 ? Number(cols[idxSpam]) : NaN;
+    const csvSpam =
+      Number.isFinite(spamVal) && spamVal >= 0 && spamVal <= 100
+        ? Math.round(spamVal)
+        : null;
+    const typeVal = (idxType >= 0 ? cols[idxType] : "").toLowerCase();
+    const isNofollow = typeVal.includes("nofollow") || typeVal === "true";
+
+    importedRows.push({
+      domainFrom,
+      urlFrom,
+      urlTo,
+      anchor: idxAnchor >= 0 ? cols[idxAnchor]?.trim() || null : null,
+      itemType: "anchor",
+      isDofollow: typeVal ? !isNofollow : true,
+      relAttributes: isNofollow ? ["nofollow"] : [],
+      rank,
+      domainFromRank: rank,
+      pageFromRank: null,
+      spamScore:
+        csvSpam ??
+        computeFreeBacklinkSpamScore({
+          domainFrom,
+          urlFrom,
+          urlTo,
+          isDofollow: typeVal ? !isNofollow : true,
+          domainFromRank: rank,
+        }),
+      firstSeen:
+        (idxFirstSeen >= 0 ? cols[idxFirstSeen]?.trim() : "") || nowIso,
+      lastSeen: (idxLastSeen >= 0 ? cols[idxLastSeen]?.trim() : "") || nowIso,
+      isLost: false,
+      isBroken: false,
+      linksCount: 1,
+    });
+  }
+  return importedRows;
+}
+
+/** A plain list of referring page URLs, one per line. */
+function parsePlainUrlList(
+  records: string[],
+  targetApex: string,
+  nowIso: string,
+): BacklinkRow[] {
+  const importedRows: BacklinkRow[] = [];
+  for (const line of records) {
+    const candidate = line.split(/[,\t\s]/)[0]?.trim();
+    if (!candidate?.startsWith("http")) continue;
+    let domainFrom: string | null = null;
+    try {
+      domainFrom = normalizeDomainInput(new URL(candidate).hostname, true);
+    } catch {
+      continue;
+    }
+    importedRows.push({
+      domainFrom,
+      urlFrom: candidate,
+      urlTo: `https://${targetApex}/`,
+      anchor: null,
+      itemType: "anchor",
+      isDofollow: true,
+      relAttributes: [],
+      rank: null,
+      domainFromRank: null,
+      pageFromRank: null,
+      spamScore: computeFreeBacklinkSpamScore({
+        domainFrom,
+        urlFrom: candidate,
+        urlTo: `https://${targetApex}/`,
+        isDofollow: true,
+        domainFromRank: null,
+      }),
+      firstSeen: nowIso,
+      lastSeen: nowIso,
+      isLost: false,
+      isBroken: false,
+      linksCount: 1,
+    });
+  }
+  return importedRows;
 }
 
 /** Adds imported rows to the workspace's stored free backlinks; a row for a

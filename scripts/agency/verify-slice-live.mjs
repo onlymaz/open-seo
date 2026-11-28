@@ -34,7 +34,8 @@ async function rpc(method, params) {
   const sid = res.headers.get("mcp-session-id");
   if (sid) sessionId = sid;
   const text = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status} on ${method}: ${text.slice(0, 400)}`);
+  if (!res.ok)
+    throw new Error(`HTTP ${res.status} on ${method}: ${text.slice(0, 400)}`);
   if ((res.headers.get("content-type") ?? "").includes("text/event-stream")) {
     for (const line of text.split("\n")) {
       if (!line.startsWith("data:")) continue;
@@ -67,11 +68,15 @@ async function notify(method) {
 async function callTool(name, args) {
   const response = await rpc("tools/call", { name, arguments: args });
   if (response.error) {
-    throw new Error(`${name}: ${response.error.message ?? JSON.stringify(response.error)}`);
+    throw new Error(
+      `${name}: ${response.error.message ?? JSON.stringify(response.error)}`,
+    );
   }
   const result = response.result ?? {};
   if (result.isError) {
-    const text = (result.content ?? []).map((part) => part.text ?? "").join("\n");
+    const text = (result.content ?? [])
+      .map((part) => part.text ?? "")
+      .join("\n");
     throw new Error(`${name} returned isError: ${text.slice(0, 400)}`);
   }
   return {
@@ -89,11 +94,7 @@ function log(step, detail) {
   const entry = { at: new Date().toISOString(), step, ...detail };
   transcript.push(entry);
   const summarise =
-    detail.note ??
-    detail.status ??
-    detail.tools ??
-    detail.projectId ??
-    "";
+    detail.note ?? detail.status ?? detail.tools ?? detail.projectId ?? "";
   console.log(`[${entry.at}] ${step} — ${String(summarise).slice(0, 160)}`);
 }
 
@@ -180,7 +181,9 @@ async function main() {
     note: `${findings.length} findings (${validated.length} validated, ${rejected.length} rejected)`,
   });
 
-  const auditTask = (final?.tasks ?? []).find((task) => task.kind === "site_audit");
+  const auditTask = (final?.tasks ?? []).find(
+    (task) => task.kind === "site_audit",
+  );
   const report = {
     kind: "LIVE — real MCP calls, real crawl, real database rows. No mocks.",
     generatedAt: new Date().toISOString(),

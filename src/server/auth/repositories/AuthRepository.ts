@@ -372,7 +372,9 @@ export type OrganizationSummaryRow = {
   pendingInvitationExpiresAt: Date | null;
 };
 
-async function listAllOrganizationsSummary(): Promise<OrganizationSummaryRow[]> {
+async function listAllOrganizationsSummary(): Promise<
+  OrganizationSummaryRow[]
+> {
   const orgs = await db
     .select({
       id: organization.id,

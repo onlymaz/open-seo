@@ -58,7 +58,11 @@ async function readR2CachedJson(
   if (!obj) return null;
 
   const expiresAt = obj.customMetadata?.expiresAt;
-  if (!options.allowExpired && expiresAt && Date.parse(expiresAt) < Date.now()) {
+  if (
+    !options.allowExpired &&
+    expiresAt &&
+    Date.parse(expiresAt) < Date.now()
+  ) {
     return null;
   }
 

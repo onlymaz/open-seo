@@ -7,7 +7,13 @@
  *
  * Usage: node scripts/agency/capability-audit.mjs
  */
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  statSync,
+  mkdirSync,
+} from "node:fs";
 import { join, relative, basename, dirname } from "node:path";
 
 const root = process.cwd();
@@ -73,9 +79,15 @@ function parseToolFile(file) {
       const at = body.indexOf(marker, descStart + 12);
       if (at !== -1 && at < descEnd) descEnd = at;
     }
-    const rawDesc = descStart === -1 ? "" : body.slice(descStart + "description:".length, descEnd);
+    const rawDesc =
+      descStart === -1
+        ? ""
+        : body.slice(descStart + "description:".length, descEnd);
     const description = collapse(
-      rawDesc.replace(/,\s*$/, "").replace(/^["'`]|["'`]$/g, "").replace(/["'`]\s*\+\s*["'`]/g, ""),
+      rawDesc
+        .replace(/,\s*$/, "")
+        .replace(/^["'`]|["'`]$/g, "")
+        .replace(/["'`]\s*\+\s*["'`]/g, ""),
     );
 
     const annotationAt = body.indexOf("annotations:");
@@ -109,14 +121,49 @@ function parseToolFile(file) {
 }
 
 const PROVIDER_SPECIFIERS = [
-  ["dataforseo", /\/lib\/dataforseo(\/|$)|createDataforseoClient|dataforseo\.com\/v3/, "DataForSEO API", "paid per call (prepaid credits)"],
-  ["openrouter", /\/lib\/openrouter|openrouter\.ai|@ai-sdk\/|ai\/react|AIChatAgent|SamChatAgent/, "OpenRouter / AI SDK", "paid per token (Ollama works if repointed)"],
-  ["google-gsc", /\/features\/gsc\/|\/lib\/gsc|search-console|searchConsole/i, "Google Search Console API", "free, OAuth app required"],
-  ["google-ga4", /\/features\/ga4\/|\/lib\/ga4|google-analytics|analyticsadmin/i, "Google Analytics Admin/Data API", "free, OAuth app required"],
-  ["google-maps", /map-tiles|maps\.googleapis|google-maps/i, "Google Maps Platform", "paid per request"],
-  ["context", /context\.dev|\/lib\/context/i, "Context.dev rendering", "paid per page render"],
+  [
+    "dataforseo",
+    /\/lib\/dataforseo(\/|$)|createDataforseoClient|dataforseo\.com\/v3/,
+    "DataForSEO API",
+    "paid per call (prepaid credits)",
+  ],
+  [
+    "openrouter",
+    /\/lib\/openrouter|openrouter\.ai|@ai-sdk\/|ai\/react|AIChatAgent|SamChatAgent/,
+    "OpenRouter / AI SDK",
+    "paid per token (Ollama works if repointed)",
+  ],
+  [
+    "google-gsc",
+    /\/features\/gsc\/|\/lib\/gsc|search-console|searchConsole/i,
+    "Google Search Console API",
+    "free, OAuth app required",
+  ],
+  [
+    "google-ga4",
+    /\/features\/ga4\/|\/lib\/ga4|google-analytics|analyticsadmin/i,
+    "Google Analytics Admin/Data API",
+    "free, OAuth app required",
+  ],
+  [
+    "google-maps",
+    /map-tiles|maps\.googleapis|google-maps/i,
+    "Google Maps Platform",
+    "paid per request",
+  ],
+  [
+    "context",
+    /context\.dev|\/lib\/context/i,
+    "Context.dev rendering",
+    "paid per page render",
+  ],
   ["indexnow", /indexnow/i, "IndexNow (Bing/Yandex)", "free"],
-  ["audit-engine", /SITE_AUDIT_WORKFLOW|AUDIT_ENGINE|site-audit-workflow|\/features\/audit\//, "OpenSEO audit worker (own Worker)", "own compute"],
+  [
+    "audit-engine",
+    /SITE_AUDIT_WORKFLOW|AUDIT_ENGINE|site-audit-workflow|\/features\/audit\//,
+    "OpenSEO audit worker (own Worker)",
+    "own compute",
+  ],
   ["shopify", /shopify/i, "Shopify storefront", "free (public crawl)"],
   ["trustpilot", /trustpilot/i, "Trustpilot API", "paid/hosted only"],
 ];
@@ -145,14 +192,20 @@ function detectProviders(text) {
  * shared/db modules that every feature imports.
  */
 const importCache = new Map();
-const GENERIC_SKIP = /\/src\/(db|shared|types|client|routes|public)\/|worker-configuration|routeTree|\.test\.|\.d\.ts$/;
+const GENERIC_SKIP =
+  /\/src\/(db|shared|types|client|routes|public)\/|worker-configuration|routeTree|\.test\.|\.d\.ts$/;
 
 function resolveSpecifier(spec, fromFile) {
   let base;
   if (spec.startsWith("@/")) base = join(root, "src", spec.slice(2));
   else if (spec.startsWith(".")) base = join(dirname(fromFile), spec);
   else return null;
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")]) {
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, "index.ts"),
+  ]) {
     try {
       if (statSync(candidate).isFile()) return candidate;
     } catch {
@@ -170,7 +223,8 @@ function providerEvidenceFor(file, maxDepth = 1) {
   const keyText = [];
   while (queue.length && seen.size < 60) {
     const { file: current, depth } = queue.shift();
-    if (seen.has(current) || (depth > 0 && GENERIC_SKIP.test(current))) continue;
+    if (seen.has(current) || (depth > 0 && GENERIC_SKIP.test(current)))
+      continue;
     seen.add(current);
     let src;
     try {
@@ -192,8 +246,16 @@ function providerEvidenceFor(file, maxDepth = 1) {
   return evidence;
 }
 
-const DB_MUTATION = [/\.insert\(/, /\.update\(/, /\.delete\(/, /insertInto\(/, /\.onConflict/, /db\.batch\(/];
-const NAMED_WRITE = /^(create|add|save|set|remove|delete|run|submit|update|pin|complete)_/;
+const DB_MUTATION = [
+  /\.insert\(/,
+  /\.update\(/,
+  /\.delete\(/,
+  /insertInto\(/,
+  /\.onConflict/,
+  /db\.batch\(/,
+];
+const NAMED_WRITE =
+  /^(create|add|save|set|remove|delete|run|submit|update|pin|complete)_/;
 
 function classifyWrites(tool) {
   if (tool.destructiveHint === true) return "write-destructive";
@@ -209,19 +271,27 @@ function suitability(tool, kind, providers) {
   const paid = providers.some((p) => /paid/.test(p.cost));
   if (kind === "write-destructive") return "human approval required";
   if (kind === "write") return "needs approval gate";
-  if (kind === "read-with-side-effects") return "safe with budget guard (mutates state/cost)";
+  if (kind === "read-with-side-effects")
+    return "safe with budget guard (mutates state/cost)";
   if (paid) return "safe with budget guard";
   return "safe (read-only)";
 }
 
 // ---------------------------------------------------------------- tools
 const files = readdirSync(toolsDir)
-  .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !SKIP_FILES.has(f))
+  .filter(
+    (f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !SKIP_FILES.has(f),
+  )
   .map((f) => join(toolsDir, f));
 
 const serverSrc = read(join(root, "src/server/mcp/server.ts"));
-const testFiles = walk(join(root, "src")).filter((f) => /\.test\.tsx?$/.test(f));
-const testCorpus = testFiles.map((f) => [relative(root, f).replace(/\\/g, "/"), read(f)]);
+const testFiles = walk(join(root, "src")).filter((f) =>
+  /\.test\.tsx?$/.test(f),
+);
+const testCorpus = testFiles.map((f) => [
+  relative(root, f).replace(/\\/g, "/"),
+  read(f),
+]);
 
 const toolRows = [];
 for (const file of files) {
@@ -236,7 +306,8 @@ for (const file of files) {
         ([p, text]) =>
           text.includes(`"${tool.name}"`) ||
           text.includes(`'${tool.name}'`) ||
-          (tool.constName && new RegExp(`\\b${tool.constName}\\b`).test(text)) ||
+          (tool.constName &&
+            new RegExp(`\\b${tool.constName}\\b`).test(text)) ||
           p.includes(`/${baseName}.test.`),
       )
       .map(([p]) => p);
@@ -250,9 +321,19 @@ for (const file of files) {
       ? [...new Set(providers.map((p) => p.label))].join("; ")
       : "none (local DB only)";
 
-    const structuralOk = Boolean(tool.name && tool.description && tool.hasOutputSchema);
+    const structuralOk = Boolean(
+      tool.name && tool.description && tool.hasOutputSchema,
+    );
     const needsCredential = providers.some((p) =>
-      ["dataforseo", "openrouter", "google-gsc", "google-ga4", "google-maps", "context", "trustpilot"].includes(p.id),
+      [
+        "dataforseo",
+        "openrouter",
+        "google-gsc",
+        "google-ga4",
+        "google-maps",
+        "context",
+        "trustpilot",
+      ].includes(p.id),
     );
     let classification;
     let classReason;
@@ -265,7 +346,17 @@ for (const file of files) {
     } else if (needsCredential) {
       classification = "blocked";
       classReason = `requires ${providers
-        .filter((p) => ["dataforseo", "openrouter", "google-gsc", "google-ga4", "google-maps", "context", "trustpilot"].includes(p.id))
+        .filter((p) =>
+          [
+            "dataforseo",
+            "openrouter",
+            "google-gsc",
+            "google-ga4",
+            "google-maps",
+            "context",
+            "trustpilot",
+          ].includes(p.id),
+        )
         .map((p) => p.id)
         .join(",")} credential, absent from local env`;
     } else {
@@ -283,7 +374,9 @@ for (const file of files) {
         ? "MCP OAuth or API key + project access in caller's org"
         : "MCP OAuth or API key (account scope)",
       kind,
-      tests: refs.length ? `${refs.length} ref(s): ${refs.slice(0, 2).join("; ")}` : "none found",
+      tests: refs.length
+        ? `${refs.length} ref(s): ${refs.slice(0, 2).join("; ")}`
+        : "none found",
       verification: `static only - ${registered ? "registered" : "NOT registered"}; ${
         tool.hasOutputSchema ? "output schema" : "no output schema"
       }; handler ${tool.handlerLen} chars`,
@@ -312,13 +405,20 @@ for (const dir of readdirSync(skillsRoot)) {
   }
   const fm = src.match(/^---\n([\s\S]*?)\n---/);
   const front = fm ? fm[1] : "";
-  const name = (front.match(/^name:\s*(.+)$/m) || [])[1]?.trim().replace(/^["']|["']$/g, "") ?? dir;
+  const name =
+    (front.match(/^name:\s*(.+)$/m) || [])[1]
+      ?.trim()
+      .replace(/^["']|["']$/g, "") ?? dir;
   const descRaw = (front.match(/^description:\s*([\s\S]*?)$/m) || [])[1] ?? "";
   const description = collapse(descRaw);
 
   // Tool names this skill expects to exist.
-  const referenced = [...new Set(src.match(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+){1,4}\b/g) ?? [])].filter(
-    (n) => /^(get|list|create|add|remove|save|run|estimate|delete|update|find|explore|complete|pin|inspect|generate|export|submit|whoami|search)_/.test(n),
+  const referenced = [
+    ...new Set(src.match(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+){1,4}\b/g) ?? []),
+  ].filter((n) =>
+    /^(get|list|create|add|remove|save|run|estimate|delete|update|find|explore|complete|pin|inspect|generate|export|submit|whoami|search)_/.test(
+      n,
+    ),
   );
   const knownRefs = referenced.filter((n) => toolNames.has(n));
   const missingRefs = referenced.filter((n) => !toolNames.has(n));
@@ -330,8 +430,12 @@ for (const dir of readdirSync(skillsRoot)) {
     name,
     path: relative(root, p).replace(/\\/g, "/"),
     functionality: description.slice(0, 240).replace(/"/g, "'"),
-    provider: providers.length ? [...new Set(providers.map((x) => x.label))].join("; ") : "none (prompt only)",
-    cost: providers.length ? [...new Set(providers.map((x) => x.cost))].join("; ") : "none",
+    provider: providers.length
+      ? [...new Set(providers.map((x) => x.label))].join("; ")
+      : "none (prompt only)",
+    cost: providers.length
+      ? [...new Set(providers.map((x) => x.cost))].join("; ")
+      : "none",
     auth: "inherits MCP client auth; no own credentials",
     kind: "read (instructions)",
     tests: scripts.length ? `helper scripts: ${scripts.join(", ")}` : "none",
@@ -339,7 +443,9 @@ for (const dir of readdirSync(skillsRoot)) {
       knownRefs.length
     } known tool ref(s); ${missingRefs.length} unknown ref(s)${missingRefs.length ? `: ${missingRefs.slice(0, 4).join(", ")}` : ""}`,
     suitability:
-      missingRefs.length > 0 ? "needs review (references unknown tools)" : "safe (instructions)",
+      missingRefs.length > 0
+        ? "needs review (references unknown tools)"
+        : "safe (instructions)",
     classification: fm ? "partially verified" : "blocked",
     annotations: `tools referenced: ${knownRefs.length}`,
     title: name,
@@ -371,9 +477,10 @@ const COLS = [
 const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 const csv = [
   COLS.join(","),
-  ...[...toolRows.map((r) => ({ type: "mcp-tool", ...r })), ...skillRows.map((r) => ({ type: "skill", ...r }))].map(
-    (r) => COLS.map((c) => csvEscape(r[c])).join(","),
-  ),
+  ...[
+    ...toolRows.map((r) => ({ type: "mcp-tool", ...r })),
+    ...skillRows.map((r) => ({ type: "skill", ...r })),
+  ].map((r) => COLS.map((c) => csvEscape(r[c])).join(",")),
 ].join("\n");
 writeFileSync(join(outDir, "capability-matrix.csv"), csv + "\n");
 
@@ -387,22 +494,26 @@ const summary = {
     total: toolRows.length,
     byClassification: count(toolRows, "classification"),
     byKind: count(toolRows, "kind"),
-    registered: toolRows.filter((r) => !r.verification.includes("NOT registered")).length,
+    registered: toolRows.filter(
+      (r) => !r.verification.includes("NOT registered"),
+    ).length,
     withTests: toolRows.filter((r) => r.tests !== "none found").length,
-    writeTools: toolRows.filter((r) => r.kind.startsWith("write")).map((r) => r.name),
+    writeTools: toolRows
+      .filter((r) => r.kind.startsWith("write"))
+      .map((r) => r.name),
   },
   skills: {
     total: skillRows.length,
     byClassification: count(skillRows, "classification"),
-    withUnknownToolRefs: skillRows.filter((r) => r.suitability.includes("needs review")).length,
+    withUnknownToolRefs: skillRows.filter((r) =>
+      r.suitability.includes("needs review"),
+    ).length,
   },
 };
-writeFileSync(join(outDir, "audit-summary.json"), JSON.stringify(summary, null, 2));
+writeFileSync(
+  join(outDir, "audit-summary.json"),
+  JSON.stringify(summary, null, 2),
+);
 
 console.log(JSON.stringify(summary, null, 2));
 console.log(`\nCSV: ${relative(root, join(outDir, "capability-matrix.csv"))}`);
-
-
-
-
-

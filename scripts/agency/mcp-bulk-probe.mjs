@@ -35,7 +35,8 @@ async function rpc(method, params) {
   const sid = res.headers.get("mcp-session-id");
   if (sid) sessionId = sid;
   const text = await res.text();
-  if (!res.ok) return { ok: false, status: res.status, error: text.slice(0, 500) };
+  if (!res.ok)
+    return { ok: false, status: res.status, error: text.slice(0, 500) };
   const ct = res.headers.get("content-type") ?? "";
   if (ct.includes("text/event-stream")) {
     for (const line of text.split("\n").filter((l) => l.startsWith("data:"))) {
@@ -56,9 +57,16 @@ async function rpc(method, params) {
 }
 
 async function notify(method) {
-  const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  const headers = {
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+  };
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  await fetch(ENDPOINT, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", method }) });
+  await fetch(ENDPOINT, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ jsonrpc: "2.0", method }),
+  });
 }
 
 /** Required property names from the JSON Schema the server advertises. */
@@ -72,15 +80,33 @@ function classify(result) {
   const text = content.map((c) => c.text ?? "").join("\n");
   if (result?.isError) {
     if (/Missing required environment variable: DATAFORSEO_API_KEY/i.test(text))
-      return { verdict: "blocked-credential", detail: "DATAFORSEO_API_KEY missing" };
+      return {
+        verdict: "blocked-credential",
+        detail: "DATAFORSEO_API_KEY missing",
+      };
     if (/Missing required environment variable/i.test(text))
-      return { verdict: "blocked-credential", detail: text.match(/Missing required environment variable: \w+/)?.[0] ?? "env var missing" };
+      return {
+        verdict: "blocked-credential",
+        detail:
+          text.match(/Missing required environment variable: \w+/)?.[0] ??
+          "env var missing",
+      };
     if (/Input validation error/i.test(text))
-      return { verdict: "reachable-argcheck", detail: text.replace(/\s+/g, " ").slice(0, 200) };
-    if (/unauthor|forbidden|401|403/i.test(text)) return { verdict: "blocked-auth", detail: text.slice(0, 200) };
-    return { verdict: "runtime-error", detail: text.replace(/\s+/g, " ").slice(0, 240) };
+      return {
+        verdict: "reachable-argcheck",
+        detail: text.replace(/\s+/g, " ").slice(0, 200),
+      };
+    if (/unauthor|forbidden|401|403/i.test(text))
+      return { verdict: "blocked-auth", detail: text.slice(0, 200) };
+    return {
+      verdict: "runtime-error",
+      detail: text.replace(/\s+/g, " ").slice(0, 240),
+    };
   }
-  return { verdict: "executed", detail: text.replace(/\s+/g, " ").slice(0, 220) };
+  return {
+    verdict: "executed",
+    detail: text.replace(/\s+/g, " ").slice(0, 220),
+  };
 }
 
 const main = async () => {
@@ -137,29 +163,56 @@ const main = async () => {
     }
     const res = await rpc("tools/call", { name: tool.name, arguments: args });
     if (!res.ok) {
-      rows.push({ tool: tool.name, readOnly, verdict: "transport-error", detail: JSON.stringify(res.error).slice(0, 200) });
+      rows.push({
+        tool: tool.name,
+        readOnly,
+        verdict: "transport-error",
+        detail: JSON.stringify(res.error).slice(0, 200),
+      });
       continue;
     }
     const payload = res.payload;
     if (payload.error) {
-      rows.push({ tool: tool.name, readOnly, verdict: "rpc-error", detail: (payload.error.message ?? "").slice(0, 240) });
+      rows.push({
+        tool: tool.name,
+        readOnly,
+        verdict: "rpc-error",
+        detail: (payload.error.message ?? "").slice(0, 240),
+      });
       continue;
     }
     rows.push({ tool: tool.name, readOnly, ...classify(payload.result) });
   }
 
-  const summary = rows.reduce((acc, r) => ((acc[r.verdict] = (acc[r.verdict] ?? 0) + 1), acc), {});
+  const summary = rows.reduce(
+    (acc, r) => ((acc[r.verdict] = (acc[r.verdict] ?? 0) + 1), acc),
+    {},
+  );
   const report = {
     endpoint: ENDPOINT,
     generatedAt: new Date().toISOString(),
     toolsListed: tools.length,
-    readOnlyTools: tools.filter((t) => t.annotations?.readOnlyHint === true).length,
+    readOnlyTools: tools.filter((t) => t.annotations?.readOnlyHint === true)
+      .length,
     summary,
     rows,
   };
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "mcp-bulk-probe.json"), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ toolsListed: report.toolsListed, readOnly: report.readOnlyTools, summary }, null, 2));
+  writeFileSync(
+    join(outDir, "mcp-bulk-probe.json"),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(
+    JSON.stringify(
+      {
+        toolsListed: report.toolsListed,
+        readOnly: report.readOnlyTools,
+        summary,
+      },
+      null,
+      2,
+    ),
+  );
   for (const r of rows.filter((r) => !["skipped"].includes(r.verdict))) {
     console.log(`${r.verdict.padEnd(20)} ${r.tool}`);
   }

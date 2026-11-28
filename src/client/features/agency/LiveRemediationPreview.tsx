@@ -7,12 +7,9 @@ export function LiveRemediationPreview({
 }: {
   evidence: AgencySnapshotView["findings"][number]["evidence"];
 }) {
-  const currentTitle =
-    evidence.currentTitle ||
-    "Original Page Title";
+  const currentTitle = evidence.currentTitle || "Original Page Title";
   const suggestedTitle =
-    evidence.suggestedTitle ||
-    "Optimized Page Title for Search Intent";
+    evidence.suggestedTitle || "Optimized Page Title for Search Intent";
   const currentDesc =
     evidence.currentDescription ||
     "Current meta description sampled from the crawled page.";

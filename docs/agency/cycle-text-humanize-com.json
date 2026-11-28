@@ -227,9 +227,7 @@
           "issueType": "title-too-long",
           "severity": "info",
           "count": 1,
-          "sampleUrls": [
-            "https://text-humanize.com/"
-          ],
+          "sampleUrls": ["https://text-humanize.com/"],
           "collectedAt": "2026-11-19T16:25:21.548Z"
         }
       }

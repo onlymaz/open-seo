@@ -151,6 +151,9 @@ function createAuthenticatedFetch(
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
+        // Key lookup and retry backoff take time; a deadline that passed
+        // meanwhile ends the call here rather than starting a request.
+        signal.throwIfAborted();
         response = await providerFetch(url, { ...init, headers, signal });
       } catch (error) {
         // If it is a transient network / socket error (and not an intentional deadline abort),

@@ -139,24 +139,6 @@ export const qualityOutputSchema = z.object({
   }),
 });
 
-/** `summaryJson` on a run, and `outputJson` on a director_review task. */
-const directorSummarySchema = z.object({
-  verdict: z.enum(["pass", "warn", "fail"]),
-  auditId: z.string().nullable(),
-  pagesCrawled: z.number().nullable(),
-  counts: z.record(z.string(), z.number()),
-  topFindings: z.array(
-    z.object({
-      title: z.string(),
-      severity: severitySchema,
-      issueType: z.string(),
-      affectedPages: z.number(),
-    }),
-  ),
-  recommendedNextActions: z.array(z.string()),
-  generatedAt: z.string(),
-});
-
 /** The terminal audit state recorded on a site_audit task's `outputJson`. */
 export const auditTaskOutputSchema = z.object({
   auditId: z.string().optional(),

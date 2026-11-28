@@ -49,8 +49,13 @@ export function DecisionForm({
       }),
     onSuccess: (result) => {
       toast.success(result.note);
-      queryClient.setQueryData(["agencyRun", projectId, runId], result.snapshot);
-      void queryClient.invalidateQueries({ queryKey: ["agencyRuns", projectId] });
+      queryClient.setQueryData(
+        ["agencyRun", projectId, runId],
+        result.snapshot,
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ["agencyRuns", projectId],
+      });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
@@ -114,7 +119,9 @@ export function DecisionForm({
         ["agencyRun", projectId, runId],
         approvalResult.snapshot,
       );
-      void queryClient.invalidateQueries({ queryKey: ["agencyRuns", projectId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["agencyRuns", projectId],
+      });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
@@ -166,11 +173,15 @@ export function DecisionForm({
             Human Approval &amp; Live Server Deployment
           </h4>
           <p className="text-xs text-muted-foreground">
-            Review completed findings. One-click deploy updates meta tags directly to Hostinger server over SSH.
+            Review completed findings. One-click deploy updates meta tags
+            directly to Hostinger server over SSH.
           </p>
         </div>
         <span className="text-[11px] text-muted-foreground">
-          Deployment Target: <code className="font-mono font-medium text-foreground">Configured Server (SSH)</code>
+          Deployment Target:{" "}
+          <code className="font-mono font-medium text-foreground">
+            Configured Server (SSH)
+          </code>
         </span>
       </div>
 

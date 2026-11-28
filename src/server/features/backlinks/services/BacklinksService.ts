@@ -167,7 +167,12 @@ export async function getRowsPageCacheKey(
   billingCustomer: BillingCustomerContext,
   options?: BacklinksSpamFilterOptions,
 ): Promise<string> {
-  return buildPageCacheKey("backlinks:rows-page:v2", input, billingCustomer, options);
+  return buildPageCacheKey(
+    "backlinks:rows-page:v2",
+    input,
+    billingCustomer,
+    options,
+  );
 }
 
 export async function getReferringDomainsCacheKey(

@@ -1,6 +1,11 @@
 import type { AgencyRunView } from "@/serverFunctions/agency";
 
-type BadgeVariant = "info" | "warning" | "success" | "destructive" | "secondary";
+type BadgeVariant =
+  | "info"
+  | "warning"
+  | "success"
+  | "destructive"
+  | "secondary";
 
 /** What a person needs to know about a run, in plain words. */
 export function runStatusLabel(run: Pick<AgencyRunView, "status" | "stage">): {
@@ -38,4 +43,3 @@ export const TASK_LABELS: Record<string, string> = {
   quality_review: "Check every finding against the crawl",
   director_review: "Summarise and recommend",
 };
-

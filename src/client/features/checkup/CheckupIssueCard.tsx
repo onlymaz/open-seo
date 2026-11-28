@@ -1,11 +1,27 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bot, ChevronDown, ChevronRight, Clock, UserRound, Wrench } from "lucide-react";
+import {
+  Bot,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  UserRound,
+  Wrench,
+} from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { plainHeadline, plainIssue } from "@/shared/checkup";
 import type { CheckupIssueView } from "@/serverFunctions/checkup";
 
-const TONE: Record<string, { card: string; badge: string; text: string; label: string; borderAccent: string }> = {
+const TONE: Record<
+  string,
+  {
+    card: string;
+    badge: string;
+    text: string;
+    label: string;
+    borderAccent: string;
+  }
+> = {
   critical: {
     card: "bg-destructive/8 border-destructive/30 hover:border-destructive/50",
     badge: "bg-destructive/15 text-destructive border border-destructive/30",
@@ -15,7 +31,8 @@ const TONE: Record<string, { card: string; badge: string; text: string; label: s
   },
   warning: {
     card: "bg-warning/8 border-warning/25 hover:border-warning/45",
-    badge: "bg-warning/15 text-warning-foreground dark:text-warning border border-warning/30",
+    badge:
+      "bg-warning/15 text-warning-foreground dark:text-warning border border-warning/30",
     text: "text-warning-foreground dark:text-warning",
     label: "Recommended Optimization",
     borderAccent: "border-l-4 border-l-warning",
@@ -42,10 +59,14 @@ export function CheckupIssueCard({
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
-    <li className={`rounded-xl border p-4 transition-colors duration-150 ${tone.card} ${tone.borderAccent}`}>
+    <li
+      className={`rounded-xl border p-4 transition-colors duration-150 ${tone.card} ${tone.borderAccent}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${tone.badge}`}>
+          <span
+            className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${tone.badge}`}
+          >
             {tone.label}
           </span>
           <h3 className="text-base font-medium text-foreground">
@@ -69,15 +90,14 @@ export function CheckupIssueCard({
       </div>
 
       {plain ? (
-        <p className="mt-2 text-sm text-foreground/80 leading-relaxed">{plain.why}</p>
+        <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
+          {plain.why}
+        </p>
       ) : null}
 
       <div className="mt-3.5 flex flex-wrap items-center gap-2">
         {projectId ? (
-          <Link
-            to="/p/$projectId/agency"
-            params={{ projectId }}
-          >
+          <Link to="/p/$projectId/agency" params={{ projectId }}>
             <Button
               size="sm"
               className="rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90"

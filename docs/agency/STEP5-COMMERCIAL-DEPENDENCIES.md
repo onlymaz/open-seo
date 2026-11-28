@@ -13,13 +13,13 @@ MIT License
 Copyright (c) 2026 Ben Senescu
 ```
 
-| Right | Status |
-| --- | --- |
-| Fork, modify, run commercially | granted |
-| Sell access to a modified version | granted |
-| Sub-license, redistribute | granted |
-| Remove the copyright notice | **not granted** — must ship in "all copies or substantial portions" |
-| Use the "OpenSEO" name, logo, or openseo.so identity | **not granted** — MIT covers code, not trademarks |
+| Right                                                | Status                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| Fork, modify, run commercially                       | granted                                                             |
+| Sell access to a modified version                    | granted                                                             |
+| Sub-license, redistribute                            | granted                                                             |
+| Remove the copyright notice                          | **not granted** — must ship in "all copies or substantial portions" |
+| Use the "OpenSEO" name, logo, or openseo.so identity | **not granted** — MIT covers code, not trademarks                   |
 
 ### What must be preserved
 
@@ -31,11 +31,11 @@ Copyright (c) 2026 Ben Senescu
 
 Branding is not cosmetic here — it is **client-visible**:
 
-| Measure | Count |
-| --- | --- |
-| `openseo.so` URL references in `src/` | **178** across **77** files |
-| `"OpenSEO"` string literals in `src/` | **325** |
-| Concentrations | `src/server/mcp` (40), `ai-visibility/services` (35), `shared` (11), auth (6) |
+| Measure                               | Count                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `openseo.so` URL references in `src/` | **178** across **77** files                                                   |
+| `"OpenSEO"` string literals in `src/` | **325**                                                                       |
+| Concentrations                        | `src/server/mcp` (40), `ai-visibility/services` (35), `shared` (11), auth (6) |
 
 These are not all equal. The ones that matter for an agency product are the ones a **client or another agent sees**:
 
@@ -47,7 +47,7 @@ These are not all equal. The ones that matter for an agency product are the ones
 
 Recommendation: a single `src/shared/brand.ts` (`name`, `origin`, `supportEmail`, `logoPath`) consumed by `buildDashboardUrl`, `mcp/urls.ts`, the report template, and email subjects. **Not** a find-and-replace across 178 sites — most of those are prose inside AI-visibility prompts where the word "OpenSEO" is describing the product's own capability, not a client-facing brand claim.
 
-**Trademark caution, stated plainly:** rebranding the software is fine under MIT; presenting the fork *as* OpenSEO, or implying endorsement by the upstream author, is not. A different product name plus a "built on OpenSEO (MIT)" credit in the README is the clean path.
+**Trademark caution, stated plainly:** rebranding the software is fine under MIT; presenting the fork _as_ OpenSEO, or implying endorsement by the upstream author, is not. A different product name plus a "built on OpenSEO (MIT)" credit in the README is the clean path.
 
 ---
 
@@ -55,12 +55,12 @@ Recommendation: a single `src/shared/brand.ts` (`name`, `origin`, `supportEmail`
 
 A correction worth making before designing around it:
 
-| Layer | Actual provider |
-| --- | --- |
-| Plans, entitlements, credit balances, metering | **Autumn** (`autumn-js ^1.3.26`) |
-| Card processing | Stripe, *behind* Autumn — this repo never calls the Stripe API for payments |
-| `deploy/stripe-app/` | a **Stripe Projects provider manifest** — a distribution channel that provisions an instance and writes env vars. Not billing. |
-| `src/server/stripe-projects/` | the provisioning endpoints that manifest points at. 404 until `STRIPE_PROJECTS_SIGNING_SECRET` is set. |
+| Layer                                          | Actual provider                                                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Plans, entitlements, credit balances, metering | **Autumn** (`autumn-js ^1.3.26`)                                                                                               |
+| Card processing                                | Stripe, _behind_ Autumn — this repo never calls the Stripe API for payments                                                    |
+| `deploy/stripe-app/`                           | a **Stripe Projects provider manifest** — a distribution channel that provisions an instance and writes env vars. Not billing. |
+| `src/server/stripe-projects/`                  | the provisioning endpoints that manifest points at. 404 until `STRIPE_PROJECTS_SIGNING_SECRET` is set.                         |
 
 Verified: `rg 'stripe\.(checkout|paymentIntents|subscriptions|customers)' src` → **no matches**. There is no payment code to remove, only a marketplace hook.
 
@@ -81,27 +81,27 @@ export async function isHostedServerAuthMode(): Promise<boolean> {
 
 With `AUTH_MODE=local_noauth` (this fork's `.env.local`), every gate below short-circuits:
 
-| Path | Behaviour in self-host | Evidence |
-| --- | --- | --- |
-| Autumn SDK load | **never imported** | `billing/autumn.ts`: *"Lazy: keeps the ~450 kB autumn-js SDK out of the eager isolate startup graph (self-hosted deployments never load it at all)"* |
-| Paid research admission | `return work()` — ungated | `billing/researchSpend.ts` |
-| Usage settlement | early return | same file |
-| Rendered-audit credit holds | returns no locks, "rendering is unmetered" | `lib/audit/rendering-billing.ts` |
-| `whoami` credits line | skipped | `mcp/tools/whoami.ts` |
-| DataForSEO per-call reservation | skipped | `lib/dataforseo/client.ts` |
-| Scheduled rank checks "paid plan" requirement | skipped | `rank-tracking/services/scheduledRankChecks.ts` |
+| Path                                          | Behaviour in self-host                     | Evidence                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autumn SDK load                               | **never imported**                         | `billing/autumn.ts`: _"Lazy: keeps the ~450 kB autumn-js SDK out of the eager isolate startup graph (self-hosted deployments never load it at all)"_ |
+| Paid research admission                       | `return work()` — ungated                  | `billing/researchSpend.ts`                                                                                                                           |
+| Usage settlement                              | early return                               | same file                                                                                                                                            |
+| Rendered-audit credit holds                   | returns no locks, "rendering is unmetered" | `lib/audit/rendering-billing.ts`                                                                                                                     |
+| `whoami` credits line                         | skipped                                    | `mcp/tools/whoami.ts`                                                                                                                                |
+| DataForSEO per-call reservation               | skipped                                    | `lib/dataforseo/client.ts`                                                                                                                           |
+| Scheduled rank checks "paid plan" requirement | skipped                                    | `rank-tracking/services/scheduledRankChecks.ts`                                                                                                      |
 
 That is a genuinely good design, and it is the reason this fork runs at $0 without a payment account.
 
-### But the *import* surface is wide
+### But the _import_ surface is wide
 
-| Metric | Count |
-| --- | --- |
-| Files importing `@/server/billing` | **66** |
-| Files importing `@/server/lib/posthog` | **36** |
-| Test files touching billing / autumn / credits | **76** |
-| Files calling `isHostedServerAuthMode` | **27** |
-| Lines in `billing/subscription.ts` alone | **772** |
+| Metric                                         | Count   |
+| ---------------------------------------------- | ------- |
+| Files importing `@/server/billing`             | **66**  |
+| Files importing `@/server/lib/posthog`         | **36**  |
+| Test files touching billing / autumn / credits | **76**  |
+| Files calling `isHostedServerAuthMode`         | **27**  |
+| Lines in `billing/subscription.ts` alone       | **772** |
 
 66 files means "delete the billing module" is a 66-file refactor with zero runtime benefit — every one of those call sites already no-ops. **Removing it now is pure risk.** That is the central recommendation of this document.
 
@@ -121,12 +121,12 @@ The metering model is exactly the shape the agency needs for its own budget, and
 
 **Design lessons already encoded (reuse these, don't relearn them):**
 
-| Comment in the code | What it means for the agency |
-| --- | --- |
-| *"A metering failure must not discard completed research"* | a budget write failure must never lose a finished cycle |
-| *"Autumn track has no idempotency key. Do not replay an uncertain charge."* | our budget writes need a hint, not a retry loop |
-| *"a caller that can't gate surfaces an error rather than hanging"* (2026-07-06 incident) | never block a scheduler tick on a budget service |
-| *"the first start of a tick is always admitted"* | budget admission must never starve the scheduler |
+| Comment in the code                                                                      | What it means for the agency                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| _"A metering failure must not discard completed research"_                               | a budget write failure must never lose a finished cycle |
+| _"Autumn track has no idempotency key. Do not replay an uncertain charge."_              | our budget writes need a hint, not a retry loop         |
+| _"a caller that can't gate surfaces an error rather than hanging"_ (2026-07-06 incident) | never block a scheduler tick on a budget service        |
+| _"the first start of a tick is always admitted"_                                         | budget admission must never starve the scheduler        |
 
 **Recommendation for Step 4's `agency_runs.budget_usd`:** keep the hold/settle API shape, swap the balance source from Autumn to `agency_runs.spent_usd`. The `BillingCustomerContext` type stays — it is the identity tuple threaded through 66 files, and it costs nothing.
 
@@ -153,7 +153,7 @@ One caveat: `dub.ts` writes KV pins and is called from the billing webhook and a
 
 `lib/posthog.ts` — 36 importing files. Returns `null` when `POSTHOG_PUBLIC_KEY`/`POSTHOG_HOST` are unset, so every `captureServerEvent` is a no-op. Error tracking deliberately strips messages:
 
-> *"its type, AppError code and stack frames, never its message. Messages can quote customer content (DataForSEO echoes request params, failed queries print their values, model errors include output)"*
+> _"its type, AppError code and stack frames, never its message. Messages can quote customer content (DataForSEO echoes request params, failed queries print their values, model errors include output)"_
 
 That redaction design is worth keeping regardless of provider.
 
@@ -186,25 +186,28 @@ Ranked by impact on the agency build. This is the section that changes plans.
 ```ts
 // src/server/features/reports/shareAccess.ts
 export function sharesEnabled(): Promise<boolean> {
-  return usesBetterAuthServer();   // hosted or password mode only
+  return usesBetterAuthServer(); // hosted or password mode only
 }
 ```
 
 ```ts
 // ReportService.ts:255
-if (!(await sharesEnabled())) throw new AppError("VALIDATION_ERROR",
-  "Sharing is only available on hosted OpenSEO.");
+if (!(await sharesEnabled()))
+  throw new AppError(
+    "VALIDATION_ERROR",
+    "Sharing is only available on hosted OpenSEO.",
+  );
 ```
 
 With `AUTH_MODE=local_noauth`, a client report **cannot be shared by link**. The reports themselves generate fine and `save_report` works — only the public link is refused.
 
 This matters because the agency's deliverable is a report a client can open. Three options:
 
-| Option | Cost | Fit |
-| --- | --- | --- |
-| **A. Run `AUTH_MODE=password`** | free, config only | good — sharing works as designed, and you get a real login boundary |
-| **B. Self-host share path** — HMAC-signed link, no session | ~80 L | best long-term; no accounts needed for readers |
-| **C. Deliver the report as a file** (HTML/PDF export) | ~40 L | adequate, but loses the live link |
+| Option                                                     | Cost              | Fit                                                                 |
+| ---------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| **A. Run `AUTH_MODE=password`**                            | free, config only | good — sharing works as designed, and you get a real login boundary |
+| **B. Self-host share path** — HMAC-signed link, no session | ~80 L             | best long-term; no accounts needed for readers                      |
+| **C. Deliver the report as a file** (HTML/PDF export)      | ~40 L             | adequate, but loses the live link                                   |
 
 Recommendation: **A now, B when the agency loop ships.** Option A also removes the "no auth boundary on port 3001" risk flagged in Step 2.
 
@@ -216,13 +219,13 @@ Impact: **static audit only** — no JS-rendered page analysis. The Step 2 crawl
 
 ### 7.3 Everything else is cleanly gated
 
-| Restriction | Gate | Impact |
-| --- | --- | --- |
-| Feature flags | `env.FLAGS` only bound in hosted deploy; `isFeatureFlagOn` returns false without it | none — "nothing may depend on one being on" |
-| SAM (in-app agent) | needs `OPENROUTER_API_KEY`; self-host checked explicitly | none — the agency runtime replaces it |
-| Guest accounts, account deletion, Turnstile, ChatGPT sign-in | hosted-only branches | none |
-| Stripe Projects endpoints | 404 without signing secret | none |
-| Google OAuth (GSC/GA4) | needs own `GOOGLE_CLIENT_ID` / `SECRET` | **free to fix** — unlocks 11 tools |
+| Restriction                                                  | Gate                                                                                | Impact                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| Feature flags                                                | `env.FLAGS` only bound in hosted deploy; `isFeatureFlagOn` returns false without it | none — "nothing may depend on one being on" |
+| SAM (in-app agent)                                           | needs `OPENROUTER_API_KEY`; self-host checked explicitly                            | none — the agency runtime replaces it       |
+| Guest accounts, account deletion, Turnstile, ChatGPT sign-in | hosted-only branches                                                                | none                                        |
+| Stripe Projects endpoints                                    | 404 without signing secret                                                          | none                                        |
+| Google OAuth (GSC/GA4)                                       | needs own `GOOGLE_CLIENT_ID` / `SECRET`                                             | **free to fix** — unlocks 11 tools          |
 
 ### 7.4 One hosted module sits on a core path — verify, don't assume
 
@@ -234,36 +237,36 @@ Impact: **static audit only** — no JS-rendered page analysis. The Step 2 crawl
 
 ### RETAIN — do not touch
 
-| Component | Why |
-| --- | --- |
-| `isHostedServerAuthMode()` seam + `runtime-env.ts` | the reason the fork runs at $0 |
-| `BillingCustomerContext` type | identity tuple in 66 files; removing it is pure churn |
-| `shared/billing.ts` pricing primitives | already used by provider metering; harmless, reusable |
-| `dataforseo/pricing.ts` (11.8 kB, tested) | real provider cost basis — the agency estimator should read it, not invent numbers |
-| `featureFlags.ts` | inert without `FLAGS`; no action needed |
-| `shared/billing-credit-features.ts` | a ready-made task taxonomy |
-| `lib/posthog.ts` redaction logic | sound regardless of provider |
+| Component                                          | Why                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `isHostedServerAuthMode()` seam + `runtime-env.ts` | the reason the fork runs at $0                                                     |
+| `BillingCustomerContext` type                      | identity tuple in 66 files; removing it is pure churn                              |
+| `shared/billing.ts` pricing primitives             | already used by provider metering; harmless, reusable                              |
+| `dataforseo/pricing.ts` (11.8 kB, tested)          | real provider cost basis — the agency estimator should read it, not invent numbers |
+| `featureFlags.ts`                                  | inert without `FLAGS`; no action needed                                            |
+| `shared/billing-credit-features.ts`                | a ready-made task taxonomy                                                         |
+| `lib/posthog.ts` redaction logic                   | sound regardless of provider                                                       |
 
 ### DISABLE — configuration, no code
 
-| Component | How |
-| --- | --- |
-| Autumn billing | already off via `AUTH_MODE=local_noauth` |
-| Dub referrals, Meta CAPI | leave `DUB_API_KEY`, `META_*` unset |
-| Trustpilot invitations | leave unset |
-| Loops emails | leave `LOOPS_API_KEY` unset (verified no-op) |
-| Stripe Projects | leave signing secret unset → 404 |
-| **Self-host heartbeat** | **set `DO_NOT_TRACK=1`** — this one is currently ON |
+| Component                | How                                                 |
+| ------------------------ | --------------------------------------------------- |
+| Autumn billing           | already off via `AUTH_MODE=local_noauth`            |
+| Dub referrals, Meta CAPI | leave `DUB_API_KEY`, `META_*` unset                 |
+| Trustpilot invitations   | leave unset                                         |
+| Loops emails             | leave `LOOPS_API_KEY` unset (verified no-op)        |
+| Stripe Projects          | leave signing secret unset → 404                    |
+| **Self-host heartbeat**  | **set `DO_NOT_TRACK=1`** — this one is currently ON |
 
 ### ADAPT — small, high-value
 
-| # | Change | Size | Why |
-| --- | --- | --- | --- |
-| A1 | `AUTH_MODE=password` (or a self-host share path) | config / ~80 L | **unblocks client report sharing** |
-| A2 | Agency budget on the hold/settle shape, balance from `agency_runs` | ~120 L | reuses hardened metering; no new model |
-| A3 | `shared/brand.ts` consumed by `buildDashboardUrl`, `mcp/urls.ts`, report template, emails | ~100 L | stops "OpenSEO" leaking to clients |
-| A4 | `whoami` reports agency budget; drop `readOnlyHint: false` | ~15 L | it currently advertises a billing side effect that cannot happen |
-| A5 | Read `dataforseo/pricing.ts` in the agency cost estimator | ~30 L | no invented prices |
+| #   | Change                                                                                    | Size           | Why                                                              |
+| --- | ----------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------- |
+| A1  | `AUTH_MODE=password` (or a self-host share path)                                          | config / ~80 L | **unblocks client report sharing**                               |
+| A2  | Agency budget on the hold/settle shape, balance from `agency_runs`                        | ~120 L         | reuses hardened metering; no new model                           |
+| A3  | `shared/brand.ts` consumed by `buildDashboardUrl`, `mcp/urls.ts`, report template, emails | ~100 L         | stops "OpenSEO" leaking to clients                               |
+| A4  | `whoami` reports agency budget; drop `readOnlyHint: false`                                | ~15 L          | it currently advertises a billing side effect that cannot happen |
+| A5  | Read `dataforseo/pricing.ts` in the agency cost estimator                                 | ~30 L          | no invented prices                                               |
 
 ### REMOVE LATER — after Phase A ships, never in this phase
 
@@ -275,14 +278,14 @@ Impact: **static audit only** — no JS-rendered page analysis. The Step 2 crawl
 
 ## 9. Risk register
 
-| Risk | Severity | Mitigation |
-| --- | --- | --- |
-| Client report cannot be shared (7.1) | **high** | A1, before any client work |
-| Heartbeat sends install telemetry by default | medium | `DO_NOT_TRACK=1` in `.env.local` |
-| "OpenSEO" reaches clients via MCP output and links | medium | A3 |
-| Deleting billing breaks 66 importers | medium | don't delete — that's this phase's rule |
-| `AUTUMN_SECRET_KEY` accidentally set → billing attempts | low | never set it; `local_noauth` also short-circuits |
-| MIT notice dropped during rebrand | low | keep `LICENSE`; add a NOTICE line |
+| Risk                                                    | Severity | Mitigation                                       |
+| ------------------------------------------------------- | -------- | ------------------------------------------------ |
+| Client report cannot be shared (7.1)                    | **high** | A1, before any client work                       |
+| Heartbeat sends install telemetry by default            | medium   | `DO_NOT_TRACK=1` in `.env.local`                 |
+| "OpenSEO" reaches clients via MCP output and links      | medium   | A3                                               |
+| Deleting billing breaks 66 importers                    | medium   | don't delete — that's this phase's rule          |
+| `AUTUMN_SECRET_KEY` accidentally set → billing attempts | low      | never set it; `local_noauth` also short-circuits |
+| MIT notice dropped during rebrand                       | low      | keep `LICENSE`; add a NOTICE line                |
 
 ---
 

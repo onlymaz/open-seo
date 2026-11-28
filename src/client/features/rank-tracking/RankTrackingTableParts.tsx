@@ -104,7 +104,8 @@ export function DeviceRankCell({
           }
         />
         <TooltipContent>
-          Checked on Google: Dropped outside the top 40 results (previously #{previousPosition})
+          Checked on Google: Dropped outside the top 40 results (previously #
+          {previousPosition})
         </TooltipContent>
       </Tooltip>
     );

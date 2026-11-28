@@ -43,12 +43,17 @@ async function rpc(method, params) {
     for (const line of dataLines) {
       try {
         const parsed = JSON.parse(line);
-        if (parsed.id === rpcId) return { ok: true, status: res.status, payload: parsed };
+        if (parsed.id === rpcId)
+          return { ok: true, status: res.status, payload: parsed };
       } catch {
         /* ignore keep-alives */
       }
     }
-    return { ok: false, status: res.status, error: `no JSON-RPC payload in SSE: ${text.slice(0, 400)}` };
+    return {
+      ok: false,
+      status: res.status,
+      error: `no JSON-RPC payload in SSE: ${text.slice(0, 400)}`,
+    };
   }
   try {
     return { ok: true, status: res.status, payload: JSON.parse(text) };
@@ -73,16 +78,27 @@ async function notify(method) {
 /** Collapse an MCP tool result into a verdict the matrix can consume. */
 function judge(name, res) {
   if (!res.ok) {
-    return { tool: name, verdict: "error", detail: `HTTP ${res.status}: ${res.error}` };
+    return {
+      tool: name,
+      verdict: "error",
+      detail: `HTTP ${res.status}: ${res.error}`,
+    };
   }
   const { payload } = res;
   if (payload.error) {
     const msg = payload.error.message ?? JSON.stringify(payload.error);
     const isAuth = /unauthor|forbidden|401|403|scope/i.test(msg);
-    const isMissingKey = /DATAFORSEO_API_KEY|API key|apiKey|credential|not connected|connect/i.test(msg);
+    const isMissingKey =
+      /DATAFORSEO_API_KEY|API key|apiKey|credential|not connected|connect/i.test(
+        msg,
+      );
     return {
       tool: name,
-      verdict: isAuth ? "blocked-auth" : isMissingKey ? "blocked-credential" : "error",
+      verdict: isAuth
+        ? "blocked-auth"
+        : isMissingKey
+          ? "blocked-credential"
+          : "error",
       detail: msg.slice(0, 400),
     };
   }
@@ -90,7 +106,8 @@ function judge(name, res) {
   const content = Array.isArray(result.content) ? result.content : [];
   const text = content.map((c) => c.text ?? "").join("\n");
   if (result.isError) {
-    const isMissingKey = /DATAFORSEO|API key|credential|not connected|connect/i.test(text);
+    const isMissingKey =
+      /DATAFORSEO|API key|credential|not connected|connect/i.test(text);
     return {
       tool: name,
       verdict: isMissingKey ? "blocked-credential" : "tool-error",
@@ -107,7 +124,9 @@ function judge(name, res) {
 }
 
 function extractProjectId(raw) {
-  const m = raw.match(/"id"\s*:\s*"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"/i);
+  const m = raw.match(
+    /"id"\s*:\s*"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"/i,
+  );
   return m ? m[1] : null;
 }
 
@@ -127,7 +146,10 @@ const main = async () => {
   if (!init.ok) {
     report.fatal = `initialize failed: ${JSON.stringify(init).slice(0, 500)}`;
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, "mcp-runtime-probe.json"), JSON.stringify(report, null, 2));
+    writeFileSync(
+      join(outDir, "mcp-runtime-probe.json"),
+      JSON.stringify(report, null, 2),
+    );
     console.log(JSON.stringify(report, null, 2));
     process.exit(1);
   }
@@ -168,24 +190,43 @@ const main = async () => {
     ["get_project_context", withProject({})],
     ["list_saved_keywords", withProject({})],
     ["get_domain_overview", withProject({ domain: "text-humanize.com" })],
-    ["get_serp_results", withProject({ queries: [{ keyword: "humanize ai text" }] })],
-    ["research_keywords", withProject({ seeds: [{ seed: "humanize ai text" }] })],
+    [
+      "get_serp_results",
+      withProject({ queries: [{ keyword: "humanize ai text" }] }),
+    ],
+    [
+      "research_keywords",
+      withProject({ seeds: [{ seed: "humanize ai text" }] }),
+    ],
     ["get_backlinks_overview", withProject({ target: "text-humanize.com" })],
     ["get_audit_status", withProject({})],
     ["run_site_audit", withProject({ url: "https://text-humanize.com" })],
     ["get_audit_status", withProject({})],
     ["get_search_console_performance", withProject({})],
     ["get_google_analytics_organic_overview", withProject({})],
-    ["submit_indexnow_urls", withProject({ urls: ["https://text-humanize.com"] })],
+    [
+      "submit_indexnow_urls",
+      withProject({ urls: ["https://text-humanize.com"] }),
+    ],
     ["get_rank_tracker", withProject({})],
     ["get_keyword_metrics", withProject({ keywords: ["humanize ai text"] })],
-    ["get_domain_keyword_suggestions", withProject({ domain: "text-humanize.com" })],
-    ["search_local_businesses", withProject({ query: "seo agency", near: { latitude: 33.5731, longitude: -7.5898, radiusKm: 5 } })],
+    [
+      "get_domain_keyword_suggestions",
+      withProject({ domain: "text-humanize.com" }),
+    ],
+    [
+      "search_local_businesses",
+      withProject({
+        query: "seo agency",
+        near: { latitude: 33.5731, longitude: -7.5898, radiusKm: 5 },
+      }),
+    ],
     ["whoami", {}],
   ];
 
   if (!projectId) {
-    report.note = "create_project returned no parseable id; provider calls run without projectId";
+    report.note =
+      "create_project returned no parseable id; provider calls run without projectId";
   }
 
   for (const [name, args] of calls) {
@@ -201,14 +242,22 @@ const main = async () => {
   report.finishedAt = new Date().toISOString();
 
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "mcp-runtime-probe.json"), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ toolsListed: report.toolsListed, summary: report.summary, projectId }, null, 2));
-  for (const r of results) console.log(`${r.verdict.padEnd(20)} ${r.tool}  ${r.detail.slice(0, 120)}`);
+  writeFileSync(
+    join(outDir, "mcp-runtime-probe.json"),
+    JSON.stringify(report, null, 2),
+  );
+  console.log(
+    JSON.stringify(
+      { toolsListed: report.toolsListed, summary: report.summary, projectId },
+      null,
+      2,
+    ),
+  );
+  for (const r of results)
+    console.log(`${r.verdict.padEnd(20)} ${r.tool}  ${r.detail.slice(0, 120)}`);
 };
 
 main().catch((err) => {
   console.error("probe crashed:", err);
   process.exit(1);
 });
-
-

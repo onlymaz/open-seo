@@ -12,9 +12,7 @@
         {
           "src": "https://openseo.so/android-chrome-512x512.png",
           "mimeType": "image/png",
-          "sizes": [
-            "512x512"
-          ]
+          "sizes": ["512x512"]
         }
       ]
     },
@@ -26,10 +24,7 @@
   },
   "toolsListed": 85,
   "toolsParsedStatically": 87,
-  "phantomTools": [
-    "show_search_console_performance",
-    "show_serp_results"
-  ],
+  "phantomTools": ["show_search_console_performance", "show_serp_results"],
   "unparsedTools": [],
   "tools": {
     "byClassification": {

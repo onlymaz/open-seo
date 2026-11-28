@@ -9,8 +9,10 @@ import {
 } from "@/serverFunctions/checkup";
 
 const PLAIN_ERRORS: Record<string, string> = {
-  NO_WEBSITE: "The last weekly check was skipped: this project has no website address.",
-  AUDIT_ALREADY_RUNNING: "The last weekly check was skipped because a check was already running.",
+  NO_WEBSITE:
+    "The last weekly check was skipped: this project has no website address.",
+  AUDIT_ALREADY_RUNNING:
+    "The last weekly check was skipped because a check was already running.",
 };
 
 /** "Check my site every week": the free autopilot. */
@@ -27,9 +29,7 @@ export function AutopilotCard({ projectId }: { projectId: string }) {
     onSuccess: (schedule) => {
       queryClient.setQueryData(queryKey, schedule);
       toast.success(
-        schedule.enabled
-          ? "Weekly check-up is on"
-          : "Weekly check-up is off",
+        schedule.enabled ? "Weekly check-up is on" : "Weekly check-up is off",
       );
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),

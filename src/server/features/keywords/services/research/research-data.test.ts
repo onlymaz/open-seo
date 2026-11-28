@@ -54,30 +54,58 @@ describe("detectAutocompleteIntent", () => {
   it("classifies transactional keywords correctly", () => {
     expect(detectAutocompleteIntent("free seo tool")).toBe("transactional");
     expect(detectAutocompleteIntent("ai detector app")).toBe("transactional");
-    expect(detectAutocompleteIntent("download video editor")).toBe("transactional");
-    expect(detectAutocompleteIntent("text humanizer online")).toBe("transactional");
-    expect(detectAutocompleteIntent("meta description generator")).toBe("transactional");
-    expect(detectAutocompleteIntent("image to pdf converter")).toBe("transactional");
+    expect(detectAutocompleteIntent("download video editor")).toBe(
+      "transactional",
+    );
+    expect(detectAutocompleteIntent("text humanizer online")).toBe(
+      "transactional",
+    );
+    expect(detectAutocompleteIntent("meta description generator")).toBe(
+      "transactional",
+    );
+    expect(detectAutocompleteIntent("image to pdf converter")).toBe(
+      "transactional",
+    );
   });
 
   it("classifies informational keywords correctly", () => {
-    expect(detectAutocompleteIntent("how to improve ctr")).toBe("informational");
-    expect(detectAutocompleteIntent("what is canonical tag")).toBe("informational");
-    expect(detectAutocompleteIntent("seo audit guide for beginners")).toBe("informational");
-    expect(detectAutocompleteIntent("nextjs routing tutorial")).toBe("informational");
-    expect(detectAutocompleteIntent("why technical seo matters")).toBe("informational");
+    expect(detectAutocompleteIntent("how to improve ctr")).toBe(
+      "informational",
+    );
+    expect(detectAutocompleteIntent("what is canonical tag")).toBe(
+      "informational",
+    );
+    expect(detectAutocompleteIntent("seo audit guide for beginners")).toBe(
+      "informational",
+    );
+    expect(detectAutocompleteIntent("nextjs routing tutorial")).toBe(
+      "informational",
+    );
+    expect(detectAutocompleteIntent("why technical seo matters")).toBe(
+      "informational",
+    );
   });
 
   it("classifies commercial keywords correctly", () => {
-    expect(detectAutocompleteIntent("best rank tracking software")).toBe("commercial");
-    expect(detectAutocompleteIntent("screaming frog review")).toBe("commercial");
+    expect(detectAutocompleteIntent("best rank tracking software")).toBe(
+      "commercial",
+    );
+    expect(detectAutocompleteIntent("screaming frog review")).toBe(
+      "commercial",
+    );
     expect(detectAutocompleteIntent("semrush vs ahrefs")).toBe("commercial");
-    expect(detectAutocompleteIntent("compare backlink checkers")).toBe("commercial");
-    expect(detectAutocompleteIntent("surfer seo alternative")).toBe("commercial");
+    expect(detectAutocompleteIntent("compare backlink checkers")).toBe(
+      "commercial",
+    );
+    expect(detectAutocompleteIntent("surfer seo alternative")).toBe(
+      "commercial",
+    );
   });
 
   it("classifies unclassified keywords as unknown", () => {
-    expect(detectAutocompleteIntent("search engine optimization")).toBe("unknown");
+    expect(detectAutocompleteIntent("search engine optimization")).toBe(
+      "unknown",
+    );
     expect(detectAutocompleteIntent("website audit")).toBe("unknown");
   });
 });
@@ -93,7 +121,11 @@ describe("fetchGoogleAutocompleteKeywords", () => {
           ok: true,
           json: async () => [
             "seo free",
-            ["free seo audit", "free seo tool online", "seo tool free download"],
+            [
+              "free seo audit",
+              "free seo tool online",
+              "seo tool free download",
+            ],
           ],
         };
       }
@@ -109,10 +141,7 @@ describe("fetchGoogleAutocompleteKeywords", () => {
       if (urlStr.includes("vs")) {
         return {
           ok: true,
-          json: async () => [
-            "seo vs",
-            ["seo vs sem", "seo vs ppc compare"],
-          ],
+          json: async () => ["seo vs", ["seo vs sem", "seo vs ppc compare"]],
         };
       }
       return {
@@ -144,7 +173,12 @@ describe("fetchGoogleAutocompleteKeywords", () => {
       expect(row.keywordDifficulty).toBeNull();
       expect(row.cpc).toBeNull();
       expect(row.competition).toBeNull();
-      expect(["transactional", "informational", "commercial", "unknown"]).toContain(row.intent);
+      expect([
+        "transactional",
+        "informational",
+        "commercial",
+        "unknown",
+      ]).toContain(row.intent);
     }
 
     // Spot-check intent detection on returned rows
@@ -174,17 +208,39 @@ describe("fetchGoogleAutocompleteKeywords", () => {
 
 describe("isDataforseoCredentialsError", () => {
   it("identifies AppError auth failures", () => {
-    expect(isDataforseoCredentialsError(new AppError("DATAFORSEO_AUTH_FAILED", "Auth failed"))).toBe(true);
-    expect(isDataforseoCredentialsError(new AppError("AUTH_CONFIG_MISSING", "Config missing"))).toBe(true);
-    expect(isDataforseoCredentialsError(new AppError("UNAUTHENTICATED", "Unauthenticated"))).toBe(true);
-    expect(isDataforseoCredentialsError(new AppError("NOT_FOUND", "Not found"))).toBe(false);
+    expect(
+      isDataforseoCredentialsError(
+        new AppError("DATAFORSEO_AUTH_FAILED", "Auth failed"),
+      ),
+    ).toBe(true);
+    expect(
+      isDataforseoCredentialsError(
+        new AppError("AUTH_CONFIG_MISSING", "Config missing"),
+      ),
+    ).toBe(true);
+    expect(
+      isDataforseoCredentialsError(
+        new AppError("UNAUTHENTICATED", "Unauthenticated"),
+      ),
+    ).toBe(true);
+    expect(
+      isDataforseoCredentialsError(new AppError("NOT_FOUND", "Not found")),
+    ).toBe(false);
   });
 
   it("identifies standard errors with credential/auth keywords", () => {
-    expect(isDataforseoCredentialsError(new Error("Missing DATAFORSEO_API_KEY"))).toBe(true);
-    expect(isDataforseoCredentialsError(new Error("Integration not configured"))).toBe(true);
-    expect(isDataforseoCredentialsError(new Error("DataForSEO HTTP 401"))).toBe(true);
-    expect(isDataforseoCredentialsError(new Error("Network connection reset"))).toBe(false);
+    expect(
+      isDataforseoCredentialsError(new Error("Missing DATAFORSEO_API_KEY")),
+    ).toBe(true);
+    expect(
+      isDataforseoCredentialsError(new Error("Integration not configured")),
+    ).toBe(true);
+    expect(isDataforseoCredentialsError(new Error("DataForSEO HTTP 401"))).toBe(
+      true,
+    );
+    expect(
+      isDataforseoCredentialsError(new Error("Network connection reset")),
+    ).toBe(false);
   });
 });
 
@@ -212,7 +268,10 @@ describe("fetchResearchRowsBySource fallback behavior", () => {
 
   it("falls back to Google Autocomplete when DataForSEO throws an auth failure", async () => {
     mockDataforseoClient.keywords.ideas.mockRejectedValue(
-      new AppError("DATAFORSEO_AUTH_FAILED", "DataForSEO authentication failed"),
+      new AppError(
+        "DATAFORSEO_AUTH_FAILED",
+        "DataForSEO authentication failed",
+      ),
     );
 
     const rows = await fetchResearchRowsBySource(
@@ -233,7 +292,9 @@ describe("fetchResearchRowsBySource fallback behavior", () => {
 
   it("falls back to Google Autocomplete in fetchGoogleAdsResearchRows on auth failure", async () => {
     mockDataforseoClient.keywords.adsIdeas.mockRejectedValue(
-      new Error("DataForSEO HTTP 401 on /v3/keywords_data/google_ads/keywords_for_keywords/live"),
+      new Error(
+        "DataForSEO HTTP 401 on /v3/keywords_data/google_ads/keywords_for_keywords/live",
+      ),
     );
 
     const rows = await fetchGoogleAdsResearchRows(

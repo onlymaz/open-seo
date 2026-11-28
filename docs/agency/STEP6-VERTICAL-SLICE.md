@@ -30,14 +30,14 @@ The run row is the only channel between roles. No agent calls another agent, no 
 
 ## 2. Roles as code
 
-| Role | File | What it does | What it deliberately does not do |
-| --- | --- | --- | --- |
-| Director | `src/server/agency/director.ts` | `normalizeTargetUrl`, `planObjective`, `startRun`, `buildDirectorSummary` | Does not crawl, does not score the site. URL validation is **structural** only; the authoritative private-IP/DNS check stays in `AuditService.startAudit`. |
-| Specialist | `src/server/agency/audit-specialist.ts` | `startAuditTask`, `collectAuditTask` — calls `AuditService.startAudit`, then `getStatus` until terminal, then harvests `getAuditIssueGroups` + `listAuditIssues` | Does not decide whether findings are trustworthy. |
-| Quality Controller | `src/server/agency/quality.ts` | `reviewFindings` — one decision per finding, one verdict per collection | Does not judge SEO merit or writing quality. Rejected findings are **kept**, with the reason. |
-| Orchestrator | `src/server/agency/orchestrator.ts` | `tickRun`, `sweepDueRuns`, `runObjective` — one task per call | Never runs two steps in one call, so a crash can never skip a step. |
-| Store | `src/server/agency/repository.ts` | D1/Postgres reads and writes; `createRunWithPlan` is atomic | Holds no state in memory. |
-| Runtime | `src/server/agency/runtime.ts` | The one place the interfaces meet real OpenSEO services | Not imported by tests. |
+| Role               | File                                    | What it does                                                                                                                                                     | What it deliberately does not do                                                                                                                           |
+| ------------------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Director           | `src/server/agency/director.ts`         | `normalizeTargetUrl`, `planObjective`, `startRun`, `buildDirectorSummary`                                                                                        | Does not crawl, does not score the site. URL validation is **structural** only; the authoritative private-IP/DNS check stays in `AuditService.startAudit`. |
+| Specialist         | `src/server/agency/audit-specialist.ts` | `startAuditTask`, `collectAuditTask` — calls `AuditService.startAudit`, then `getStatus` until terminal, then harvests `getAuditIssueGroups` + `listAuditIssues` | Does not decide whether findings are trustworthy.                                                                                                          |
+| Quality Controller | `src/server/agency/quality.ts`          | `reviewFindings` — one decision per finding, one verdict per collection                                                                                          | Does not judge SEO merit or writing quality. Rejected findings are **kept**, with the reason.                                                              |
+| Orchestrator       | `src/server/agency/orchestrator.ts`     | `tickRun`, `sweepDueRuns`, `runObjective` — one task per call                                                                                                    | Never runs two steps in one call, so a crash can never skip a step.                                                                                        |
+| Store              | `src/server/agency/repository.ts`       | D1/Postgres reads and writes; `createRunWithPlan` is atomic                                                                                                      | Holds no state in memory.                                                                                                                                  |
+| Runtime            | `src/server/agency/runtime.ts`          | The one place the interfaces meet real OpenSEO services                                                                                                          | Not imported by tests.                                                                                                                                     |
 
 ### Why deterministic, not an LLM
 
@@ -60,14 +60,14 @@ Run statuses: `planning` → `awaiting_external` (crawl in flight) → `running`
 
 The Quality Controller checks each finding against the record it came from:
 
-| Check | Fails when |
-| --- | --- |
-| Evidence parses | `evidence_json` is malformed or not a `site_audit` record |
-| Audit matches | the evidence cites a different audit id than the task's `provider_ref` |
-| Count is real | `count < 1` (an "issue" affecting nothing) |
-| URLs are on-site | any sample URL's host differs from the target host (`www.` normalised) |
-| Severity is known | severity is outside `critical` / `warning` / `info` |
-| Crawl finished | the crawl reported `failed` → verdict downgraded to `warn`, not `fail` |
+| Check             | Fails when                                                             |
+| ----------------- | ---------------------------------------------------------------------- |
+| Evidence parses   | `evidence_json` is malformed or not a `site_audit` record              |
+| Audit matches     | the evidence cites a different audit id than the task's `provider_ref` |
+| Count is real     | `count < 1` (an "issue" affecting nothing)                             |
+| URLs are on-site  | any sample URL's host differs from the target host (`www.` normalised) |
+| Severity is known | severity is outside `critical` / `warning` / `info`                    |
+| Crawl finished    | the crawl reported `failed` → verdict downgraded to `warn`, not `fail` |
 
 Verdicts:
 
@@ -87,12 +87,12 @@ A clean audit is a distinct outcome from an untrustworthy one: zero findings + c
 
 Four project-scoped tools, registered in `registerOpenSeoTools` (so they also reach the Every App gateway):
 
-| Tool | Kind | Notes |
-| --- | --- | --- |
+| Tool               | Kind  | Notes                                                                                                               |
+| ------------------ | ----- | ------------------------------------------------------------------------------------------------------------------- |
 | `agency_start_run` | write | Plans the run and starts the first step. `maxSteps: 3` so the call returns parked on the crawl instead of blocking. |
-| `agency_tick_run` | write | Advances exactly one step. Safe to repeat. |
-| `agency_get_run` | read | Full snapshot: run, tasks, findings with parsed evidence, events. |
-| `agency_list_runs` | read | Recent runs for a project with the next scheduled action. |
+| `agency_tick_run`  | write | Advances exactly one step. Safe to repeat.                                                                          |
+| `agency_get_run`   | read  | Full snapshot: run, tasks, findings with parsed evidence, events.                                                   |
+| `agency_list_runs` | read  | Recent runs for a project with the next scheduled action.                                                           |
 
 Advertised tool count moves 85 → **89**. The Phase 2 capability matrix counts tools that existed then; it is not invalidated, just dated.
 
@@ -108,9 +108,10 @@ Verification is in two clearly separated tiers.
 
 Result: **5 files / 325 tests passed** (19 of them agency tests).
 
-The fixture gateway returns fixed issue groups; the in-memory store replaces D1. These tests prove the *orchestration*: task order, parking on an async crawl, evidence harvesting, QC decisions, the fail/warn/pass branches, terminal-run immobility, and that the event trace never contains a publish/send/email event. They prove nothing about a live crawl — hence the second tier.
+The fixture gateway returns fixed issue groups; the in-memory store replaces D1. These tests prove the _orchestration_: task order, parking on an async crawl, evidence harvesting, QC decisions, the fail/warn/pass branches, terminal-run immobility, and that the event trace never contains a publish/send/email event. They prove nothing about a live crawl — hence the second tier.
 
 Also asserted by the suite:
+
 - `schema-parity.test.ts` — the 4 tables are identical across sqlite and Postgres (columns, nullability, defaults, enums, PKs, unique tuples, FKs).
 - `output-schema-contract.test.ts` — each tool's declared output schema accepts what its handler actually returns.
 

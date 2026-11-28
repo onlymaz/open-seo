@@ -62,7 +62,7 @@ function sameSite(url: string, site: string | null): boolean {
   return hostOf(url) === hostOf(site);
 }
 
-type HistoryEntry =Awaited<ReturnType<typeof AuditService.getHistory>>[number];
+type HistoryEntry = Awaited<ReturnType<typeof AuditService.getHistory>>[number];
 
 function toView(audit: HistoryEntry): CheckView {
   return {
@@ -90,7 +90,8 @@ export const getCheckup = createServerFn({ method: "POST" })
     // agency test run, say); the check-up only reads and compares checks of
     // the project's own website, or of the most recent site when it has none.
     const site =
-      context.project.domain ?? (history[0] ? hostOf(history[0].startUrl) : null);
+      context.project.domain ??
+      (history[0] ? hostOf(history[0].startUrl) : null);
     const ofSite = history.filter((audit) => sameSite(audit.startUrl, site));
     const running = ofSite.find((audit) => audit.status === "running");
     const completed = ofSite.filter((audit) => audit.status === "completed");
@@ -124,7 +125,9 @@ export const getCheckup = createServerFn({ method: "POST" })
 
 export type CheckupView = Awaited<ReturnType<typeof getCheckup>>;
 
-function viewSchedule(schedule: Awaited<ReturnType<typeof getCheckupSchedule>>) {
+function viewSchedule(
+  schedule: Awaited<ReturnType<typeof getCheckupSchedule>>,
+) {
   return schedule
     ? {
         enabled: true as const,

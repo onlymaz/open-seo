@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- the platform admin dashboard and its panels */
+/* eslint-disable max-lines, max-lines-per-function -- the platform admin dashboard and its panels */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {

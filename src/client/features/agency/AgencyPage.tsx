@@ -36,14 +36,17 @@ export function AgencyPage({ projectId }: { projectId: string }) {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="flex size-1.5 rounded-full bg-success" />
-              <span className="font-mono text-xs text-muted-foreground">Pipeline status</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                Pipeline status
+              </span>
             </div>
             <h1 className="text-xl font-medium tracking-tight text-foreground">
               Autonomous agent runs
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed">
-              Perceives technical health and search queries, drafts ranking optimizations,
-              validates against Google guidelines, and deploys approved fixes over SSH.
+              Perceives technical health and search queries, drafts ranking
+              optimizations, validates against Google guidelines, and deploys
+              approved fixes over SSH.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -51,7 +54,9 @@ export function AgencyPage({ projectId }: { projectId: string }) {
               <Bot className="size-4 text-muted-foreground" />
               <div className="flex flex-col">
                 <span className="text-xs text-muted-foreground">Status</span>
-                <span className="font-mono font-medium text-foreground">Ready</span>
+                <span className="font-mono font-medium text-foreground">
+                  Ready
+                </span>
               </div>
             </div>
           </div>
@@ -83,9 +88,7 @@ export function AgencyPage({ projectId }: { projectId: string }) {
               projectId={projectId}
               run={run}
               open={run.id === expandedId}
-              onToggle={() =>
-                setOpenRunId(run.id === expandedId ? "" : run.id)
-              }
+              onToggle={() => setOpenRunId(run.id === expandedId ? "" : run.id)}
             />
           ))}
         </ul>
@@ -113,7 +116,8 @@ function StartRunForm({
   const domain = projectsQuery.data?.find((p) => p.id === projectId)?.domain;
   const [url, setUrl] = useState<string | null>(null);
   const [maxPages, setMaxPages] = useState(50);
-  const [missionType, setMissionType] = useState<MissionMode>("autonomous_full");
+  const [missionType, setMissionType] =
+    useState<MissionMode>("autonomous_full");
   const defaultGoal = domain
     ? `Optimize ${domain} for core organic keywords and technical SEO`
     : "Audit core pages, meta tags, and high-intent keywords";
@@ -135,7 +139,9 @@ function StartRunForm({
     onSuccess: (result) => {
       toast.success(result.note);
       onStarted(result.snapshot.run.id);
-      void queryClient.invalidateQueries({ queryKey: ["agencyRuns", projectId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["agencyRuns", projectId],
+      });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
@@ -154,7 +160,8 @@ function StartRunForm({
             Autonomous SEO Command Center
           </h3>
           <p className="text-xs text-muted-foreground">
-            Configure mission parameters and dispatch autonomous AI SEO specialists.
+            Configure mission parameters and dispatch autonomous AI SEO
+            specialists.
           </p>
         </div>
         <Badge variant="outline" className="border-primary/30 text-primary">
@@ -164,7 +171,10 @@ function StartRunForm({
 
       {/* Goal Input Field */}
       <div className="flex flex-col gap-1.5">
-        <label className="font-medium text-xs text-foreground" htmlFor="agency-goal">
+        <label
+          className="font-medium text-xs text-foreground"
+          htmlFor="agency-goal"
+        >
           Primary SEO Objective / Target Keyword Goal
         </label>
         <Input
@@ -175,7 +185,8 @@ function StartRunForm({
           className="bg-background/80 text-sm"
         />
         <span className="text-[11px] text-muted-foreground">
-          Autonomous agents will optimize on-page signals, compare SERP competitors, and align Title/Meta to this goal.
+          Autonomous agents will optimize on-page signals, compare SERP
+          competitors, and align Title/Meta to this goal.
         </span>
       </div>
 
@@ -208,7 +219,8 @@ function StartRunForm({
                 </Badge>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Competitors + On-Page Crawl + Search Console Striking Distance optimization.
+                Competitors + On-Page Crawl + Search Console Striking Distance
+                optimization.
               </div>
             </div>
           </button>
@@ -233,7 +245,8 @@ function StartRunForm({
                 <span>Keyword-to-Blog Publisher</span>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Searches competitor search gaps, drafts 1,200+ word SEO blog with Schema &amp; CTAs, and publishes live.
+                Searches competitor search gaps, drafts 1,200+ word SEO blog
+                with Schema &amp; CTAs, and publishes live.
               </div>
             </div>
           </button>
@@ -258,7 +271,8 @@ function StartRunForm({
                 Competitor Ranking Gap Analysis
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Reverse-engineers top-ranking SERP competitors to uncover content & keyword gaps.
+                Reverse-engineers top-ranking SERP competitors to uncover
+                content & keyword gaps.
               </div>
             </div>
           </button>
@@ -283,7 +297,8 @@ function StartRunForm({
                 Search Console Striking Distance
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Mines GSC queries in positions 4–20 and writes high-converting CTR title & meta tags.
+                Mines GSC queries in positions 4–20 and writes high-converting
+                CTR title & meta tags.
               </div>
             </div>
           </button>
@@ -308,7 +323,8 @@ function StartRunForm({
                 Technical Health Crawl
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Comprehensive site crawl for technical defects, canonicals, status codes, and structural health.
+                Comprehensive site crawl for technical defects, canonicals,
+                status codes, and structural health.
               </div>
             </div>
           </button>

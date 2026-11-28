@@ -35,10 +35,12 @@ export const requireAuthenticatedContext = [
   createMiddleware({ type: "function" }).server(async ({ next, context }) => {
     const authenticatedContext = getAuthenticatedContext(context);
 
-    return withWorkspaceProviderContext(authenticatedContext.organizationId, () =>
-      next({
-        context: authenticatedContext,
-      }),
+    return withWorkspaceProviderContext(
+      authenticatedContext.organizationId,
+      () =>
+        next({
+          context: authenticatedContext,
+        }),
     );
   }),
 ] as const;
@@ -55,14 +57,16 @@ export const requireProjectContext = [
     }
 
     const project = authenticatedContext.project;
-    return withWorkspaceProviderContext(authenticatedContext.organizationId, () =>
-      next({
-        context: {
-          ...authenticatedContext,
-          project,
-          projectId: project.id,
-        },
-      }),
+    return withWorkspaceProviderContext(
+      authenticatedContext.organizationId,
+      () =>
+        next({
+          context: {
+            ...authenticatedContext,
+            project,
+            projectId: project.id,
+          },
+        }),
     );
   }),
 ] as const;

@@ -43,7 +43,11 @@ describe("check-up score", () => {
     expect(
       checkupScore(
         [
-          { issueType: "meta-description-too-long", severity: "info", count: 6 },
+          {
+            issueType: "meta-description-too-long",
+            severity: "info",
+            count: 6,
+          },
           { issueType: "title-too-long", severity: "info", count: 1 },
         ],
         28,

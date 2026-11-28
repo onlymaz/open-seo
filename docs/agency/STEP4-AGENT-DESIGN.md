@@ -57,17 +57,17 @@ Step 2 found the static parser inventing two tools (`show_serp_results`, `show_s
 
 15 SEO-facing skills exist. They map as follows; the rest (13 contributor skills) are irrelevant to the agency.
 
-| Agent | Skills loaded |
-| --- | --- |
-| SEO Director | `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo` |
-| Keyword Research | `keyword-research`, `keyword-clustering` |
-| Technical SEO | `seo-audit`, `verify-local-mcp` |
-| Competitor Intelligence | `competitor-analysis`, `competitive-landscape` |
-| Content & Publishing | **none exist** — gap, see §6.5 |
-| Backlink Outreach | `link-prospecting` |
-| Local SEO | `local-seo` |
-| Analytics | *(none; `seo-report` partially)* |
-| Quality Controller | *(none — deterministic)* |
+| Agent                   | Skills loaded                                                   |
+| ----------------------- | --------------------------------------------------------------- |
+| SEO Director            | `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo` |
+| Keyword Research        | `keyword-research`, `keyword-clustering`                        |
+| Technical SEO           | `seo-audit`, `verify-local-mcp`                                 |
+| Competitor Intelligence | `competitor-analysis`, `competitive-landscape`                  |
+| Content & Publishing    | **none exist** — gap, see §6.5                                  |
+| Backlink Outreach       | `link-prospecting`                                              |
+| Local SEO               | `local-seo`                                                     |
+| Analytics               | _(none; `seo-report` partially)_                                |
+| Quality Controller      | _(none — deterministic)_                                        |
 
 ---
 
@@ -75,13 +75,13 @@ Step 2 found the static parser inventing two tools (`show_serp_results`, `show_s
 
 Every task declares one. This keeps spend proportional to judgment required.
 
-| Mode | What runs | Used by | Cost control |
-| --- | --- | --- | --- |
-| `deterministic` | service call, Zod-validated I/O | crawl, pull GSC, refresh metrics, refresh audit, report render | no model spend; step count only |
-| `bounded-llm` | **one** model call, typed output, no tools | plannning, clustering, prioritisation, synthesis, brief writing | capped by `maxOutputTokens`; idempotency key makes retries free |
-| `agentic` | model + allowlisted tools, hard step cap | Director only, and only in PLAN | `maxSteps` ≤ 8, `maxUsd` per task, kill switch at every step |
+| Mode            | What runs                                  | Used by                                                         | Cost control                                                    |
+| --------------- | ------------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| `deterministic` | service call, Zod-validated I/O            | crawl, pull GSC, refresh metrics, refresh audit, report render  | no model spend; step count only                                 |
+| `bounded-llm`   | **one** model call, typed output, no tools | plannning, clustering, prioritisation, synthesis, brief writing | capped by `maxOutputTokens`; idempotency key makes retries free |
+| `agentic`       | model + allowlisted tools, hard step cap   | Director only, and only in PLAN                                 | `maxSteps` ≤ 8, `maxUsd` per task, kill switch at every step    |
 
-`agentic` is deliberately rare. The SAM Durable Object's own file records a recovery loop that *"burned ~$160/day of OpenRouter spend that never reached"* metering. That is the failure this budget structure exists to prevent — the cap belongs on the task, not on the turn.
+`agentic` is deliberately rare. The SAM Durable Object's own file records a recovery loop that _"burned ~$160/day of OpenRouter spend that never reached"_ metering. That is the failure this budget structure exists to prevent — the cap belongs on the task, not on the turn.
 
 ---
 
@@ -107,19 +107,19 @@ agency_approvals  id, run_id, task_id, reason, requested_at, expires_at,
                   decided_at, decision, decided_by
 ```
 
-`agency_findings` is the one piece of state no existing table provides. Audits are **snapshots** — `auditIssues` rows belong to one crawl and are replaced next crawl. An agency needs the through-line: *this issue was found on 3 Nov, fixed on 10 Nov, still absent on 17 Nov.* That lifecycle is what makes the Technical agent's work verifiable instead of decorative.
+`agency_findings` is the one piece of state no existing table provides. Audits are **snapshots** — `auditIssues` rows belong to one crawl and are replaced next crawl. An agency needs the through-line: _this issue was found on 3 Nov, fixed on 10 Nov, still absent on 17 Nov._ That lifecycle is what makes the Technical agent's work verifiable instead of decorative.
 
 ### 3.2 Reused
 
-| Existing | Used as |
-| --- | --- |
+| Existing                                                                   | Used as                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `project_context_sections` (`key`, `content`, `updatedBy: user\|sam\|mcp`) | shared brand/client memory every agent reads. Needs `agency` added to the enum |
-| `project_competitors` (normalized host, upsert on `(project, domain)`) | competitor registry, already deduplicated |
-| `audits` / `auditPages` / `auditIssues` / `auditLighthouseResults` | raw evidence for Technical + QC |
-| `aiRuns` / `aiObservations` / `aiSources` | AI-visibility evidence for Competitor |
-| rank tracking runs + snapshots | rank evidence for Keyword |
-| `reports` (has a **`skill`** column) | client deliverable; `skill` records which playbook produced it |
-| `data_refresh_claims` (`key`, `token`, `nextAttemptAt`) | the claim-before-work pattern the scheduler reuses |
+| `project_competitors` (normalized host, upsert on `(project, domain)`)     | competitor registry, already deduplicated                                      |
+| `audits` / `auditPages` / `auditIssues` / `auditLighthouseResults`         | raw evidence for Technical + QC                                                |
+| `aiRuns` / `aiObservations` / `aiSources`                                  | AI-visibility evidence for Competitor                                          |
+| rank tracking runs + snapshots                                             | rank evidence for Keyword                                                      |
+| `reports` (has a **`skill`** column)                                       | client deliverable; `skill` records which playbook produced it                 |
+| `data_refresh_claims` (`key`, `token`, `nextAttemptAt`)                    | the claim-before-work pattern the scheduler reuses                             |
 
 ### 3.3 Why tables rather than in-workflow state
 
@@ -134,8 +134,15 @@ One interface, nine implementations. Declarative, so policy is reviewable in one
 ```ts
 // src/server/agency/types.ts
 export type AgentId =
-  | "director" | "keyword" | "technical" | "competitor" | "content"
-  | "backlink" | "local" | "analytics" | "quality";
+  | "director"
+  | "keyword"
+  | "technical"
+  | "competitor"
+  | "content"
+  | "backlink"
+  | "local"
+  | "analytics"
+  | "quality";
 
 export type TaskKind = /* see §7 */ string;
 
@@ -167,7 +174,7 @@ export interface AgentDefinition<I, O> {
 
 export interface AgentPolicy {
   maxSteps: number;
-  maxUsd: number;              // hard ceiling for one task
+  maxUsd: number; // hard ceiling for one task
   maxProviderCalls: number;
   retries: { paid: 0; read: number; llm: number };
   writesRequiringApproval: readonly ToolName[];
@@ -184,23 +191,32 @@ Modelled on the tool guards that already work well (`"Google Analytics is not co
 ```ts
 type PreconditionResult =
   | { ok: true }
-  | { ok: false; code: "no_credential" | "not_configured" | "no_data" | "budget" | "approval";
-      message: string; remediation?: string };
+  | {
+      ok: false;
+      code:
+        | "no_credential"
+        | "not_configured"
+        | "no_data"
+        | "budget"
+        | "approval";
+      message: string;
+      remediation?: string;
+    };
 ```
 
 ### 4.2 Failure taxonomy
 
 A task ends in exactly one of these. "Errored" is not a state.
 
-| Outcome | Meaning | Retried? |
-| --- | --- | --- |
-| `done` | output written, quality gates passed | — |
-| `done_degraded` | output written, a non-critical input was missing (e.g. no GA4) | — |
-| `blocked` | precondition failed; no work attempted | no — and it must not consume budget |
-| `failed_retryable` | transient | yes, per policy |
-| `failed_terminal` | bad input, provider rejection | no |
-| `rejected_by_quality` | output produced but QC refused it | once, with the QC reason in the prompt |
-| `awaiting_approval` | needs a human decision | resumed by event |
+| Outcome               | Meaning                                                        | Retried?                               |
+| --------------------- | -------------------------------------------------------------- | -------------------------------------- |
+| `done`                | output written, quality gates passed                           | —                                      |
+| `done_degraded`       | output written, a non-critical input was missing (e.g. no GA4) | —                                      |
+| `blocked`             | precondition failed; no work attempted                         | no — and it must not consume budget    |
+| `failed_retryable`    | transient                                                      | yes, per policy                        |
+| `failed_terminal`     | bad input, provider rejection                                  | no                                     |
+| `rejected_by_quality` | output produced but QC refused it                              | once, with the QC reason in the prompt |
+| `awaiting_approval`   | needs a human decision                                         | resumed by event                       |
 
 `blocked` never consumes budget. This matters: a cycle where 6 of 9 agents are blocked by DataForSEO must be cheap and obvious, not silently expensive.
 
@@ -227,12 +243,12 @@ Legend: **Autonomy** — A = runs unattended, B = needs budget guard, C = needs 
 
 The planner and the only agent that speaks for the agency to the client.
 
-| | |
-| --- | --- |
-| Mode | `agentic` for PLAN (≤8 steps), `deterministic` for REPORT |
-| Autonomy | B |
-| Skills | `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo` |
-| Today | **partial** — can read everything, plan, and write a report with zero credentials |
+|          |                                                                                   |
+| -------- | --------------------------------------------------------------------------------- |
+| Mode     | `agentic` for PLAN (≤8 steps), `deterministic` for REPORT                         |
+| Autonomy | B                                                                                 |
+| Skills   | `seo-coach`, `seo-report`, `seo-project-setup`, `setup-openseo`                   |
+| Today    | **partial** — can read everything, plan, and write a report with zero credentials |
 
 **Tools:** `list_projects`, `get_project_context`, `update_project_context`, `list_site_audits`, `get_audit_status`, `get_rank_tracker`, `get_ai_visibility_tracker`, `list_reports`, `list_report_templates`, `save_report`, `get_report`, `set_report_sharing`, `whoami`, `estimate_rank_tracker_cost`, `estimate_ai_visibility_cost`
 
@@ -240,9 +256,10 @@ The planner and the only agent that speaks for the agency to the client.
 **Output:** `{ tasks: PlannedTask[], budgetUsd, narrative, approvalsRequested }`
 
 **Contract.**
+
 - Reads `project_context_sections` + open `agency_findings` + last run's outcomes.
 - **Must** call `estimate_*` before proposing any paid task; a plan whose estimate exceeds `budget_usd` is rejected by its own precondition.
-- Cannot execute writes. `mayExecuteWrites: false`. It may *request* approval, never grant it.
+- Cannot execute writes. `mayExecuteWrites: false`. It may _request_ approval, never grant it.
 - Every planned task must name a real `TaskKind` from the registry; free-form plans are refused. This is the guard against a model inventing work that has no executor.
 
 **Quality checks:** every planned task has a declared `estimate`; total ≤ budget; no task whose kind is `blocked` by a missing precondition unless it is explicitly marked "enables next cycle"; the narrative contains no claim without a finding or task behind it.
@@ -253,12 +270,12 @@ The planner and the only agent that speaks for the agency to the client.
 
 ### 6.2 Keyword Research Agent
 
-| | |
-| --- | --- |
-| Mode | `deterministic` + `bounded-llm` (clustering/labelling only) |
-| Autonomy | B (spends DataForSEO credits) |
-| Skills | `keyword-research`, `keyword-clustering` |
-| Today | **blocked** — `research_keywords` / `get_keyword_metrics` fail on `DATAFORSEO_API_KEY` |
+|          |                                                                                        |
+| -------- | -------------------------------------------------------------------------------------- |
+| Mode     | `deterministic` + `bounded-llm` (clustering/labelling only)                            |
+| Autonomy | B (spends DataForSEO credits)                                                          |
+| Skills   | `keyword-research`, `keyword-clustering`                                               |
+| Today    | **blocked** — `research_keywords` / `get_keyword_metrics` fail on `DATAFORSEO_API_KEY` |
 
 **Tools:** `research_keywords`, `get_keyword_metrics`, `get_domain_keyword_suggestions`, `get_suggested_keywords`, `get_ranked_keywords`, `get_serp_results`, `search_serp_locations`, `save_keywords`, `list_saved_keywords`, `remove_saved_keywords`, `create_rank_tracker`, `add_rank_tracking_keywords`, `estimate_rank_tracker_cost`, `run_rank_tracker`, `get_rank_tracker`, `get_rank_history`
 
@@ -287,12 +304,12 @@ Without this the agency logs "researched 50 keywords" having researched none —
 
 **The only agent with a complete, working, free vertical slice today.**
 
-| | |
-| --- | --- |
-| Mode | `deterministic` (crawl), `bounded-llm` (prioritisation) |
-| Autonomy | A for crawl + diagnose; C for anything that touches the site |
-| Skills | `seo-audit`, `verify-local-mcp` |
-| Today | **works at $0** — verified: audit `71769a97-…` completed 28/28 pages |
+|          |                                                                      |
+| -------- | -------------------------------------------------------------------- |
+| Mode     | `deterministic` (crawl), `bounded-llm` (prioritisation)              |
+| Autonomy | A for crawl + diagnose; C for anything that touches the site         |
+| Skills   | `seo-audit`, `verify-local-mcp`                                      |
+| Today    | **works at $0** — verified: audit `71769a97-…` completed 28/28 pages |
 
 **Tools:** `run_site_audit`, `get_audit_status`, `get_audit_issues`, `get_audit_pages`, `get_audit_lighthouse`, `list_site_audits`, `get_project_context`, `list_search_console_sites`, `get_search_console_performance`, `inspect_urls`, `submit_indexnow_urls`
 
@@ -320,12 +337,12 @@ reappears          → state='regressed', regression counter += 1
 
 ### 6.4 Competitor Intelligence Agent
 
-| | |
-| --- | --- |
-| Mode | `deterministic` + `bounded-llm` (synthesis) |
-| Autonomy | B |
-| Skills | `competitor-analysis`, `competitive-landscape` |
-| Today | **blocked** for the domain/backlink half; the AI-visibility half works but has no runs yet |
+|          |                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------ |
+| Mode     | `deterministic` + `bounded-llm` (synthesis)                                                |
+| Autonomy | B                                                                                          |
+| Skills   | `competitor-analysis`, `competitive-landscape`                                             |
+| Today    | **blocked** for the domain/backlink half; the AI-visibility half works but has no runs yet |
 
 **Tools:** `get_domain_overview`, `get_domain_keyword_suggestions`, `get_ranked_keywords`, `find_serp_competitors`, `get_serp_results`, `get_backlinks_profile`, `get_backlinks_overview`, `explore_prompt`, `get_ai_visibility_results`, `get_ai_visibility_sources`, `get_ai_visibility_trend`, `research_ai_visibility_prompts`
 
@@ -335,7 +352,7 @@ reappears          → state='regressed', regression counter += 1
 
 **Output:** `{ competitors: CompetitorWithEvidence[], serpShare: Metric, aiShare: Metric, gaps: Gap[] }` — `serpShare` and `aiShare` are separate fields, always.
 
-**Quality:** every competitor has a `sourceUrl` that came from a returned result (the repo already enforces this in `websiteResearch.ts`: *"sourceUrl copied exactly from a page returned by read_business_sites"* — reuse that rule); no competitor added from a directory or publisher domain; `project_competitors` upsert, never duplicate rows.
+**Quality:** every competitor has a `sourceUrl` that came from a returned result (the repo already enforces this in `websiteResearch.ts`: _"sourceUrl copied exactly from a page returned by read_business_sites"_ — reuse that rule); no competitor added from a directory or publisher domain; `project_competitors` upsert, never duplicate rows.
 
 ---
 
@@ -343,12 +360,12 @@ reappears          → state='regressed', regression counter += 1
 
 **The largest gap. Design it honestly, not optimistically.**
 
-| | |
-| --- | --- |
-| Mode | `agentic` for drafting (capped), `deterministic` for export |
-| Autonomy | C — always |
-| Skills | **none of the 28 apply.** Gap. |
-| Today | **partial** — can decide *what* to write; cannot write it well, cannot publish at all |
+|          |                                                                                       |
+| -------- | ------------------------------------------------------------------------------------- |
+| Mode     | `agentic` for drafting (capped), `deterministic` for export                           |
+| Autonomy | C — always                                                                            |
+| Skills   | **none of the 28 apply.** Gap.                                                        |
+| Today    | **partial** — can decide _what_ to write; cannot write it well, cannot publish at all |
 
 **Tools:** `get_project_context`, `get_search_opportunities`, `get_google_analytics_organic_landing_pages`, `get_google_analytics_page_performance`, `get_keyword_metrics`, `get_serp_results`, `get_audit_issues`, `get_audit_pages`, `save_report`
 
@@ -372,16 +389,16 @@ When a publish target is chosen (question for you, §11), the agent gains one `p
 
 ### 6.6 Backlink Outreach Agent
 
-| | |
-| --- | --- |
-| Mode | `deterministic` (prospecting) + **human-sent** |
-| Autonomy | C — by design, not by limitation |
-| Skills | `link-prospecting` |
-| Today | **analysis only**, and blocked without DataForSEO |
+|          |                                                   |
+| -------- | ------------------------------------------------- |
+| Mode     | `deterministic` (prospecting) + **human-sent**    |
+| Autonomy | C — by design, not by limitation                  |
+| Skills   | `link-prospecting`                                |
+| Today    | **analysis only**, and blocked without DataForSEO |
 
 **Tools:** `get_backlinks_profile`, `get_backlinks_overview`, `get_domain_overview`, `get_serp_results`, `get_project_context`, `list_projects`
 
-**What exists:** backlink *analysis* — profile, overview, referring domains.
+**What exists:** backlink _analysis_ — profile, overview, referring domains.
 **What does not exist:** contact discovery, email sending, CRM, suppression lists, reply tracking. Nothing.
 
 **Design decision:** this agent produces a **prospect sheet** — domain, page, why it's a fit, suggested angle — and stops. A human sends. Three reasons this is the right call and not laziness:
@@ -396,12 +413,12 @@ When a publish target is chosen (question for you, §11), the agent gains one `p
 
 ### 6.7 Local SEO Agent
 
-| | |
-| --- | --- |
-| Mode | `deterministic` + `bounded-llm` |
-| Autonomy | B |
-| Skills | `local-seo` |
-| Today | **blocked** — needs DataForSEO *and* a Google Business Profile connection |
+|          |                                                                           |
+| -------- | ------------------------------------------------------------------------- |
+| Mode     | `deterministic` + `bounded-llm`                                           |
+| Autonomy | B                                                                         |
+| Skills   | `local-seo`                                                               |
+| Today    | **blocked** — needs DataForSEO _and_ a Google Business Profile connection |
 
 **Tools:** `search_local_businesses`, `list_business_categories`, `get_business_profile`, `get_business_reviews`, `get_business_updates`, `get_google_business_questions`, `get_local_rank_grid`, `get_local_serp_results`, `get_serp_results`, `get_keyword_metrics`
 
@@ -417,12 +434,12 @@ When a publish target is chosen (question for you, §11), the agent gains one `p
 
 ### 6.8 Analytics Agent
 
-| | |
-| --- | --- |
-| Mode | `deterministic` — **no model at all** |
-| Autonomy | A |
-| Skills | *(none)* |
-| Today | **needs free Google OAuth**; zero spend once connected |
+|          |                                                        |
+| -------- | ------------------------------------------------------ |
+| Mode     | `deterministic` — **no model at all**                  |
+| Autonomy | A                                                      |
+| Skills   | _(none)_                                               |
+| Today    | **needs free Google OAuth**; zero spend once connected |
 
 **Tools:** `list_google_analytics_properties`, `set_google_analytics_property`, `get_google_analytics_organic_overview`, `get_google_analytics_organic_landing_pages`, `get_google_analytics_page_performance`, `get_google_analytics_traffic_acquisition`, `get_google_analytics_audience_breakdown`, `get_google_analytics_key_events`, `get_google_analytics_ecommerce_performance`, `get_google_analytics_site_search`, `get_google_analytics_measurement_health`, `list_search_console_sites`, `set_search_console_site`, `get_search_console_performance`, `get_search_opportunities`, `inspect_urls`
 
@@ -442,24 +459,24 @@ When a publish target is chosen (question for you, §11), the agent gains one `p
 
 The gate. Not a peer — a **blocker**. Every task's output passes through it before `done`.
 
-| | |
-| --- | --- |
-| Mode | `deterministic` validators; `bounded-llm` only for prose judgement |
-| Autonomy | A |
-| Skills | *(none — rules, not prompts)* |
-| Today | **buildable at $0** — pure logic over existing data |
+|          |                                                                    |
+| -------- | ------------------------------------------------------------------ |
+| Mode     | `deterministic` validators; `bounded-llm` only for prose judgement |
+| Autonomy | A                                                                  |
+| Skills   | _(none — rules, not prompts)_                                      |
+| Today    | **buildable at $0** — pure logic over existing data                |
 
 **Tools:** read-only across the registry. Write scope is exactly one table: `agency_claims.verdict`.
 
 **Five gates, cheapest first:**
 
-| Gate | Checks | Fails when |
-| --- | --- | --- |
-| **L1 schema** | output matches the agent's `z.ZodType` | malformed |
-| **L2 evidence** | every claim has `(agent, tool, args_hash, output_ref, fetched_at)` | claim without evidence |
-| **L3 truthfulness** | re-reads the cited source | source is empty, or per-item status shows `0 of N succeeded` — **the Step 2 hazard, caught here** |
-| **L4 SEO validity** | deterministic rules: title 30–60 chars, exactly one H1, no duplicate meta, brief covers the target intent, keyword present but not stuffed | a rule violated |
-| **L5 judgement** | LLM critic with a written rubric, content only | flags, never auto-approves |
+| Gate                | Checks                                                                                                                                     | Fails when                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **L1 schema**       | output matches the agent's `z.ZodType`                                                                                                     | malformed                                                                                         |
+| **L2 evidence**     | every claim has `(agent, tool, args_hash, output_ref, fetched_at)`                                                                         | claim without evidence                                                                            |
+| **L3 truthfulness** | re-reads the cited source                                                                                                                  | source is empty, or per-item status shows `0 of N succeeded` — **the Step 2 hazard, caught here** |
+| **L4 SEO validity** | deterministic rules: title 30–60 chars, exactly one H1, no duplicate meta, brief covers the target intent, keyword present but not stuffed | a rule violated                                                                                   |
+| **L5 judgement**    | LLM critic with a written rubric, content only                                                                                             | flags, never auto-approves                                                                        |
 
 **L3 is the reason this agent exists.** Every other agent can be wrong in a way that looks like success. QC is the only place that compares an assertion to a fresh read.
 
@@ -471,32 +488,32 @@ The gate. Not a peer — a **blocker**. Every task's output passes through it be
 
 Dependencies are declared **by task kind**, not chosen by the planner. The Director selects from this graph; it cannot invent an edge. That is what stops a model from scheduling a report before any evidence exists.
 
-| Kind | Agent | Mode | Requires |
-| --- | --- | --- | --- |
-| `data.gsc_snapshot` | analytics | det | — |
-| `data.ga4_snapshot` | analytics | det | — |
-| `data.rank_snapshot` | keyword | det | — |
-| `data.audit_run` | technical | det | — |
-| `data.competitor_snapshot` | competitor | det | — |
-| `data.ai_visibility` | competitor | det | — |
-| `data.local_grid` | local | det | — |
-| `diag.technical_findings` | technical | det | `data.audit_run` |
-| `diag.content_gaps` | content | llm | `data.gsc_snapshot` |
-| `diag.keyword_gaps` | keyword | det | `data.rank_snapshot`, `data.gsc_snapshot` |
-| `diag.competitor_gaps` | competitor | llm | `data.competitor_snapshot` |
-| `diag.local_gaps` | local | det | `data.local_grid` |
-| `plan.cycle` | director | llm | all `diag.*` |
-| `approval.gate` | — | event | `plan.cycle` |
-| `act.technical_fixes` | technical | det | `approval.gate` |
-| `act.content_briefs` | content | llm | `approval.gate` |
-| `act.keyword_tracking` | keyword | det | `approval.gate` |
-| `act.link_prospects` | backlink | det | `approval.gate` |
-| `act.local_actions` | local | det | `approval.gate` |
-| `verify.audit_recheck` | technical | det | `act.technical_fixes` |
-| `verify.findings_closed` | quality | det | `verify.audit_recheck` |
-| `verify.claims_grounded` | quality | det | all `act.*` |
-| `report.client` | director | det | all `verify.*` |
-| `learn.outcomes` | analytics | det | `report.client` |
+| Kind                       | Agent      | Mode  | Requires                                  |
+| -------------------------- | ---------- | ----- | ----------------------------------------- |
+| `data.gsc_snapshot`        | analytics  | det   | —                                         |
+| `data.ga4_snapshot`        | analytics  | det   | —                                         |
+| `data.rank_snapshot`       | keyword    | det   | —                                         |
+| `data.audit_run`           | technical  | det   | —                                         |
+| `data.competitor_snapshot` | competitor | det   | —                                         |
+| `data.ai_visibility`       | competitor | det   | —                                         |
+| `data.local_grid`          | local      | det   | —                                         |
+| `diag.technical_findings`  | technical  | det   | `data.audit_run`                          |
+| `diag.content_gaps`        | content    | llm   | `data.gsc_snapshot`                       |
+| `diag.keyword_gaps`        | keyword    | det   | `data.rank_snapshot`, `data.gsc_snapshot` |
+| `diag.competitor_gaps`     | competitor | llm   | `data.competitor_snapshot`                |
+| `diag.local_gaps`          | local      | det   | `data.local_grid`                         |
+| `plan.cycle`               | director   | llm   | all `diag.*`                              |
+| `approval.gate`            | —          | event | `plan.cycle`                              |
+| `act.technical_fixes`      | technical  | det   | `approval.gate`                           |
+| `act.content_briefs`       | content    | llm   | `approval.gate`                           |
+| `act.keyword_tracking`     | keyword    | det   | `approval.gate`                           |
+| `act.link_prospects`       | backlink   | det   | `approval.gate`                           |
+| `act.local_actions`        | local      | det   | `approval.gate`                           |
+| `verify.audit_recheck`     | technical  | det   | `act.technical_fixes`                     |
+| `verify.findings_closed`   | quality    | det   | `verify.audit_recheck`                    |
+| `verify.claims_grounded`   | quality    | det   | all `act.*`                               |
+| `report.client`            | director   | det   | all `verify.*`                            |
+| `learn.outcomes`           | analytics  | det   | `report.client`                           |
 
 Two properties worth naming:
 
@@ -507,18 +524,18 @@ Two properties worth naming:
 
 ## 8. Execution policies (global)
 
-| # | Policy | Rule |
-| --- | --- | --- |
-| P1 | **Spend ceiling** | task `maxUsd` < run `budget_usd` < monthly cap. Checked **before** the provider call, not after |
-| P2 | **Write gate** | the 18 write/destructive tools are denied by default. Only an `approval` event unlocks them, scoped to one task |
-| P3 | **Idempotency** | `idempotency_key = sha256(runId \| kind \| targetId \| inputHash)`, unique index. Re-running a task returns the stored output |
-| P4 | **Retries mirror cost** | paid provider calls: **0** retries (the `LIGHTHOUSE_FETCH_STEP` precedent); free reads: 3, exponential; LLM: 1 — a second model call is a *different* output, not a retry |
-| P5 | **Concurrency** | ≤6 outbound connections per step (Worker limit). Paid provider calls serialised per provider |
-| P6 | **Kill switch** | `agency_runs.status = 'paused'` checked at every step boundary; a paused run finishes its current step and stops |
-| P7 | **No claim without evidence** | enforced at write time on `agency_claims`, not in prompt text |
-| P8 | **Step accounting** | every task declares its step count in `estimate`; the planner cannot exceed the daily allowance |
-| P9 | **No agent messaging** | agents communicate only through tables |
-| P10 | **Irreversibility is human** | publishing, sending, deleting, and anything touching the client's site |
+| #   | Policy                        | Rule                                                                                                                                                                      |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | **Spend ceiling**             | task `maxUsd` < run `budget_usd` < monthly cap. Checked **before** the provider call, not after                                                                           |
+| P2  | **Write gate**                | the 18 write/destructive tools are denied by default. Only an `approval` event unlocks them, scoped to one task                                                           |
+| P3  | **Idempotency**               | `idempotency_key = sha256(runId \| kind \| targetId \| inputHash)`, unique index. Re-running a task returns the stored output                                             |
+| P4  | **Retries mirror cost**       | paid provider calls: **0** retries (the `LIGHTHOUSE_FETCH_STEP` precedent); free reads: 3, exponential; LLM: 1 — a second model call is a _different_ output, not a retry |
+| P5  | **Concurrency**               | ≤6 outbound connections per step (Worker limit). Paid provider calls serialised per provider                                                                              |
+| P6  | **Kill switch**               | `agency_runs.status = 'paused'` checked at every step boundary; a paused run finishes its current step and stops                                                          |
+| P7  | **No claim without evidence** | enforced at write time on `agency_claims`, not in prompt text                                                                                                             |
+| P8  | **Step accounting**           | every task declares its step count in `estimate`; the planner cannot exceed the daily allowance                                                                           |
+| P9  | **No agent messaging**        | agents communicate only through tables                                                                                                                                    |
+| P10 | **Irreversibility is human**  | publishing, sending, deleting, and anything touching the client's site                                                                                                    |
 
 ---
 
@@ -541,12 +558,12 @@ Two rules that make the gate real rather than decorative:
 
 Honest tiering — this is the whole picture at $0:
 
-| Tier | Agents | Status |
-| --- | --- | --- |
-| **Works now** | Technical SEO, Quality Controller, SEO Director (report + plan) | full vertical slice; the audit engine is verified at 28/28 pages |
-| **Free, unconfigured** | Analytics | needs a Google OAuth app (free) — unlocks 11 tools |
-| **Paid provider required** | Keyword Research, Competitor Intelligence, Local SEO, Backlink (analysis) | `DATAFORSEO_API_KEY`; 8 tools hard-blocked |
-| **Needs new capability** | Content & Publishing (publish target + content skills), Backlink (sending) | unbuilt |
+| Tier                       | Agents                                                                     | Status                                                           |
+| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Works now**              | Technical SEO, Quality Controller, SEO Director (report + plan)            | full vertical slice; the audit engine is verified at 28/28 pages |
+| **Free, unconfigured**     | Analytics                                                                  | needs a Google OAuth app (free) — unlocks 11 tools               |
+| **Paid provider required** | Keyword Research, Competitor Intelligence, Local SEO, Backlink (analysis)  | `DATAFORSEO_API_KEY`; 8 tools hard-blocked                       |
+| **Needs new capability**   | Content & Publishing (publish target + content skills), Backlink (sending) | unbuilt                                                          |
 
 So the first shipping agency is **3 agents and one report**, and that is genuinely useful: weekly crawl, findings with a lifecycle, verified fixes, a client report, and an honest list of what could not be checked.
 
@@ -554,13 +571,13 @@ So the first shipping agency is **3 agents and one report**, and that is genuine
 
 ## 11. Build order
 
-| Phase | Deliverable | Credentials | Risk |
-| --- | --- | --- | --- |
-| **A** | schema + `AgencyCycleWorkflow` + Technical + QC + Director | none | low — all primitives proven |
-| **B** | Analytics agent → GSC/GA4 into the report | Google OAuth (free) | low |
-| **C** | Keyword + Competitor + Local | DataForSEO (paid) | medium — spend control is the whole risk |
-| **D** | Content briefs + export | none for briefs | medium — new skills, no publish target |
-| **E** | Backlink prospect sheets | DataForSEO | low — human-sent by design |
+| Phase | Deliverable                                                | Credentials         | Risk                                     |
+| ----- | ---------------------------------------------------------- | ------------------- | ---------------------------------------- |
+| **A** | schema + `AgencyCycleWorkflow` + Technical + QC + Director | none                | low — all primitives proven              |
+| **B** | Analytics agent → GSC/GA4 into the report                  | Google OAuth (free) | low                                      |
+| **C** | Keyword + Competitor + Local                               | DataForSEO (paid)   | medium — spend control is the whole risk |
+| **D** | Content briefs + export                                    | none for briefs     | medium — new skills, no publish target   |
+| **E** | Backlink prospect sheets                                   | DataForSEO          | low — human-sent by design               |
 
 Phase A is the honest MVP and the only one that needs no new credentials.
 

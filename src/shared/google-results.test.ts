@@ -12,7 +12,10 @@ describe("countChange", () => {
   it("reports percentages on a meaningful base", () => {
     expect(countChange(2653, 1112)).toEqual({ tone: "up", text: "up 139%" });
     expect(countChange(50, 100)).toEqual({ tone: "down", text: "down 50%" });
-    expect(countChange(102, 100)).toEqual({ tone: "same", text: "about the same" });
+    expect(countChange(102, 100)).toEqual({
+      tone: "same",
+      text: "about the same",
+    });
   });
 
   it("uses plain counts on a tiny base instead of noisy percentages", () => {
@@ -30,8 +33,14 @@ describe("countChange", () => {
 describe("positionChange", () => {
   it("treats a lower position as better", () => {
     expect(positionChange(12, 20)).toEqual({ tone: "up", text: "up 8 places" });
-    expect(positionChange(61.1, 47.5)).toEqual({ tone: "down", text: "down 14 places" });
-    expect(positionChange(10.2, 10.6)).toEqual({ tone: "same", text: "about the same" });
+    expect(positionChange(61.1, 47.5)).toEqual({
+      tone: "down",
+      text: "down 14 places",
+    });
+    expect(positionChange(10.2, 10.6)).toEqual({
+      tone: "same",
+      text: "about the same",
+    });
     expect(positionChange(0, 10)).toEqual({ tone: "same", text: "no change" });
   });
 });
@@ -57,10 +66,16 @@ describe("googleHeadline", () => {
       "Google showed your site 2,653 times and 9 people clicked through. You're showing up more often, but fewer people click. The quick wins below help with that.",
     );
     expect(
-      googleHeadline({ clicks: 0, impressions: 0, position: 0 }, { clicks: 0, impressions: 0, position: 0 }),
+      googleHeadline(
+        { clicks: 0, impressions: 0, position: 0 },
+        { clicks: 0, impressions: 0, position: 0 },
+      ),
     ).toMatch(/hasn't shown/);
     expect(
-      googleHeadline({ clicks: 30, impressions: 300, position: 9 }, { clicks: 10, impressions: 100, position: 12 }),
+      googleHeadline(
+        { clicks: 30, impressions: 300, position: 9 },
+        { clicks: 10, impressions: 100, position: 12 },
+      ),
     ).toMatch(/getting seen more often.$/);
   });
 });
@@ -69,10 +84,34 @@ describe("quickWins", () => {
   it("keeps one row per search, most-seen first, capped", () => {
     const wins = quickWins(
       [
-        { query: "a", page: "https://x.com/1", clicks: 0, impressions: 3, position: 9 },
-        { query: "b", page: "https://x.com/2", clicks: 0, impressions: 12, position: 15.8 },
-        { query: "a", page: "https://x.com/3", clicks: 0, impressions: 7, position: 6.4 },
-        { query: " ", page: "https://x.com/4", clicks: 0, impressions: 99, position: 6 },
+        {
+          query: "a",
+          page: "https://x.com/1",
+          clicks: 0,
+          impressions: 3,
+          position: 9,
+        },
+        {
+          query: "b",
+          page: "https://x.com/2",
+          clicks: 0,
+          impressions: 12,
+          position: 15.8,
+        },
+        {
+          query: "a",
+          page: "https://x.com/3",
+          clicks: 0,
+          impressions: 7,
+          position: 6.4,
+        },
+        {
+          query: " ",
+          page: "https://x.com/4",
+          clicks: 0,
+          impressions: 99,
+          position: 6,
+        },
       ],
       5,
     );

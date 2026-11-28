@@ -51,7 +51,9 @@ export function AgencyRunDetail({
         : await getAgencyRun(ref);
       const status = snapshot.run.status;
       if (lastStatus.current !== null && lastStatus.current !== status) {
-        void queryClient.invalidateQueries({ queryKey: ["agencyRuns", projectId] });
+        void queryClient.invalidateQueries({
+          queryKey: ["agencyRuns", projectId],
+        });
       }
       lastStatus.current = status;
       const stillActive = isRunActive(status);
@@ -236,7 +238,8 @@ function RunBody({
 function TaskIcon({ status }: { status: string }) {
   if (status === "completed")
     return <CheckCircle2 className="size-4 text-success" />;
-  if (status === "failed") return <XCircle className="size-4 text-destructive" />;
+  if (status === "failed")
+    return <XCircle className="size-4 text-destructive" />;
   if (status === "running" || status === "awaiting_external")
     return <Loader2 className="size-4 animate-spin text-info" />;
   return <Circle className="size-4 text-muted-foreground" />;
@@ -287,7 +290,9 @@ function FindingsList({
                   </span>
                 ) : null}
                 <Badge
-                  variant={finding.status === "validated" ? "success" : "secondary"}
+                  variant={
+                    finding.status === "validated" ? "success" : "secondary"
+                  }
                 >
                   {finding.status === "validated" ? "checked" : finding.status}
                 </Badge>

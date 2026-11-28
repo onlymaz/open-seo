@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- the competitor page and its sections */
+/* eslint-disable max-lines, max-lines-per-function -- the competitor page and its sections */
 import { useMemo, useState, type FormEvent } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

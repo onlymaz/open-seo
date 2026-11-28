@@ -28,12 +28,15 @@ const checks = [];
 
 function check(name, ok, detail) {
   checks.push({ name, ok, detail });
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`,
+  );
 }
 
 async function mustCall(name, args) {
   const result = await client.callTool(name, args);
-  if (result.isError) throw new Error(`${name} returned isError: ${result.text.slice(0, 400)}`);
+  if (result.isError)
+    throw new Error(`${name} returned isError: ${result.text.slice(0, 400)}`);
   return result;
 }
 
@@ -41,8 +44,14 @@ async function driveToApproval(projectId, runId, first) {
   let snapshot = first;
   for (let tick = 1; tick <= 24; tick += 1) {
     const status = snapshot?.run?.status;
-    if (status === "awaiting_approval" || status === "completed" || status === "failed") break;
-    snapshot = (await mustCall("agency_tick_run", { projectId, runId })).structured;
+    if (
+      status === "awaiting_approval" ||
+      status === "completed" ||
+      status === "failed"
+    )
+      break;
+    snapshot = (await mustCall("agency_tick_run", { projectId, runId }))
+      .structured;
     if (snapshot?.run?.status === "awaiting_external") await sleep(15_000);
   }
   return snapshot;
@@ -57,7 +66,8 @@ async function main() {
     `${tools.length} tools`,
   );
 
-  const project = (await mustCall("list_projects", {})).structured?.projects?.[0];
+  const project = (await mustCall("list_projects", {})).structured
+    ?.projects?.[0];
   if (!project) throw new Error("no project to run against; create one first");
   const projectId = project.id;
 
@@ -68,9 +78,17 @@ async function main() {
     url: TARGET,
     maxPages: 10,
   });
-  const waiting = await driveToApproval(projectId, first.structured.run.id, first.structured);
+  const waiting = await driveToApproval(
+    projectId,
+    first.structured.run.id,
+    first.structured,
+  );
   const waitingId = waiting.run.id;
-  check("a run reaches awaiting_approval", waiting.run.status === "awaiting_approval", waitingId);
+  check(
+    "a run reaches awaiting_approval",
+    waiting.run.status === "awaiting_approval",
+    waitingId,
+  );
 
   // 1. While it waits, the same site cannot start a new run.
   const blocked = await mustCall("agency_start_run", {
@@ -91,7 +109,9 @@ async function main() {
     runId: waitingId,
     decision: "approve",
   });
-  const grant = approved.structured.events.find((e) => e.type === "approval_granted");
+  const grant = approved.structured.events.find(
+    (e) => e.type === "approval_granted",
+  );
   check(
     "approval closes the run and records the decision",
     approved.structured.run.status === "completed" &&
@@ -106,7 +126,11 @@ async function main() {
     runId: waitingId,
     decision: "approve",
   });
-  check("a second decision is refused", again.isError, again.text.split("\n")[0]);
+  check(
+    "a second decision is refused",
+    again.isError,
+    again.text.split("\n")[0],
+  );
 
   // 4. The site is free again: a new run starts and finishes.
   const fresh = await mustCall("agency_start_run", {
@@ -130,7 +154,11 @@ async function main() {
     runId: freshId,
     decision: "reject",
   });
-  check("rejecting without a note is refused", noNote.isError, noNote.text.split("\n")[0]);
+  check(
+    "rejecting without a note is refused",
+    noNote.isError,
+    noNote.text.split("\n")[0],
+  );
   const rejected = await mustCall("agency_decide_run", {
     projectId,
     runId: freshId,
@@ -154,15 +182,26 @@ async function main() {
     approvedRunId: waitingId,
     rejectedRunId: freshId,
     checks,
-    approvedEvents: approved.structured.events.map(({ type, message }) => ({ type, message })),
-    rejectedEvents: rejected.structured.events.map(({ type, message }) => ({ type, message })),
+    approvedEvents: approved.structured.events.map(({ type, message }) => ({
+      type,
+      message,
+    })),
+    rejectedEvents: rejected.structured.events.map(({ type, message }) => ({
+      type,
+      message,
+    })),
   };
   const outDir = join(process.cwd(), "docs/agency");
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "approval-live-run.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(
+    join(outDir, "approval-live-run.json"),
+    `${JSON.stringify(report, null, 2)}\n`,
+  );
 
   const failed = checks.filter((c) => !c.ok);
-  console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
+  console.log(
+    `\n${checks.length - failed.length}/${checks.length} checks passed`,
+  );
   if (failed.length > 0) process.exitCode = 1;
 }
 

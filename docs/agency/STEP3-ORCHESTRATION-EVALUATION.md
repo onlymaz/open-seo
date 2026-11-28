@@ -14,12 +14,12 @@ Adding Temporal or LangGraph would mean running a second execution model next to
 
 ### 1.1 Workflows (4)
 
-| Workflow | File | Size | Runs in | Shape |
-| --- | --- | --- | --- | --- |
-| `SiteAuditWorkflow` | `src/server/workflows/SiteAuditWorkflow.ts` (+ `siteAuditWorkflowCrawl.ts` 472 L, `siteAuditWorkflowPhases.ts` 440 L, `site-audit-workflow-helpers.ts` 368 L, `siteAuditWorkflowPersist.ts` 129 L) | 198 L core | **aux worker** `open-seo-audit` (`wrangler.audit.jsonc`) | long fan-out crawl loop, chunked, resumable from a DO scratchpad |
-| `RankCheckWorkflow` | `RankCheckWorkflow.ts` (+ `rankCheckPaths.ts` 316 L, `rankCheckRetries.ts` 262 L, `rankCheckGotoUrls.ts`) | 444 L | main worker | batch submit → poll → second-read reconciliation |
-| `AiVisibilityWorkflow` | `AiVisibilityWorkflow.ts` | 279 L | main worker | prepare → live/model rounds → late polls → finalize |
-| `LocalRankWorkflow` | `LocalRankWorkflow.ts` | 81 L | main worker | grid of paid local searches, 6 per step |
+| Workflow               | File                                                                                                                                                                                               | Size       | Runs in                                                  | Shape                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| `SiteAuditWorkflow`    | `src/server/workflows/SiteAuditWorkflow.ts` (+ `siteAuditWorkflowCrawl.ts` 472 L, `siteAuditWorkflowPhases.ts` 440 L, `site-audit-workflow-helpers.ts` 368 L, `siteAuditWorkflowPersist.ts` 129 L) | 198 L core | **aux worker** `open-seo-audit` (`wrangler.audit.jsonc`) | long fan-out crawl loop, chunked, resumable from a DO scratchpad |
+| `RankCheckWorkflow`    | `RankCheckWorkflow.ts` (+ `rankCheckPaths.ts` 316 L, `rankCheckRetries.ts` 262 L, `rankCheckGotoUrls.ts`)                                                                                          | 444 L      | main worker                                              | batch submit → poll → second-read reconciliation                 |
+| `AiVisibilityWorkflow` | `AiVisibilityWorkflow.ts`                                                                                                                                                                          | 279 L      | main worker                                              | prepare → live/model rounds → late polls → finalize              |
+| `LocalRankWorkflow`    | `LocalRankWorkflow.ts`                                                                                                                                                                             | 81 L       | main worker                                              | grid of paid local searches, 6 per step                          |
 
 Bindings: `SITE_AUDIT_WORKFLOW`, `RANK_CHECK_WORKFLOW`, `AI_VISIBILITY_WORKFLOW`, `LOCAL_RANK_WORKFLOW` (`wrangler.jsonc:30-51`).
 
@@ -27,11 +27,11 @@ All five entry points go through one helper, `src/server/lib/startWorkflow.ts`.
 
 ### 1.2 Durable Objects (3)
 
-| DO | Backing | Scope | Role |
-| --- | --- | --- | --- |
-| `AuditScratchpad` | SQLite | one per `auditId` | frontier queue + seen-set + link edges + slim page mirror. Exists **because** step outputs cap at ~1 MiB. Self-cleanup alarm at 7 days. |
-| `SamChatAgent` | SQLite | one per chat session | the in-app LLM agent: tool calls, per-turn credit hold, metered OpenRouter spend, mid-turn compaction |
-| `OnboardingChatAgent` | SQLite | legacy `v1` | superseded by Sam |
+| DO                    | Backing | Scope                | Role                                                                                                                                    |
+| --------------------- | ------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuditScratchpad`     | SQLite  | one per `auditId`    | frontier queue + seen-set + link edges + slim page mirror. Exists **because** step outputs cap at ~1 MiB. Self-cleanup alarm at 7 days. |
+| `SamChatAgent`        | SQLite  | one per chat session | the in-app LLM agent: tool calls, per-turn credit hold, metered OpenRouter spend, mid-turn compaction                                   |
+| `OnboardingChatAgent` | SQLite  | legacy `v1`          | superseded by Sam                                                                                                                       |
 
 Migrations `v1/v2/v3` are declared in `wrangler.jsonc:76-88`. The audit scratchpad was deliberately moved out of the main worker — the config comments that no binding may reference the class name in the same upload.
 
@@ -69,23 +69,23 @@ Status is queryable without the engine: both `AuditService.ts:271` and `aiResear
 
 Not a queue, but the same job. Two patterns:
 
-- **Optimistic claim** — `claimDueTracker({ trackerId, observedNextCheckAt })` advances the schedule *before* starting work, so a failing tracker moves on instead of staying due and crowding out the rest.
+- **Optimistic claim** — `claimDueTracker({ trackerId, observedNextCheckAt })` advances the schedule _before_ starting work, so a failing tracker moves on instead of staying due and crowding out the rest.
 - **Budgeted scan** — `scheduledAiVisibility` admits up to `SCHEDULED_ANSWER_BUDGET = 1000` answers per tick with a `TICK_DEADLINE_MS = 2 min` deadline, sized against DataForSEO's 2,000 req/min cap. `scheduledRankChecks` does the same in "task units", with the first start of a tick always admitted so a large config can never starve.
 
 There are **no Queue bindings** anywhere in the repo. Fan-out is cron scan → workflow instance.
 
 ### 1.7 Recovery mechanisms
 
-| Mechanism | Where | What it recovers from |
-| --- | --- | --- |
-| Stale-run watchdog | `reconcileStaleAudits`, first block of the 5-min cron | OOM/CPU kill, expired instance, workflow that died before `mark-failed` |
-| Instance existence check | `startWorkflow` | lost create reply, avoidance of duplicate runs |
-| `terminateStuckWorkflow` | `lib/startWorkflow.ts` | deliberately reclaiming an ID stuck past `STUCK_RUN_AFTER_MS` |
-| Idempotent step writes | `AuditScratchpad` (`OR IGNORE` / `OR REPLACE`), `LIGHTHOUSE_PERSIST_STEP` | step replay after a lost attempt |
-| Claim-before-work | `claimDueTracker`, `data_refresh_claims` | cron overlap, two ticks doing the same job |
-| Credit-lock settlement in a no-retry step | `SETTLE_RENDERING_STEP`, `renderLocks` | paid work not being charged twice, or leaking a hold |
-| `yieldingStep` | `yieldingStep.ts` | the Docker runtime's per-handler budget (`celld#299`) — sleeps 1 s after 2 min of back-to-back steps so the handler ends and the next step starts fresh |
-| 7-day scratchpad alarm | `AuditScratchpad` | orphaned crawl state after a crash |
+| Mechanism                                 | Where                                                                     | What it recovers from                                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stale-run watchdog                        | `reconcileStaleAudits`, first block of the 5-min cron                     | OOM/CPU kill, expired instance, workflow that died before `mark-failed`                                                                                 |
+| Instance existence check                  | `startWorkflow`                                                           | lost create reply, avoidance of duplicate runs                                                                                                          |
+| `terminateStuckWorkflow`                  | `lib/startWorkflow.ts`                                                    | deliberately reclaiming an ID stuck past `STUCK_RUN_AFTER_MS`                                                                                           |
+| Idempotent step writes                    | `AuditScratchpad` (`OR IGNORE` / `OR REPLACE`), `LIGHTHOUSE_PERSIST_STEP` | step replay after a lost attempt                                                                                                                        |
+| Claim-before-work                         | `claimDueTracker`, `data_refresh_claims`                                  | cron overlap, two ticks doing the same job                                                                                                              |
+| Credit-lock settlement in a no-retry step | `SETTLE_RENDERING_STEP`, `renderLocks`                                    | paid work not being charged twice, or leaking a hold                                                                                                    |
+| `yieldingStep`                            | `yieldingStep.ts`                                                         | the Docker runtime's per-handler budget (`celld#299`) — sleeps 1 s after 2 min of back-to-back steps so the handler ends and the next step starts fresh |
+| 7-day scratchpad alarm                    | `AuditScratchpad`                                                         | orphaned crawl state after a crash                                                                                                                      |
 
 ### 1.8 Background workers
 
@@ -97,12 +97,12 @@ One: `open-seo-audit` (`wrangler.audit.jsonc`), a separate Worker with its own b
 
 From Step 2, on this machine:
 
-| Check | Result |
-| --- | --- |
-| `run_site_audit` → audit `71769a97-…` | **completed, 28/28 pages**, no paid keys |
-| `get_audit_status` / `get_audit_issues` / `get_audit_pages` / `get_audit_lighthouse` | returned real rows |
-| `submit_indexnow_urls` | executed, key created |
-| MCP test suite | 43 files, **282 passing**, 161 s |
+| Check                                                                                | Result                                   |
+| ------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `run_site_audit` → audit `71769a97-…`                                                | **completed, 28/28 pages**, no paid keys |
+| `get_audit_status` / `get_audit_issues` / `get_audit_pages` / `get_audit_lighthouse` | returned real rows                       |
+| `submit_indexnow_urls`                                                               | executed, key created                    |
+| MCP test suite                                                                       | 43 files, **282 passing**, 161 s         |
 
 So the workflow engine, the aux worker, the scratchpad DO, the D1 state, and the step replay all function locally on `localhost:3001`. The orchestration being evaluated is the one that actually executed.
 
@@ -110,17 +110,17 @@ So the workflow engine, the aux worker, the scratchpad DO, the D1 state, and the
 
 ## 3. Gap analysis — agency needs vs what exists
 
-| # | Agency requirement | Exists today | Gap |
-| --- | --- | --- | --- |
-| G1 | A persisted **objective** ("grow organic traffic for client X this quarter") that survives restarts and is revised over weeks | Nothing. Work is always a single typed payload (`auditId`, `runId`, `checkId`) | Need `agency_runs` + `agency_tasks` |
-| G2 | **LLM in the durable loop** — plan, decide, adapt | LLM exists only in `SamChatAgent`, a chat DO. A turn is bounded by DO memory; the file records an incident where a DO recovery loop "burned ~$160/day of OpenRouter spend that never reached" billing | Need model calls as checkpointed steps, not as chat turns |
-| G3 | **Human approval** gate before spend/destructive action | `waitForEvent` is exposed by `yieldingStep` but **called zero times**. No approvals table, no UI | Cheap to add, currently absent |
-| G4 | **Budget ceiling across features** | Credits are held per feature (`holdTaskCredits`, `renderLocks`, rank-check estimate/refusal) | Need one agency-level ceiling consulted by every step |
-| G5 | **Cross-feature sequencing** ("after the audit, research keywords, then write the report") | Cron scans per feature independently; no dependency edge between workflows | Need a composer workflow |
-| G6 | **Provenance for claims** — which tool output justified this sentence in the client report | Reports and tool outputs both exist, no link between them | Need a claims ledger |
-| G7 | **Long-horizon schedule** (weekly cycle per client, not every 5 minutes) | `computeNextCheckAt` + `claimDue` already does exactly this for rank/visibility trackers | Pattern exists, not applied to agency cycles |
+| #   | Agency requirement                                                                                                            | Exists today                                                                                                                                                                                          | Gap                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| G1  | A persisted **objective** ("grow organic traffic for client X this quarter") that survives restarts and is revised over weeks | Nothing. Work is always a single typed payload (`auditId`, `runId`, `checkId`)                                                                                                                        | Need `agency_runs` + `agency_tasks`                       |
+| G2  | **LLM in the durable loop** — plan, decide, adapt                                                                             | LLM exists only in `SamChatAgent`, a chat DO. A turn is bounded by DO memory; the file records an incident where a DO recovery loop "burned ~$160/day of OpenRouter spend that never reached" billing | Need model calls as checkpointed steps, not as chat turns |
+| G3  | **Human approval** gate before spend/destructive action                                                                       | `waitForEvent` is exposed by `yieldingStep` but **called zero times**. No approvals table, no UI                                                                                                      | Cheap to add, currently absent                            |
+| G4  | **Budget ceiling across features**                                                                                            | Credits are held per feature (`holdTaskCredits`, `renderLocks`, rank-check estimate/refusal)                                                                                                          | Need one agency-level ceiling consulted by every step     |
+| G5  | **Cross-feature sequencing** ("after the audit, research keywords, then write the report")                                    | Cron scans per feature independently; no dependency edge between workflows                                                                                                                            | Need a composer workflow                                  |
+| G6  | **Provenance for claims** — which tool output justified this sentence in the client report                                    | Reports and tool outputs both exist, no link between them                                                                                                                                             | Need a claims ledger                                      |
+| G7  | **Long-horizon schedule** (weekly cycle per client, not every 5 minutes)                                                      | `computeNextCheckAt` + `claimDue` already does exactly this for rank/visibility trackers                                                                                                              | Pattern exists, not applied to agency cycles              |
 
-G2 is the only one with a real technical constraint behind it, and it is a *memory* constraint, not a durability one.
+G2 is the only one with a real technical constraint behind it, and it is a _memory_ constraint, not a durability one.
 
 ---
 
@@ -128,18 +128,18 @@ G2 is the only one with a real technical constraint behind it, and it is a *memo
 
 ### 4.1 Criteria
 
-| Criterion | Extend Cloudflare Workflows | Temporal | LangGraph |
-| --- | --- | --- | --- |
-| Durability of the existing 4 pipelines | already done | would need a second implementation | n/a — not a workflow engine |
-| Cost at $0 | **free tier: 3,000 steps/day**; $5/mo for 500k steps/month | self-host a Temporal cluster + Postgres; or Temporal Cloud (paid) | library only, but you still need durable execution under it |
-| Ops burden | zero — same deploy | a stateful cluster to run, back up, upgrade | none for the library, but you must build durability yourself |
-| TypeScript fit | first-class, `WorkflowEntrypoint` | good TS SDK, heavier mental model | first-class |
-| Local dev | already working here (proved) | extra service locally | fine |
-| Fits self-host story (`celld` Docker) | yes, it *is* the runtime | no — a second runtime next to celld | no opinion, but no durability |
-| LLM graph semantics | manual | manual | **best in class** |
-| Human-in-loop | `step.waitForEvent` (unused, available) | signals, excellent | interrupt nodes, good |
-| Vendor lock | moderate — but Docker/`celld` path exists | low | low |
-| Migration risk to what already works | none | rewrite 4 working workflows | none |
+| Criterion                              | Extend Cloudflare Workflows                                | Temporal                                                          | LangGraph                                                    |
+| -------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| Durability of the existing 4 pipelines | already done                                               | would need a second implementation                                | n/a — not a workflow engine                                  |
+| Cost at $0                             | **free tier: 3,000 steps/day**; $5/mo for 500k steps/month | self-host a Temporal cluster + Postgres; or Temporal Cloud (paid) | library only, but you still need durable execution under it  |
+| Ops burden                             | zero — same deploy                                         | a stateful cluster to run, back up, upgrade                       | none for the library, but you must build durability yourself |
+| TypeScript fit                         | first-class, `WorkflowEntrypoint`                          | good TS SDK, heavier mental model                                 | first-class                                                  |
+| Local dev                              | already working here (proved)                              | extra service locally                                             | fine                                                         |
+| Fits self-host story (`celld` Docker)  | yes, it _is_ the runtime                                   | no — a second runtime next to celld                               | no opinion, but no durability                                |
+| LLM graph semantics                    | manual                                                     | manual                                                            | **best in class**                                            |
+| Human-in-loop                          | `step.waitForEvent` (unused, available)                    | signals, excellent                                                | interrupt nodes, good                                        |
+| Vendor lock                            | moderate — but Docker/`celld` path exists                  | low                                                               | low                                                          |
+| Migration risk to what already works   | none                                                       | rewrite 4 working workflows                                       | none                                                         |
 
 ### 4.2 Why not Temporal
 
@@ -190,16 +190,16 @@ Why this is cheap:
 
 ## 6. Limits that will bite (with the numbers)
 
-| Limit | Value | Consequence for an agency |
-| --- | --- | --- |
-| Steps per instance | 10,000 default, 25,000 max | fine for one cycle; a 25k-step plan is a design smell |
-| Steps included, free tier | **3,000 per day** | a cycle of ~100 steps ⇒ ~30 client-cycles/day, then it stalls. Paid: $5/mo, 500k steps |
-| Step output | ~1 MiB | already hit in production (`audit-errors.ts` has a dedicated error code). Never return page arrays or model transcripts from a step — write to a table, return an id |
-| Concurrent outbound connections per step | 6 | `SEARCHES_PER_STEP = 6` exists for this reason. Parallel tool calls inside one step will silently serialize |
-| Worker memory | 128 MB | `site-audit-pm-research.md` already flags this as the crawl ceiling. Long LLM contexts belong outside step state |
-| Step wall time | unlimited, but CPU-time bounded | a step that thinks for 10 minutes is a timeout risk, not a duration win |
-| **Silent partial failure** | — | the Step 2 finding, and the single biggest hazard for §5's `verify` step: `get_serp_results` and `research_keywords` return `isError: false` with `0 of 1 queries succeeded` inside the payload. **A verifier that reads `isError` only will certify work that never ran.** Any agency loop must parse per-item status |
-| No auth in local mode | — | `local_noauth` accepts unauthenticated `tools/call` as `admin@localhost`. Loopback only |
+| Limit                                    | Value                           | Consequence for an agency                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Steps per instance                       | 10,000 default, 25,000 max      | fine for one cycle; a 25k-step plan is a design smell                                                                                                                                                                                                                                                                  |
+| Steps included, free tier                | **3,000 per day**               | a cycle of ~100 steps ⇒ ~30 client-cycles/day, then it stalls. Paid: $5/mo, 500k steps                                                                                                                                                                                                                                 |
+| Step output                              | ~1 MiB                          | already hit in production (`audit-errors.ts` has a dedicated error code). Never return page arrays or model transcripts from a step — write to a table, return an id                                                                                                                                                   |
+| Concurrent outbound connections per step | 6                               | `SEARCHES_PER_STEP = 6` exists for this reason. Parallel tool calls inside one step will silently serialize                                                                                                                                                                                                            |
+| Worker memory                            | 128 MB                          | `site-audit-pm-research.md` already flags this as the crawl ceiling. Long LLM contexts belong outside step state                                                                                                                                                                                                       |
+| Step wall time                           | unlimited, but CPU-time bounded | a step that thinks for 10 minutes is a timeout risk, not a duration win                                                                                                                                                                                                                                                |
+| **Silent partial failure**               | —                               | the Step 2 finding, and the single biggest hazard for §5's `verify` step: `get_serp_results` and `research_keywords` return `isError: false` with `0 of 1 queries succeeded` inside the payload. **A verifier that reads `isError` only will certify work that never ran.** Any agency loop must parse per-item status |
+| No auth in local mode                    | —                               | `local_noauth` accepts unauthenticated `tools/call` as `admin@localhost`. Loopback only                                                                                                                                                                                                                                |
 
 ---
 
@@ -219,15 +219,15 @@ None of these are true today, and #1–#3 are unlikely for a single-tenant SEO a
 
 ## 8. Effort
 
-| Piece | Rough size | Risk |
-| --- | --- | --- |
-| `agency_runs` / `agency_tasks` / `agency_claims` / `agency_approvals` (dual schema + parity) | ~400 L | low — copy an existing feature's shape |
-| `AgencyCycleWorkflow` skeleton (plan → gate → await → exec → verify → record) | ~350 L | low — every primitive already used in-repo |
-| Planner step (model call with idempotency key + token/credit cap) | ~150 L | medium — the cost-control part is where Sam got burned |
-| Verifier (per-item status parsing, retry/degrade/escalate) | ~120 L | **medium — this is the correctness-critical piece** |
-| Cron due-scan + claim | ~80 L | low |
-| Approval surface (read pending, send event) | ~200 L | low |
-| **Total** | **~1,300 L** | under the size of `SiteAuditWorkflow`'s crawl files alone |
+| Piece                                                                                        | Rough size   | Risk                                                      |
+| -------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------- |
+| `agency_runs` / `agency_tasks` / `agency_claims` / `agency_approvals` (dual schema + parity) | ~400 L       | low — copy an existing feature's shape                    |
+| `AgencyCycleWorkflow` skeleton (plan → gate → await → exec → verify → record)                | ~350 L       | low — every primitive already used in-repo                |
+| Planner step (model call with idempotency key + token/credit cap)                            | ~150 L       | medium — the cost-control part is where Sam got burned    |
+| Verifier (per-item status parsing, retry/degrade/escalate)                                   | ~120 L       | **medium — this is the correctness-critical piece**       |
+| Cron due-scan + claim                                                                        | ~80 L        | low                                                       |
+| Approval surface (read pending, send event)                                                  | ~200 L       | low                                                       |
+| **Total**                                                                                    | **~1,300 L** | under the size of `SiteAuditWorkflow`'s crawl files alone |
 
 Compare: a Temporal migration is a rewrite of 4 workflows (~1,000 L of run logic) plus a cluster, for capability that is already present.
 

@@ -28,8 +28,14 @@ function ensureEnvLocal() {
     }
     if (additions.length > 0) {
       const prefix = current.endsWith("\n") ? "" : "\n";
-      fs.writeFileSync(envLocalPath, `${current}${prefix}${additions.join("\n")}\n`, "utf-8");
-      console.log(`Updated .env.local with ${additions.length} missing key(s).`);
+      fs.writeFileSync(
+        envLocalPath,
+        `${current}${prefix}${additions.join("\n")}\n`,
+        "utf-8",
+      );
+      console.log(
+        `Updated .env.local with ${additions.length} missing key(s).`,
+      );
     } else {
       console.log(".env.local already configured.");
     }

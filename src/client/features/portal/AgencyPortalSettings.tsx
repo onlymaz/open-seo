@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- the portal settings page and its forms */
+/* eslint-disable max-lines, max-lines-per-function -- the portal settings page and its forms */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {

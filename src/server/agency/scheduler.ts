@@ -7,13 +7,10 @@
  * 2. Search Console signals (e.g. newly discovered striking-distance CTR opportunities).
  */
 import { sort } from "remeda";
-import { z } from "zod";
 import { startRun } from "./director";
 import { tickRun } from "./orchestrator";
 import { appendEvent } from "./events";
 import type { AgencyBillingContext, AgencyDeps, AgencyRun } from "./types";
-
-const missionKindSchema = z.enum(["striking_distance", "technical_audit"]);
 
 export interface ProjectCadenceConfig {
   projectId: string;

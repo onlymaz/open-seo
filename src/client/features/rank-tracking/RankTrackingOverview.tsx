@@ -84,7 +84,9 @@ export function RankTrackingOverview({
     <div className="px-4 pt-4 pb-4">
       <div className="space-y-3 rounded-xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-foreground">Position Distribution</span>
+          <span className="text-sm font-semibold text-foreground">
+            Position Distribution
+          </span>
           <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
         </div>
 

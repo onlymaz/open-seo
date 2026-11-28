@@ -67,7 +67,7 @@ export function AuthenticatedAppLayout({
   const sidebarProjectId =
     projectId ?? fallbackProjectId ?? rememberedProjectId;
   const activeProject = fallbackProjects.find(
-    (project) => project.id === sidebarProjectId
+    (project) => project.id === sidebarProjectId,
   );
   // No project to show yet, but the list that may name one is still loading
   // (a first visit to a page without a project in the URL).
@@ -128,7 +128,10 @@ export function AuthenticatedAppLayout({
         ready={ready}
       />
       <SidebarInset className="min-h-0 overflow-hidden md:!m-0 md:!mt-0 md:!rounded-none md:border-l md:border-sidebar-border md:!shadow-none bg-background">
-        <ExecutiveTopBar projectId={sidebarProjectId} domain={activeProject?.domain} />
+        <ExecutiveTopBar
+          projectId={sidebarProjectId}
+          domain={activeProject?.domain}
+        />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
           seoApiKeyStatusError={seoApiKeyStatusError}
@@ -169,14 +172,24 @@ function ExecutiveTopBar({
   return (
     <header className="z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger aria-label="Toggle sidebar" className="size-8 rounded-lg hover:bg-accent" />
+        <SidebarTrigger
+          aria-label="Toggle sidebar"
+          className="size-8 rounded-lg hover:bg-accent"
+        />
 
         {domain ? (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="hidden text-sm text-muted-foreground/40 sm:inline">/</span>
+            <span className="hidden text-sm text-muted-foreground/40 sm:inline">
+              /
+            </span>
             <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
-              <span className="size-1.5 shrink-0 rounded-full bg-success" aria-hidden />
-              <span className="max-w-[140px] truncate sm:max-w-[220px]">{domain}</span>
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-success"
+                aria-hidden
+              />
+              <span className="max-w-[140px] truncate sm:max-w-[220px]">
+                {domain}
+              </span>
             </div>
           </div>
         ) : (

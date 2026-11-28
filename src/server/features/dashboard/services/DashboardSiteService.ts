@@ -67,7 +67,9 @@ async function getBacklinks(
           limit: 25,
           mode: "one_per_domain",
           status: input.kind === "lost" ? "lost" : "live",
-          orderBy: [input.kind === "lost" ? "last_seen,desc" : "first_seen,desc"],
+          orderBy: [
+            input.kind === "lost" ? "last_seen,desc" : "first_seen,desc",
+          ],
           filters:
             input.kind === "all"
               ? undefined
@@ -81,7 +83,10 @@ async function getBacklinks(
         });
         return response.items;
       } catch (error) {
-        console.warn("[DashboardSiteService] DataForSEO backlinks fetch failed:", error);
+        console.warn(
+          "[DashboardSiteService] DataForSEO backlinks fetch failed:",
+          error,
+        );
         return [];
       }
     },
@@ -324,7 +329,10 @@ async function getLinkActivity(
         });
         return response.items;
       } catch (error) {
-        console.warn("[DashboardSiteService] DataForSEO referring domains fetch failed:", error);
+        console.warn(
+          "[DashboardSiteService] DataForSEO referring domains fetch failed:",
+          error,
+        );
         return [];
       }
     },
