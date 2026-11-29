@@ -27,7 +27,7 @@ export type PortalBrandConfig = z.infer<typeof portalBrandSchema>;
 
 export const DEFAULT_PORTAL_BRAND: PortalBrandConfig = {
   brandName: "SEO Tracker",
-  tagline: "Search & Crawl Telemetry",
+  tagline: "SEO made simple",
   badgeText: "",
   logoUrl: "",
   supportEmail: "",

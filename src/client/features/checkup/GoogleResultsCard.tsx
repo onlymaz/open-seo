@@ -103,7 +103,7 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
           icon={
             <Trophy className="size-4 text-warning-foreground dark:text-warning" />
           }
-          label="Average SERP Spot"
+          label="Average Google position"
           value={plainPosition(totals.position)}
           change={positionChange(totals.position, prevTotals.position)}
         />

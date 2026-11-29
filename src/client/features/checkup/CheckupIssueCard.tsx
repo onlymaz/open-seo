@@ -26,7 +26,7 @@ const TONE: Record<
     card: "bg-destructive/8 border-destructive/30 hover:border-destructive/50",
     badge: "bg-destructive/15 text-destructive border border-destructive/30",
     text: "text-destructive",
-    label: "Critical Blocker",
+    label: "Fix first",
     borderAccent: "border-l-4 border-l-destructive",
   },
   warning: {
@@ -34,14 +34,14 @@ const TONE: Record<
     badge:
       "bg-warning/15 text-warning-foreground dark:text-warning border border-warning/30",
     text: "text-warning-foreground dark:text-warning",
-    label: "Recommended Optimization",
+    label: "Worth fixing",
     borderAccent: "border-l-4 border-l-warning",
   },
   info: {
     card: "bg-info/8 border-info/20 hover:border-info/40",
     badge: "bg-info/15 text-info border border-info/30",
     text: "text-info",
-    label: "Performance Polish",
+    label: "Nice to have",
     borderAccent: "border-l-4 border-l-info",
   },
 };
@@ -103,7 +103,7 @@ export function CheckupIssueCard({
               className="rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90"
             >
               <Bot className="size-3.5 mr-1.5" />
-              Auto-Fix with AI Agent
+              Fix with AI
             </Button>
           </Link>
         ) : null}

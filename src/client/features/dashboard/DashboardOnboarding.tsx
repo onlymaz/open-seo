@@ -76,7 +76,7 @@ export function DashboardOnboarding({
           </span>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Finish your domain setup to connect search and crawl telemetry
+          A few quick steps to get the most out of your website data
         </p>
         <div
           className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/80 dark:bg-white/10"

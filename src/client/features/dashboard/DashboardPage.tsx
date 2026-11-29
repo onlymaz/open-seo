@@ -109,7 +109,7 @@ export function DashboardPage({
               {activation.domain || "Dashboard"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Search visibility, crawl health and links
+              How your website is doing on Google
             </p>
           </div>
           <Button

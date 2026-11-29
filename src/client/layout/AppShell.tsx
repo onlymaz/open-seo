@@ -185,7 +185,7 @@ function ExecutiveTopBar({
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
             >
               <Bot className="size-3.5 text-muted-foreground" />
-              <span>Agent runs</span>
+              <span>AI assistant</span>
             </Link>
             {domain ? (
               <a

@@ -484,7 +484,7 @@ export function SaasAdminDashboard() {
       updatePortalBrand({
         data: {
           brandName: brandName.trim() || "SEO Tracker",
-          tagline: tagline.trim() || "Autonomous SEO Engine",
+          tagline: tagline.trim() || "SEO made simple",
           badgeText: badgeText.trim(),
           logoUrl: logoUrl.trim(),
           supportEmail: supportEmail.trim(),

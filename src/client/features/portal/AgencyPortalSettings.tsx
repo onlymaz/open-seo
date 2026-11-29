@@ -431,7 +431,7 @@ export function AgencyPortalSettings() {
       updatePortalBrand({
         data: {
           brandName: brandName.trim() || "SEO Tracker",
-          tagline: tagline.trim() || "Autonomous SEO Engine",
+          tagline: tagline.trim() || "SEO made simple",
           badgeText: badgeText.trim(),
           supportEmail: supportEmail.trim(),
           portalUrl: portalUrl.trim(),
@@ -620,7 +620,7 @@ export function AgencyPortalSettings() {
                   id="portal-tagline"
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
-                  placeholder="Autonomous SEO Platform"
+                  placeholder="SEO made simple"
                   required
                 />
               </div>

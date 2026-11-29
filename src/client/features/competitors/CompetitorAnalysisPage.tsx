@@ -297,7 +297,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                 }
               >
                 <Bot className="mr-1.5 size-3.5" />
-                Run AI Gap Mission
+                Compare with AI
               </Button>
             </div>
           }
@@ -386,8 +386,8 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
               Add Competitor Website
             </CardTitle>
             <CardDescription>
-              Saved to your project context and shared with AI Visibility and
-              Autonomous Agent missions.
+              Saved to your project, so AI Visibility and the AI assistant can
+              compare you with it.
             </CardDescription>
           </CardHeader>
           <CardContent>

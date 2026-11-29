@@ -22,7 +22,7 @@ const projectNavItems = [
   {
     to: "/p/$projectId/agency" as const,
     tone: "blue",
-    label: "Autonomous Agent",
+    label: "AI assistant",
     icon: Bot,
   },
   {
@@ -73,7 +73,7 @@ const projectNavItems = [
   {
     to: "/p/$projectId/search-performance" as const,
     tone: "green",
-    label: "GSC Insights",
+    label: "Google keywords",
     icon: GoogleGlyphMuted,
   },
   {

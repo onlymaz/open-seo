@@ -222,7 +222,7 @@ function StartCard({
           />
           <Button type="submit" size="lg" disabled={pending}>
             <Search />
-            {pending ? "Auditing site…" : "Start SEO audit"}
+            {pending ? "Checking your site…" : "Check my site"}
           </Button>
         </form>
       </div>
@@ -314,12 +314,12 @@ function Results({
               <h2 className="text-2xl font-medium tracking-tight text-foreground">
                 {problems.length === 0
                   ? "No technical issues found"
-                  : `${problems.length} issue${problems.length === 1 ? "" : "s"} requiring action`}
+                  : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix`}
               </h2>
               <p className="max-w-xl text-sm text-muted-foreground">
                 {problems.length === 0
-                  ? `Full audit of ${latest.pagesCrawled} pages completed with no search blockers detected.`
-                  : `Analyzed ${latest.pagesCrawled} live pages, ranked by search impact.`}
+                  ? `We checked ${latest.pagesCrawled} pages and found nothing stopping Google.`
+                  : `We checked ${latest.pagesCrawled} pages. The most important fixes come first.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -359,7 +359,7 @@ function Results({
               >
                 <Button className="w-full sm:w-auto">
                   <Bot />
-                  Fix with agent
+                  Fix with AI
                 </Button>
               </Link>
             ) : null}
@@ -373,7 +373,7 @@ function Results({
                 <RefreshCw
                   className={`size-3.5 mr-1.5 ${checking ? "animate-spin" : ""}`}
                 />
-                {checking ? "Checking…" : "Run New Audit"}
+                {checking ? "Checking…" : "Check again"}
               </Button>
               <Button
                 variant="outline"
@@ -381,7 +381,7 @@ function Results({
                 onClick={() => downloadCheckupReport(checkup)}
               >
                 <Download className="size-3.5 mr-1.5" />
-                Export Report
+                Download report
               </Button>
             </div>
           </div>

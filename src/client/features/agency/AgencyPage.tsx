@@ -37,16 +37,16 @@ export function AgencyPage({ projectId }: { projectId: string }) {
             <div className="flex items-center gap-2">
               <span className="flex size-1.5 rounded-full bg-success" />
               <span className="font-mono text-xs text-muted-foreground">
-                Pipeline status
+                Status
               </span>
             </div>
             <h1 className="text-xl font-medium tracking-tight text-foreground">
-              Autonomous agent runs
+              Your AI assistant
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed">
-              Perceives technical health and search queries, drafts ranking
-              optimizations, validates against Google guidelines, and deploys
-              approved fixes over SSH.
+              It reads your check-up and Google data, writes better titles and
+              descriptions, checks them against Google&apos;s guidelines, and
+              applies only the fixes you approve.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -70,14 +70,14 @@ export function AgencyPage({ projectId }: { projectId: string }) {
       ) : runsQuery.isError ? (
         <QueryError
           error={runsQuery.error}
-          fallback="Could not load agency runs"
+          fallback="Couldn't load your tasks"
           onRetry={() => void runsQuery.refetch()}
           isRetrying={runsQuery.isFetching}
         />
       ) : runs.length === 0 ? (
         <EmptyState
           icon={Bot}
-          title="No agency runs yet"
+          title="No tasks yet"
           description="Start one above with your website's address."
         />
       ) : (
@@ -119,8 +119,8 @@ function StartRunForm({
   const [missionType, setMissionType] =
     useState<MissionMode>("autonomous_full");
   const defaultGoal = domain
-    ? `Optimize ${domain} for core organic keywords and technical SEO`
-    : "Audit core pages, meta tags, and high-intent keywords";
+    ? `Get more visitors to ${domain} from Google`
+    : "Get more visitors from Google";
   const [goal, setGoal] = useState<string>(defaultGoal);
   const value = url ?? (domain ? `https://${domain}` : "");
 
@@ -157,15 +157,15 @@ function StartRunForm({
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
         <div>
           <h3 className="font-semibold text-base text-foreground">
-            Autonomous SEO Command Center
+            Give your assistant a task
           </h3>
           <p className="text-xs text-muted-foreground">
-            Configure mission parameters and dispatch autonomous AI SEO
-            specialists.
+            Tell it what you want and pick a task. You approve every change
+            before it goes live.
           </p>
         </div>
         <Badge variant="outline" className="border-primary/30 text-primary">
-          Mission Control
+          AI
         </Badge>
       </div>
 
@@ -175,26 +175,24 @@ function StartRunForm({
           className="font-medium text-xs text-foreground"
           htmlFor="agency-goal"
         >
-          Primary SEO Objective / Target Keyword Goal
+          What do you want to rank for?
         </label>
         <Input
           id="agency-goal"
           value={goal}
           onChange={(event) => setGoal(event.target.value)}
-          placeholder="e.g. Rank #1 on Google for text humanizer"
+          placeholder="e.g. wedding photographer in Dublin"
           className="bg-background/80 text-sm"
         />
         <span className="text-[11px] text-muted-foreground">
-          Autonomous agents will optimize on-page signals, compare SERP
-          competitors, and align Title/Meta to this goal.
+          The assistant compares you with the sites that rank for it and
+          suggests page titles and descriptions to match.
         </span>
       </div>
 
       {/* Mission Mode Selector */}
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Mission mode
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">Task</span>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* 1. autonomous_full */}
           <button
@@ -213,14 +211,14 @@ function StartRunForm({
             </div>
             <div>
               <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
-                <span>Full Autonomous Mission</span>
+                <span>Do everything</span>
                 <Badge variant="outline" size="sm">
                   All-in-one
                 </Badge>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Competitors + On-Page Crawl + Search Console Striking Distance
-                optimization.
+                Checks your competitors, your pages and your Google keywords in
+                one go.
               </div>
             </div>
           </button>
@@ -242,11 +240,11 @@ function StartRunForm({
             </div>
             <div>
               <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
-                <span>Keyword-to-Blog Publisher</span>
+                <span>Write a blog post</span>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Searches competitor search gaps, drafts 1,200+ word SEO blog
-                with Schema &amp; CTAs, and publishes live.
+                Finds a topic your competitors rank for and drafts a 1,200+ word
+                post for you to review.
               </div>
             </div>
           </button>
@@ -268,11 +266,11 @@ function StartRunForm({
             </div>
             <div>
               <div className="font-medium text-sm text-foreground">
-                Competitor Ranking Gap Analysis
+                Compare with competitors
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Reverse-engineers top-ranking SERP competitors to uncover
-                content & keyword gaps.
+                Looks at the sites above you on Google and shows what they cover
+                that you don&apos;t.
               </div>
             </div>
           </button>
@@ -294,11 +292,11 @@ function StartRunForm({
             </div>
             <div>
               <div className="font-medium text-sm text-foreground">
-                Search Console Striking Distance
+                Almost on page one
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Mines GSC queries in positions 4–20 and writes high-converting
-                CTR title & meta tags.
+                Finds searches where you&apos;re just off the top spots and
+                rewrites titles and descriptions to win more clicks.
               </div>
             </div>
           </button>
@@ -320,11 +318,11 @@ function StartRunForm({
             </div>
             <div>
               <div className="font-medium text-sm text-foreground">
-                Technical Health Crawl
+                Site health check
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Comprehensive site crawl for technical defects, canonicals,
-                status codes, and structural health.
+                Checks every page for broken links, errors and other problems
+                that hold it back on Google.
               </div>
             </div>
           </button>
@@ -334,7 +332,7 @@ function StartRunForm({
       {/* Target URL and Controls */}
       <div className="flex flex-wrap items-end gap-3 pt-1">
         <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
-          <span className="font-medium text-xs">Target Website URL</span>
+          <span className="font-medium text-xs">Your website</span>
           <Input
             value={value}
             onChange={(event) => setUrl(event.target.value)}
@@ -363,7 +361,7 @@ function StartRunForm({
           className="h-10 px-5 font-semibold shadow-xs"
           disabled={start.isPending || !value.trim()}
         >
-          {start.isPending ? "Launching Mission…" : "Launch Autonomous Mission"}
+          {start.isPending ? "Starting…" : "Start task"}
         </Button>
       </div>
     </form>
