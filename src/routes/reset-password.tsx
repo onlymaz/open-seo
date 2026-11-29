@@ -136,7 +136,7 @@ function ResetPasswordPage() {
   });
 
   return (
-    <AuthPageShell>
+    <AuthPageShell showcase>
       <form.Subscribe
         selector={(state) => ({
           isComplete: state.isSubmitSuccessful && !state.errorMap.onSubmit,

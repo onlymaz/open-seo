@@ -152,7 +152,8 @@ function SignInPage() {
 
   return (
     <AuthPageCard
-      title="Sign in"
+      title="Welcome back"
+      helperText="Sign in to see how your website is doing."
       footer={
         emailOnly ? (
           signUpStatus.data?.selfServeSignupOpen !== false ? (

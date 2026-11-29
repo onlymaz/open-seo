@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
+import {
+  Bot,
+  ChartNoAxesColumnIncreasing,
+  HeartPulse,
+  Search,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/client/components/ui/button";
+import { NAV_TONE_CLASSES } from "@/client/navigation/items";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import {
   getCurrentAuthRedirect,
@@ -9,6 +17,10 @@ import {
 } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { PRIVACY_URL, TERMS_URL } from "@/shared/terms";
+import {
+  TEAM_PLAN_SEAT_PRICE_EUR,
+  TEAM_PLAN_TRIAL_MONTHS,
+} from "@/shared/billing";
 import { signUpStatusQueryOptions } from "./signUpStatus";
 import type { useSocialAuth } from "./useSocialAuth";
 
@@ -22,12 +34,12 @@ export const authRedirectSearchSchema = z.object({
   redirect: z.string().optional(),
 });
 
-// The auth forms keep their pre-shadcn look: white inputs with 16px text, and a
-// soft grey submit button.
+// The auth forms: roomy white inputs with 16px text, and a brand-blue pill
+// submit button.
 export const authInputClassName =
-  "border-foreground/20 bg-card text-base md:text-base";
+  "h-11 rounded-xl border-foreground/15 bg-card text-base md:text-base";
 export const authSubmitClassName =
-  "w-full border-border bg-[color-mix(in_oklab,var(--card),var(--foreground)_8%)] font-semibold hover:bg-[color-mix(in_oklab,var(--card),var(--foreground)_12%)]";
+  "h-11 w-full border-transparent bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/25 hover:bg-primary/90";
 
 export function useAuthPageState(redirect: string | undefined) {
   const redirectTo = getCurrentAuthRedirect(redirect);
@@ -226,22 +238,20 @@ export function AuthPageCard({
   const brand = usePortalBrand();
 
   return (
-    <div className={cn("w-full max-w-xs space-y-6", className)}>
-      <div className="space-y-3 text-center">
-        {brand.logoUrl ? (
-          <img
-            src={brand.logoUrl}
-            alt={brand.brandName}
-            className="mx-auto size-11 rounded-xl object-cover shadow-xs"
-          />
-        ) : null}
-        <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className={cn("w-full max-w-sm space-y-7", className)}>
+      <div className="space-y-4 text-center">
+        <div className="flex items-center justify-center gap-2.5">
+          <BrandMark logoUrl={brand.logoUrl} alt={brand.brandName} />
+          <span className="text-lg font-semibold tracking-tight">
             {brand.brandName}
-          </p>
-          <h1 className="text-xl font-semibold text-balance">{title}</h1>
+          </span>
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-balance">
+            {title}
+          </h1>
           {helperText ? (
-            <p className="mt-1 text-sm text-muted-foreground">{helperText}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">{helperText}</p>
           ) : null}
         </div>
       </div>
@@ -253,16 +263,144 @@ export function AuthPageCard({
   );
 }
 
-export function AuthPageShell({ children }: { children: React.ReactNode }) {
+function BrandMark({ logoUrl, alt }: { logoUrl?: string | null; alt: string }) {
+  return logoUrl ? (
+    <img
+      src={logoUrl}
+      alt={alt}
+      className="size-10 rounded-xl object-cover shadow-xs"
+    />
+  ) : (
+    // Default mark until the workspace uploads its own logo.
+    <span
+      aria-hidden
+      className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+    >
+      <ChartNoAxesColumnIncreasing className="size-5" strokeWidth={2.5} />
+    </span>
+  );
+}
+
+const SHOWCASE_FEATURES = [
+  {
+    icon: HeartPulse,
+    tone: "rose",
+    title: "Website check-up",
+    text: "Find what stops Google from showing your pages, most important first.",
+  },
+  {
+    icon: Bot,
+    tone: "blue",
+    title: "AI assistant",
+    text: "Better titles and descriptions, put live only after you approve.",
+  },
+  {
+    icon: Search,
+    tone: "green",
+    title: "Google keywords",
+    text: "Your real Google Search Console data, in plain words.",
+  },
+] as const;
+
+/** The bright brand panel beside the sign-in and sign-up forms. */
+function AuthShowcase() {
+  const brand = usePortalBrand();
+  return (
+    <aside className="relative hidden overflow-hidden bg-gradient-to-br from-blue-50 via-sky-50 to-emerald-50 p-10 lg:flex lg:flex-col lg:justify-between dark:from-blue-500/10 dark:via-sky-500/5 dark:to-emerald-500/10">
+      <div
+        aria-hidden
+        className="absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="absolute -bottom-32 -left-16 size-80 rounded-full bg-emerald-300/20 blur-3xl"
+      />
+      <div className="relative flex items-center gap-2.5">
+        <BrandMark logoUrl={brand.logoUrl} alt={brand.brandName} />
+        <span className="text-lg font-semibold tracking-tight">
+          {brand.brandName}
+        </span>
+      </div>
+
+      <div className="relative max-w-md space-y-8">
+        <div className="space-y-3">
+          <h2 className="text-4xl font-bold leading-tight tracking-tight text-balance">
+            Get more visitors from Google
+          </h2>
+          <p className="text-base text-muted-foreground">
+            Check your website, fix what matters, and watch your searches grow.
+          </p>
+        </div>
+        <ul className="space-y-3">
+          {SHOWCASE_FEATURES.map(({ icon: Icon, tone, title, text }) => (
+            <li
+              key={title}
+              className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5"
+            >
+              <span
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                  NAV_TONE_CLASSES[tone],
+                )}
+              >
+                <Icon className="size-5" />
+              </span>
+              <span>
+                <span className="block font-semibold">{title}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {text}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Hosted only: the Team plan's offer. Self-hosted plans are set by
+          each operator, so no price is shown there. */}
+      {isHostedClientAuthMode() ? (
+        <p className="relative inline-flex w-fit items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-sm font-medium shadow-sm dark:bg-white/10">
+          <Sparkles className="size-4 text-primary" />
+          <span>
+            {`${String(TEAM_PLAN_TRIAL_MONTHS)}-month free trial, then €${String(TEAM_PLAN_SEAT_PRICE_EUR)} per user per month`}
+          </span>
+        </p>
+      ) : (
+        <span />
+      )}
+    </aside>
+  );
+}
+
+export function AuthPageShell({
+  children,
+  showcase = false,
+}: {
+  children: React.ReactNode;
+  /** Sign-in style pages: the form beside a brand panel on wide screens. */
+  showcase?: boolean;
+}) {
   usePortalBrand();
 
-  return (
-    // `h-[100dvh]` + `overflow-y-auto` makes this a scroll container, and the
-    // auto-margin child centers when it fits but stays fully reachable (top and
-    // bottom) when it's taller than the viewport. Plain `justify-center` clips
-    // the overflow with no way to scroll to it.
-    <div className="flex h-[100dvh] flex-col items-center overflow-y-auto bg-background p-4">
+  // `h-[100dvh]` + `overflow-y-auto` makes the form side a scroll container,
+  // and the auto-margin child centers when it fits but stays fully reachable
+  // (top and bottom) when it's taller than the viewport. Plain
+  // `justify-center` clips the overflow with no way to scroll to it.
+  const form = (
+    <div
+      className={cn(
+        "flex h-[100dvh] flex-col items-center overflow-y-auto p-6",
+        showcase ? "bg-card" : "bg-background",
+      )}
+    >
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
+    </div>
+  );
+  if (!showcase) return form;
+  return (
+    <div className="grid h-[100dvh] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      {form}
+      <AuthShowcase />
     </div>
   );
 }

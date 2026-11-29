@@ -191,7 +191,7 @@ function VerifyEmailPage() {
   }
 
   return (
-    <AuthPageShell>
+    <AuthPageShell showcase>
       <AuthPageCard
         title={pageCopy.title}
         helperText={pageCopy.helperText}

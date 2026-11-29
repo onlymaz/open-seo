@@ -70,7 +70,7 @@ function ForgotPasswordPage() {
   });
 
   return (
-    <AuthPageShell>
+    <AuthPageShell showcase>
       <form.Subscribe
         selector={(state) => ({
           isSuccess: state.isSubmitSuccessful && !state.errorMap.onSubmit,
