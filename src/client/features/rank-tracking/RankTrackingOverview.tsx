@@ -30,7 +30,7 @@ import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 
 const BUCKETS = [
   { key: "top3", label: "Top 3", color: "#10b981" },
-  { key: "top4to10", label: "4–10", color: "#6366f1" },
+  { key: "top4to10", label: "4–10", color: "#1463ff" },
   { key: "top11to20", label: "11–20", color: "#f59e0b" },
   { key: "notRanking", label: "Not in top 20", color: "#64748b" },
   // Missing data, not a ranking: lighter fill so it doesn't read as lost

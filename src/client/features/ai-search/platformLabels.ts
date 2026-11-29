@@ -29,8 +29,8 @@ const MODEL_ACCENTS: Record<PromptExplorerModel, ModelAccent> = {
     dot: "bg-sky-500",
   },
   perplexity: {
-    border: "border-l-violet-500",
-    dot: "bg-violet-500",
+    border: "border-l-blue-600",
+    dot: "bg-blue-600",
   },
 };
 

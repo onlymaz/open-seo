@@ -41,8 +41,8 @@ const COLOR_CLASS: Record<TagColorKey, string> = {
   lime: "bg-lime-500",
   emerald: "bg-emerald-500",
   sky: "bg-sky-500",
-  violet: "bg-violet-500",
-  fuchsia: "bg-fuchsia-500",
+  violet: "bg-teal-500",
+  fuchsia: "bg-orange-500",
 };
 
 export function tagChipClass(color: TagColorKey): string {

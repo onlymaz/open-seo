@@ -67,89 +67,91 @@
   --radius-4xl: calc(var(--radius) * 4);
 }
 
+/* Bright theme: white base, one strong brand blue, soft blue highlights.
+   No purple anywhere. */
 :where(:root),
 [data-theme="openseo"] {
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: #fafafa;
-  --foreground: #171717;
+  --radius: 0.625rem;
+  --background: #f6f8fc;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #171717;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
+  --popover-foreground: #0f172a;
+  --primary: #1463ff;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #171717;
-  --muted: #f4f4f5;
-  --muted-foreground: #66666e;
-  --accent: #f4f4f5;
-  --accent-foreground: #171717;
+  --secondary: #eef4ff;
+  --secondary-foreground: #0b4fd6;
+  --muted: #f1f4f9;
+  --muted-foreground: #5b6476;
+  --accent: #e8f0ff;
+  --accent-foreground: #0b4fd6;
   --destructive: #dc2626;
   --success: #16a34a;
   --success-foreground: #ffffff;
   --warning: #d97706;
   --warning-foreground: #451a03;
-  --info: #52525b;
+  --info: #1463ff;
   --info-foreground: #ffffff;
-  --border: rgba(23, 23, 23, 0.08);
-  --input: rgba(23, 23, 23, 0.12);
-  --ring: rgba(23, 23, 23, 0.25);
-  --chart-1: #16a34a;
-  --chart-2: #2563eb;
-  --chart-3: #71717a;
-  --chart-4: #d97706;
-  --chart-5: #3f3f46;
-  --sidebar: #f4f4f5;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
+  --border: #e3e8f2;
+  --input: #d5dceb;
+  --ring: rgba(20, 99, 255, 0.45);
+  --chart-1: #1463ff;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #06b6d4;
+  --chart-5: #f43f5e;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1e293b;
+  --sidebar-primary: #1463ff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(23, 23, 23, 0.06);
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: rgba(23, 23, 23, 0.08);
-  --sidebar-ring: rgba(23, 23, 23, 0.25);
+  --sidebar-accent: #eaf1ff;
+  --sidebar-accent-foreground: #0b4fd6;
+  --sidebar-border: #e6ebf3;
+  --sidebar-ring: rgba(20, 99, 255, 0.45);
 }
 
 [data-theme="openseo-dark"] {
   color-scheme: dark;
-  --radius: 0.5rem;
-  --background: #141415;
-  --foreground: #ededed;
-  --card: #19191b;
-  --card-foreground: #ededed;
-  --popover: #1e1e21;
-  --popover-foreground: #ededed;
-  --primary: #ededed;
-  --primary-foreground: #141415;
-  --secondary: #232325;
-  --secondary-foreground: #ededed;
-  --muted: #1b1b1e;
-  --muted-foreground: #8c8c93;
-  --accent: #232325;
-  --accent-foreground: #ededed;
-  --destructive: #e5484d;
-  --success: #4cc38a;
-  --success-foreground: #141415;
-  --warning: #e5a93b;
+  --radius: 0.625rem;
+  --background: #0b1220;
+  --foreground: #e8eefc;
+  --card: #111a2e;
+  --card-foreground: #e8eefc;
+  --popover: #16213a;
+  --popover-foreground: #e8eefc;
+  --primary: #4d8dff;
+  --primary-foreground: #06122b;
+  --secondary: #1a2540;
+  --secondary-foreground: #dbe7ff;
+  --muted: #141d33;
+  --muted-foreground: #94a3b8;
+  --accent: #1c2a4a;
+  --accent-foreground: #dbe7ff;
+  --destructive: #f87171;
+  --success: #34d399;
+  --success-foreground: #06122b;
+  --warning: #fbbf24;
   --warning-foreground: #1f1708;
-  --info: #a1a1a6;
-  --info-foreground: #141415;
-  --border: rgba(237, 237, 237, 0.08);
-  --input: rgba(237, 237, 237, 0.12);
-  --ring: rgba(237, 237, 237, 0.28);
-  --chart-1: #4cc38a;
-  --chart-2: #60a5fa;
-  --chart-3: #a1a1a6;
-  --chart-4: #e5a93b;
-  --chart-5: #71717a;
-  --sidebar: #0f0f10;
-  --sidebar-foreground: #d4d4d8;
-  --sidebar-primary: #ededed;
-  --sidebar-primary-foreground: #141415;
-  --sidebar-accent: #232325;
-  --sidebar-accent-foreground: #ededed;
-  --sidebar-border: rgba(237, 237, 237, 0.08);
-  --sidebar-ring: rgba(237, 237, 237, 0.28);
+  --info: #4d8dff;
+  --info-foreground: #06122b;
+  --border: rgba(148, 163, 184, 0.16);
+  --input: rgba(148, 163, 184, 0.24);
+  --ring: rgba(77, 141, 255, 0.5);
+  --chart-1: #4d8dff;
+  --chart-2: #34d399;
+  --chart-3: #fbbf24;
+  --chart-4: #22d3ee;
+  --chart-5: #fb7185;
+  --sidebar: #0a1020;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #4d8dff;
+  --sidebar-primary-foreground: #06122b;
+  --sidebar-accent: #1a2540;
+  --sidebar-accent-foreground: #e8eefc;
+  --sidebar-border: rgba(148, 163, 184, 0.14);
+  --sidebar-ring: rgba(77, 141, 255, 0.5);
 }
 
 :root {
@@ -237,12 +239,21 @@ select:not([data-slot]) {
   color: #065f46;
   --tw-ring-color: color-mix(in oklab, #10b981 30%, transparent);
 }
-.tag-chip-sky,
-.tag-chip-violet,
+.tag-chip-sky {
+  background-color: color-mix(in oklab, #0ea5e9 14%, transparent);
+  color: #075985;
+  --tw-ring-color: color-mix(in oklab, #0ea5e9 30%, transparent);
+}
+/* The stored keys keep their names; they show as teal and orange. */
+.tag-chip-violet {
+  background-color: color-mix(in oklab, #14b8a6 14%, transparent);
+  color: #115e59;
+  --tw-ring-color: color-mix(in oklab, #14b8a6 30%, transparent);
+}
 .tag-chip-fuchsia {
-  background-color: color-mix(in oklab, #94a3b8 14%, transparent);
-  color: #475569;
-  --tw-ring-color: color-mix(in oklab, #94a3b8 30%, transparent);
+  background-color: color-mix(in oklab, #f97316 14%, transparent);
+  color: #9a3412;
+  --tw-ring-color: color-mix(in oklab, #f97316 30%, transparent);
 }
 
 html[data-theme="openseo-dark"] .tag-chip-slate {
@@ -260,10 +271,14 @@ html[data-theme="openseo-dark"] .tag-chip-lime {
 html[data-theme="openseo-dark"] .tag-chip-emerald {
   color: #6ee7b7;
 }
-html[data-theme="openseo-dark"] .tag-chip-sky,
-html[data-theme="openseo-dark"] .tag-chip-violet,
+html[data-theme="openseo-dark"] .tag-chip-sky {
+  color: #7dd3fc;
+}
+html[data-theme="openseo-dark"] .tag-chip-violet {
+  color: #5eead4;
+}
 html[data-theme="openseo-dark"] .tag-chip-fuchsia {
-  color: #cbd5e1;
+  color: #fdba74;
 }
 
 /* Keyword difficulty score badges — muted/transparent style to match tag chips */
@@ -340,7 +355,7 @@ html[data-theme="openseo-dark"] {
   --trend-axis-color: oklch(84% 0.01 255 / 0.58);
   --trend-fill-start-opacity: 0.2;
   --trend-fill-end-opacity: 0.02;
-  --trend-tooltip-bg: #1e1e21;
-  --trend-tooltip-border: rgba(237, 237, 237, 0.12);
+  --trend-tooltip-bg: #16213a;
+  --trend-tooltip-border: rgba(148, 163, 184, 0.2);
   --trend-tooltip-shadow: rgba(0, 0, 0, 0.35);
 }
