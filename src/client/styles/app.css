@@ -202,6 +202,31 @@ select:not([data-slot]) {
   @apply opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100;
 }
 
+/* Loading placeholder: a soft blue block with a light sweep across it. A
+   still block for people who ask for reduced motion. */
+@utility skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--primary) 9%, transparent) 0%,
+    color-mix(in oklab, var(--primary) 4%, transparent) 50%,
+    color-mix(in oklab, var(--primary) 9%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 /* Touch device optimizations */
 @media (pointer: coarse) {
   html {

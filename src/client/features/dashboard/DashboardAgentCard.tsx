@@ -132,7 +132,7 @@ function AgentCard({
     <Card
       role="region"
       aria-label={title}
-      className="relative flex-row flex-wrap items-center gap-x-6 gap-y-4 p-5 pr-9 shadow-none"
+      className="relative flex-row flex-wrap items-center gap-x-6 gap-y-4 border-blue-100 bg-gradient-to-r from-blue-50 to-sky-50 p-5 pr-9 shadow-none dark:border-blue-500/20 dark:from-blue-500/10 dark:to-sky-500/5"
     >
       <div className="flex min-w-0 flex-1 basis-[32rem] items-center gap-4">
         <div className="flex shrink-0 items-center" aria-hidden>
@@ -141,7 +141,7 @@ function AgentCard({
               key={index}
               className={cn(
                 "flex size-10 items-center justify-center rounded-lg border border-border",
-                index === 0 ? "bg-card" : "-ml-2 mt-3 bg-muted",
+                index === 0 ? "bg-card" : "-ml-2 mt-3 bg-card",
               )}
             >
               <Icon className="size-5" />

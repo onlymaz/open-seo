@@ -76,7 +76,7 @@ export function DashboardLinkActivity({
                         label={row.domain}
                       />
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right tabular-nums">
                       {row.backlinks?.toLocaleString() ?? "—"}
                     </TableCell>
                   </TableRow>

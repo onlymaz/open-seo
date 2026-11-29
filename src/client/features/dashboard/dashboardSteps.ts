@@ -6,6 +6,7 @@ import {
   Lightbulb,
   Users,
 } from "lucide-react";
+import type { NavTone } from "@/client/navigation/items";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 
@@ -14,10 +15,12 @@ export const setupSteps: {
   label: string;
   detail: string;
   icon: typeof Globe;
+  tone: NavTone;
   skipLabel: string;
 }[] = [
   {
     id: "competitor",
+    tone: "orange",
     label: "Explore a competitor",
     detail: "Find topics and links worth learning from.",
     icon: Globe,
@@ -25,6 +28,7 @@ export const setupSteps: {
   },
   {
     id: "keywords",
+    tone: "amber",
     label: "Get keyword ideas",
     detail: "Start from one keyword and see what people search for.",
     icon: Lightbulb,
@@ -32,6 +36,7 @@ export const setupSteps: {
   },
   {
     id: "audit",
+    tone: "rose",
     label: "Audit your site",
     detail: "Crawl for broken links, missing tags, and indexability problems.",
     icon: ClipboardCheck,
@@ -39,6 +44,7 @@ export const setupSteps: {
   },
   {
     id: "mcp",
+    tone: "blue",
     label: "Connect your AI agent",
     detail: "Use SEO Tracker inside Claude or ChatGPT.",
     icon: Bot,
@@ -46,6 +52,7 @@ export const setupSteps: {
   },
   {
     id: "team",
+    tone: "teal",
     label: "Invite a teammate",
     detail: "Share the work, or keep things solo for now.",
     icon: Users,
@@ -53,6 +60,7 @@ export const setupSteps: {
   },
   {
     id: "project",
+    tone: "green",
     label: "Working on multiple websites?",
     detail:
       "Create another project, or let your AI agent set up a list of sites.",

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ComponentType } from "react";
 import { cn } from "cn";
 import {
+  ChartNoAxesColumnIncreasing,
   ChevronLeft,
   CircleHelp,
   CreditCard,
@@ -16,6 +17,8 @@ import { workspaceProviderSummaryQueryOptions } from "@/client/features/portal/W
 import {
   connectNavGroup,
   getProjectNavGroups,
+  NAV_TONE_CLASSES,
+  type NavTone,
 } from "@/client/navigation/items";
 import {
   AdvancedToolsToggle,
@@ -54,11 +57,14 @@ const navButtonClass =
 
 function SidebarNavLink({
   icon: Icon,
+  tone,
   label,
   linkProps,
   placeholder = false,
 }: {
   icon: ComponentType<{ className?: string }>;
+  /** Colour chip behind the icon; footer rows leave it out and stay quiet. */
+  tone?: NavTone;
   label: string;
   linkProps: LinkOptions & { badge?: string };
   /** Show the row without its link, while its project is still unknown. */
@@ -86,7 +92,18 @@ function SidebarNavLink({
       aria-disabled={placeholder || undefined}
       className={navButtonClass}
     >
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      {tone ? (
+        <span
+          className={cn(
+            "-ml-0.5 flex size-6 shrink-0 items-center justify-center rounded-md",
+            NAV_TONE_CLASSES[tone],
+          )}
+        >
+          <Icon className="size-3.5" />
+        </span>
+      ) : (
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+      )}
       <span className="flex-1 truncate">{label}</span>
       {badge ? (
         <span className="ml-auto rounded border border-sidebar-border bg-sidebar-accent/80 px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
@@ -175,11 +192,22 @@ export function Sidebar({
             <img
               src={brand.logoUrl}
               alt={brand.brandName}
-              className="size-7 shrink-0 rounded-lg object-cover"
+              className="size-8 shrink-0 rounded-xl object-cover"
             />
-          ) : null}
+          ) : (
+            // Default mark until the workspace uploads its own logo.
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+            >
+              <ChartNoAxesColumnIncreasing
+                className="size-4"
+                strokeWidth={2.5}
+              />
+            </span>
+          )}
           <div className="flex flex-col gap-0.5">
-            <span className="flex items-center gap-2 text-base font-medium leading-none tracking-tight text-sidebar-foreground">
+            <span className="flex items-center gap-2 text-base font-semibold leading-none tracking-tight text-sidebar-foreground">
               {brand.brandName}
               {brand.badgeText ? (
                 <span className="rounded border border-sidebar-border bg-sidebar-accent px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
@@ -224,11 +252,12 @@ export function Sidebar({
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
-                      const { icon, label, ...linkProps } = item;
+                      const { icon, tone, label, ...linkProps } = item;
                       return (
                         <SidebarNavLink
                           key={linkProps.to}
                           icon={icon}
+                          tone={tone}
                           label={label}
                           linkProps={linkProps}
                           placeholder={navPlaceholder}
@@ -257,6 +286,7 @@ export function Sidebar({
                   {isHostedClientAuthMode() ? (
                     <SidebarNavLink
                       icon={CreditCard}
+                      tone="green"
                       label="Plans & Billing"
                       linkProps={{ to: BILLING_ROUTE }}
                     />
@@ -264,6 +294,7 @@ export function Sidebar({
                     <>
                       <SidebarNavLink
                         icon={CreditCard}
+                        tone="green"
                         label="Plans & Billing"
                         linkProps={{
                           to: "/plans",
@@ -274,6 +305,7 @@ export function Sidebar({
                       />
                       <SidebarNavLink
                         icon={KeyRound}
+                        tone="amber"
                         label="Data & Keys"
                         linkProps={{ to: "/settings/providers" }}
                       />
@@ -282,6 +314,7 @@ export function Sidebar({
                   {portalSummary?.isSuperAdmin ? (
                     <SidebarNavLink
                       icon={ShieldCheck}
+                      tone="rose"
                       label="Admin"
                       linkProps={{ to: "/admin" }}
                     />

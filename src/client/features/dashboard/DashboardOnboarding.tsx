@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, RotateCcw } from "lucide-react";
+import { cn } from "cn";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { NAV_TONE_CLASSES } from "@/client/navigation/items";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { setDashboardStepDismissed } from "@/serverFunctions/dashboard";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
@@ -66,11 +68,27 @@ export function DashboardOnboarding({
       aria-label="Onboarding checklist"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <header className="border-b border-border px-6 py-4">
-        <h2 className="text-base font-medium">Get started</h2>
+      <header className="border-b border-border bg-gradient-to-r from-blue-50 via-sky-50 to-emerald-50 px-6 py-4 dark:from-blue-500/10 dark:via-sky-500/5 dark:to-emerald-500/10">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-base font-semibold">Get started</h2>
+          <span className="text-xs font-medium text-muted-foreground">
+            {completed.length} of {steps.length} done
+          </span>
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
           Finish your domain setup to connect search and crawl telemetry
         </p>
+        <div
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/80 dark:bg-white/10"
+          aria-hidden
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width]"
+            style={{
+              width: `${Math.max(4, (completed.length / steps.length) * 100)}%`,
+            }}
+          />
+        </div>
       </header>
       <Accordion
         value={selected ? [selected] : []}
@@ -86,7 +104,12 @@ export function DashboardOnboarding({
           return (
             <AccordionItem key={item.id} value={item.id}>
               <AccordionTrigger className="items-center gap-3 rounded-none border-0 px-5 py-4 hover:bg-foreground/5 hover:no-underline focus-visible:ring-inset aria-expanded:bg-primary/5 sm:px-6">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5">
+                <span
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                    NAV_TONE_CLASSES[item.tone],
+                  )}
+                >
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">

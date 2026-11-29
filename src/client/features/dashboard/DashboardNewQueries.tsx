@@ -83,10 +83,10 @@ export function DashboardNewQueries({
                   {data.value.rows.slice(0, 5).map((row) => (
                     <TableRow key={row.query}>
                       <TableCell className="font-medium">{row.query}</TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">
+                      <TableCell className="text-right tabular-nums">
                         {row.impressions.toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-right font-mono tabular-nums">
+                      <TableCell className="text-right tabular-nums">
                         {row.clicks.toLocaleString()}
                       </TableCell>
                     </TableRow>

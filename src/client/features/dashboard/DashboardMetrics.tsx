@@ -14,8 +14,8 @@ function changeClass(change: number | null): string {
   // The --success and --destructive tokens are too light for small text on a
   // white card.
   return change > 0
-    ? "text-green-700 dark:text-success"
-    : "text-red-700 dark:text-destructive";
+    ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-success"
+    : "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-destructive";
 }
 
 function changeLabel(change: number | null): string {
@@ -48,12 +48,12 @@ export function MetricRow({
               />
             ) : null}
           </dt>
-          <dd className="mt-2 text-[28px] leading-none font-medium tabular-nums">
+          <dd className="mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums">
             {metric.value}
           </dd>
           <dd
             className={cn(
-              "mt-1.5 font-mono text-xs tabular-nums",
+              "mt-1.5 w-fit rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums",
               changeClass(metric.change),
             )}
           >

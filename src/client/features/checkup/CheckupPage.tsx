@@ -110,25 +110,43 @@ export function CheckupPage({ projectId }: { projectId: string }) {
   );
 }
 
+/** Green for a healthy site, blue for good, amber and red as it slips. */
+function scoreTone(score: number) {
+  if (score >= 90)
+    return {
+      stroke: "#16a34a",
+      text: "text-green-700 dark:text-green-300",
+      tint: "bg-green-50 dark:bg-green-500/10",
+    };
+  if (score >= 70)
+    return {
+      stroke: "#1463ff",
+      text: "text-blue-700 dark:text-blue-300",
+      tint: "bg-blue-50 dark:bg-blue-500/10",
+    };
+  if (score >= 50)
+    return {
+      stroke: "#e5a93b",
+      text: "text-amber-700 dark:text-amber-300",
+      tint: "bg-amber-50 dark:bg-amber-500/10",
+    };
+  return {
+    stroke: "#e5484d",
+    text: "text-red-700 dark:text-red-300",
+    tint: "bg-red-50 dark:bg-red-500/10",
+  };
+}
+
 function ScoreRadialGauge({ score }: { score: number }) {
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (score / 100) * circumference;
-
-  const colorScheme =
-    score >= 90
-      ? { stroke: "#4cc38a", text: "text-success" }
-      : score >= 70
-        ? { stroke: "#a1a1a6", text: "text-foreground" }
-        : score >= 50
-          ? {
-              stroke: "#e5a93b",
-              text: "text-warning-foreground dark:text-warning",
-            }
-          : { stroke: "#e5484d", text: "text-destructive" };
+  const colorScheme = scoreTone(score);
 
   return (
-    <div className="relative flex size-28 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/40 p-2">
+    <div
+      className={`relative flex size-28 shrink-0 items-center justify-center rounded-2xl p-2 ${colorScheme.tint}`}
+    >
       <svg className="size-full -rotate-90" viewBox="0 0 100 100">
         <circle
           cx="50"
@@ -137,7 +155,7 @@ function ScoreRadialGauge({ score }: { score: number }) {
           stroke="currentColor"
           strokeWidth="8"
           fill="transparent"
-          className="text-border"
+          className="text-white/80 dark:text-white/10"
         />
         <circle
           cx="50"
@@ -154,11 +172,11 @@ function ScoreRadialGauge({ score }: { score: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`text-3xl font-medium tracking-tight tabular-nums ${colorScheme.text}`}
+          className={`text-3xl font-semibold tracking-tight tabular-nums ${colorScheme.text}`}
         >
           {score}
         </span>
-        <span className="font-mono text-xs text-muted-foreground">/ 100</span>
+        <span className="text-xs text-muted-foreground">/ 100</span>
       </div>
     </div>
   );
@@ -177,7 +195,7 @@ function StartCard({
   return (
     <section className="rounded-xl border border-border bg-card px-6 py-10 text-center">
       <div className="mx-auto max-w-xl">
-        <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-lg border border-border bg-secondary text-foreground">
+        <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
           <Search className="size-5" />
         </div>
         <h2 className="text-2xl font-medium tracking-tight text-foreground">
@@ -200,7 +218,7 @@ function StartCard({
             placeholder="yourwebsite.com"
             aria-label="Your website address"
             readOnly={Boolean(defaultSite)}
-            className="h-11 rounded-lg bg-background px-4 font-mono text-sm"
+            className="h-11 rounded-lg bg-background px-4 text-sm"
           />
           <Button type="submit" size="lg" disabled={pending}>
             <Search />
@@ -225,7 +243,7 @@ function RunningCard({
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center gap-3">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-foreground">
+        <div className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground">
           <Loader2 className="size-5 animate-spin" />
         </div>
         <div>
@@ -239,13 +257,13 @@ function RunningCard({
         </div>
       </div>
       <div className="mt-4 flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-accent">
           <div
-            className="h-full rounded-full bg-foreground transition-[width] duration-300"
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
             style={{ width: `${percent}%` }}
           />
         </div>
-        <span className="font-mono text-xs font-medium text-foreground tabular-nums">
+        <span className="text-xs font-medium text-foreground tabular-nums">
           {percent}%
         </span>
       </div>
@@ -271,22 +289,25 @@ function Results({
   const notes = checkup.issues.filter((issue) => isCheckNote(issue.issueType));
   const score = checkupScore(problems, latest.pagesCrawled);
   const verdict = scoreVerdict(score);
+  const tone = scoreTone(score);
   const checkedOn = new Date(
     latest.completedAt ?? latest.startedAt,
   ).toLocaleDateString();
 
   return (
     <>
-      <section className="rounded-xl border border-border bg-card p-6">
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             <ScoreRadialGauge score={score} />
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.tint} ${tone.text}`}
+                >
                   {verdict.label}
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Checked {checkedOn}
                 </span>
               </div>
@@ -302,28 +323,26 @@ function Results({
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
-                  <Globe className="size-3.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">Scanned:</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums">
+                <div className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                  <Globe className="size-3.5" />
+                  <span className="opacity-80">Scanned:</span>
+                  <span className="font-semibold tabular-nums">
                     {latest.pagesCrawled} pages
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
-                  <ShieldCheck className="size-3.5 text-success" />
-                  <span className="text-muted-foreground">Passed:</span>
-                  <span className="font-mono font-medium text-foreground tabular-nums">
+                <div className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300">
+                  <ShieldCheck className="size-3.5" />
+                  <span className="opacity-80">Passed:</span>
+                  <span className="font-semibold tabular-nums">
                     {Math.max(0, latest.pagesCrawled - problems.length)} checks
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-md border border-border bg-secondary/40 px-2.5 py-1 text-xs">
-                  <AlertTriangle
-                    className={`size-3.5 ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}
-                  />
-                  <span className="text-muted-foreground">Action items:</span>
-                  <span
-                    className={`font-mono font-medium tabular-nums ${problems.length > 0 ? "text-warning-foreground dark:text-warning" : "text-success"}`}
-                  >
+                <div
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ${problems.length > 0 ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" : "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300"}`}
+                >
+                  <AlertTriangle className="size-3.5" />
+                  <span className="opacity-80">Action items:</span>
+                  <span className="font-semibold tabular-nums">
                     {problems.length}
                   </span>
                 </div>
@@ -359,7 +378,6 @@ function Results({
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-xl border-border/70 hover:bg-accent/60"
                 onClick={() => downloadCheckupReport(checkup)}
               >
                 <Download className="size-3.5 mr-1.5" />

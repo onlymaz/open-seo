@@ -21,21 +21,25 @@ import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 const projectNavItems = [
   {
     to: "/p/$projectId/agency" as const,
+    tone: "blue",
     label: "Autonomous Agent",
     icon: Bot,
   },
   {
     to: "/p/$projectId/checkup" as const,
+    tone: "rose",
     label: "Website check-up",
     icon: HeartPulse,
   },
   {
     to: "/p/$projectId/competitors" as const,
+    tone: "orange",
     label: "Competitor Analysis",
     icon: Swords,
   },
   {
     to: "/p/$projectId" as const,
+    tone: "blue",
     label: "Dashboard",
     icon: LayoutDashboard,
     // Without exact matching, the index path is a prefix of every project
@@ -44,67 +48,80 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/keywords" as const,
+    tone: "sky",
     label: "Keyword Research",
     icon: Search,
   },
   {
     to: "/p/$projectId/saved" as const,
+    tone: "amber",
     label: "Saved Keywords",
     icon: Bookmark,
   },
   {
     to: "/p/$projectId/rank-tracking" as const,
+    tone: "emerald",
     label: "Rank Tracking",
     icon: TrendingUp,
   },
   {
     to: "/p/$projectId/local-seo" as const,
+    tone: "rose",
     label: "Local SEO",
     icon: MapPin,
   },
   {
     to: "/p/$projectId/search-performance" as const,
+    tone: "green",
     label: "GSC Insights",
     icon: GoogleGlyphMuted,
   },
   {
     to: "/p/$projectId/domain" as const,
+    tone: "teal",
     label: "Domain Overview",
     icon: Globe,
   },
   {
     to: "/p/$projectId/backlinks" as const,
+    tone: "amber",
     label: "Backlinks",
     icon: Link2,
   },
   {
     to: "/p/$projectId/audit" as const,
+    tone: "blue",
     label: "Site Audit",
     icon: ClipboardCheck,
   },
   {
     to: "/p/$projectId/ai-visibility" as const,
+    tone: "cyan",
     label: "Prompt Tracking",
     icon: ChartLine,
     activeOptions: { exact: true, includeSearch: false },
   },
   {
     to: "/p/$projectId/ai-visibility/research" as const,
+    tone: "sky",
     label: "Prompt Research",
     icon: Search,
   },
   {
     to: "/p/$projectId/prompt-explorer" as const,
+    tone: "teal",
     label: "Prompt Explorer",
     icon: MessageSquare,
   },
   {
     to: "/p/$projectId/reports" as const,
+    tone: "teal",
     label: "Reports",
     icon: FileText,
   },
   {
     to: "/p/$projectId/context" as const,
+    tone: "orange",
     label: "Context",
     icon: Brain,
   },
@@ -114,6 +131,7 @@ const projectNavItems = [
 // is selected, and on its own (connectNavGroup) when none is.
 const aiNavItem = linkOptions({
   to: "/ai" as const,
+  tone: "blue",
   label: "Agent setup",
   icon: Bot,
 });
@@ -200,3 +218,20 @@ export function getProjectNavGroups(projectId: string) {
 export const dataforseoHelpLinkOptions = linkOptions({
   to: "/help/dataforseo-api-key",
 });
+
+/** Pastel icon chips for the sidebar, one colour per tool. No purple. */
+export const NAV_TONE_CLASSES = {
+  blue: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
+  sky: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300",
+  cyan: "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300",
+  teal: "bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300",
+  green: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
+  emerald:
+    "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  amber: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  orange:
+    "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300",
+  rose: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300",
+} as const;
+
+export type NavTone = keyof typeof NAV_TONE_CLASSES;

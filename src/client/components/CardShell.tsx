@@ -29,7 +29,11 @@ export function CardShell({
     <Card size="lg" className="h-full">
       <CardHeader>
         <CardTitle className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {icon ? <span className="shrink-0">{icon}</span> : null}
+          {icon ? (
+            <span className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+              {icon}
+            </span>
+          ) : null}
           <h2 className="leading-tight">{title}</h2>
           {titleInfo}
         </CardTitle>
