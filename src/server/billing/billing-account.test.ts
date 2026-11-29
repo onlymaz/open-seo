@@ -45,6 +45,7 @@ describe("getOrganizationBillingAccount", () => {
         {
           planId: "friends_and_family_2",
           pastDue: true,
+          trialEndsAt: 1_791_000_000_000,
           plan: { name: "Friends & Family" },
         },
       ],
@@ -62,6 +63,7 @@ describe("getOrganizationBillingAccount", () => {
       hasManagedAccess: true,
       isPastDue: true,
       monthlyRefillsAt: 1_790_000_000_000,
+      trialEndsAt: 1_791_000_000_000,
       invoiceEmailsEnabled: true,
       autoReload: null,
       // No top-up purchase to price a reload from, so turning it on buys one.

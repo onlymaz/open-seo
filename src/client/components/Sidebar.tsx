@@ -7,13 +7,9 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronLeft,
   CircleHelp,
-  CreditCard,
-  KeyRound,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
-import { workspaceProviderSummaryQueryOptions } from "@/client/features/portal/WorkspaceProvidersSettings";
 import {
   connectNavGroup,
   getProjectNavGroups,
@@ -29,14 +25,8 @@ import {
   SamChatListSkeleton,
   SamSidebarPanel,
 } from "@/client/features/sam/SamSidebarPanel";
-import { SidebarAccountMenu } from "@/client/components/SidebarAccountMenu";
-import { useSession } from "@/lib/auth-client";
-import {
-  isEveryAppClientAuthMode,
-  isHostedClientAuthMode,
-} from "@/lib/auth-mode";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
-import { BILLING_ROUTE } from "@/shared/billing";
 import {
   Sidebar as UiSidebar,
   SidebarContent,
@@ -48,7 +38,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
   useSidebar,
 } from "@/client/components/ui/sidebar";
 
@@ -169,11 +158,6 @@ export function Sidebar({
     !/^\/p\/[^/]+\/(checkup|agency|competitors|reports)(\/|$)/.test(pathname);
   const advanced = useAdvancedTools(onAdvancedPage);
   const brand = usePortalBrand();
-  const portalSummaryQuery = useQuery({
-    ...workspaceProviderSummaryQueryOptions(),
-    enabled: ready,
-  });
-  const portalSummary = portalSummaryQuery.data;
   const visibleGroups = advanced.show ? navGroups : simpleGroups;
 
   return (
@@ -275,57 +259,10 @@ export function Sidebar({
                 onToggle={advanced.toggle}
               />
             ) : null}
-            <SidebarGroup className="px-2 pt-3 pb-1">
-              <SidebarGroupLabel className="h-6 px-2 text-xs font-medium text-muted-foreground">
-                Account &amp; Workspace
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {/* Hosted: Autumn billing is the only plan; the portal's
-                      plans and per-workspace keys are self-hosted features. */}
-                  {isHostedClientAuthMode() ? (
-                    <SidebarNavLink
-                      icon={CreditCard}
-                      tone="green"
-                      label="Plans & Billing"
-                      linkProps={{ to: BILLING_ROUTE }}
-                    />
-                  ) : (
-                    <>
-                      <SidebarNavLink
-                        icon={CreditCard}
-                        tone="green"
-                        label="Plans & Billing"
-                        linkProps={{
-                          to: "/plans",
-                          ...(portalSummary?.planName
-                            ? { badge: portalSummary.planName }
-                            : {}),
-                        }}
-                      />
-                      <SidebarNavLink
-                        icon={KeyRound}
-                        tone="amber"
-                        label="Data & Keys"
-                        linkProps={{ to: "/settings/providers" }}
-                      />
-                    </>
-                  )}
-                  {portalSummary?.isSuperAdmin ? (
-                    <SidebarNavLink
-                      icon={ShieldCheck}
-                      tone="rose"
-                      label="Admin"
-                      linkProps={{ to: "/admin" }}
-                    />
-                  ) : null}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
           </nav>
         )}
       </SidebarContent>
-      <AccountFooter ready={ready} />
+      <AccountFooter />
     </UiSidebar>
   );
 }
@@ -358,16 +295,10 @@ function EveryAppLink() {
   );
 }
 
-function AccountFooter({ ready }: { ready: boolean }) {
-  const { data: session } = useSession();
-  const everyAppAccountQuery = useQuery({
-    ...everyAppAccountQueryOptions(),
-    enabled: everyApp,
-  });
-  const email = everyApp
-    ? everyAppAccountQuery.data?.email
-    : session?.user?.email;
-
+// Account, billing and settings live in the top bar's account menu; the
+// footer keeps help in reach (and settings behind an Every App gateway,
+// which has no account menu here).
+function AccountFooter() {
   return (
     <UiSidebarFooter className="gap-0 border-t border-sidebar-border pb-safe">
       <SidebarMenu>
@@ -382,20 +313,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
             label="Settings"
             linkProps={{ to: "/settings" }}
           />
-        ) : email ? (
-          <SidebarAccountMenu email={email} buttonClassName={navButtonClass} />
-        ) : ready ? (
-          <SidebarNavLink
-            icon={Settings}
-            label="Settings"
-            linkProps={{ to: "/settings" }}
-          />
-        ) : (
-          // The account row's slot while the session loads.
-          <SidebarMenuItem>
-            <SidebarMenuSkeleton showIcon />
-          </SidebarMenuItem>
-        )}
+        ) : null}
       </SidebarMenu>
     </UiSidebarFooter>
   );

@@ -1,8 +1,12 @@
 import * as React from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Bot, ExternalLink } from "lucide-react";
+import { Bot, ChevronRight, ExternalLink, Globe } from "lucide-react";
+import { AccountMenu } from "@/client/layout/AccountMenu";
+import { PlanBadge } from "@/client/layout/PlanBadge";
+import { useSession } from "@/lib/auth-client";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import {
   LegacyDockerBanner,
   SeoApiStatusBanners,
@@ -14,7 +18,10 @@ import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
-import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
+import {
+  dataforseoHelpLinkOptions,
+  getProjectNavGroups,
+} from "@/client/navigation/items";
 import {
   dataOnlyPageTitle,
   pageNeedsDataforseo,
@@ -108,6 +115,7 @@ export function AuthenticatedAppLayout({
         <ExecutiveTopBar
           projectId={sidebarProjectId}
           domain={activeProject?.domain}
+          ready={ready}
         />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={seoApiKeyMissing && !showPaidDataPage}
@@ -129,79 +137,118 @@ export function AuthenticatedAppLayout({
   );
 }
 
+/** The current page's name, from the sidebar's own list of pages. */
+function useCurrentPageLabel(projectId: string | null) {
+  const matchRoute = useMatchRoute();
+  if (!projectId) return null;
+  const items = getProjectNavGroups(projectId).flatMap((group) => group.items);
+  const matches = items.filter((item) =>
+    matchRoute({
+      to: item.to,
+      params: "params" in item ? item.params : undefined,
+      fuzzy: !("activeOptions" in item && item.activeOptions?.exact),
+    }),
+  );
+  // The longest path wins, so /ai-visibility/research beats /ai-visibility.
+  let best = matches[0];
+  for (const item of matches) {
+    if (item.to.length > best.to.length) best = item;
+  }
+  return best?.label ?? null;
+}
+
 function ExecutiveTopBar({
   projectId,
   domain,
+  ready,
 }: {
   projectId: string | null;
   domain?: string | null;
+  ready: boolean;
 }) {
   const brand = usePortalBrand();
+  const pageLabel = useCurrentPageLabel(projectId);
+  const { data: session } = useSession();
+  const email = session?.user?.email;
 
   return (
-    <header className="z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <SidebarTrigger
           aria-label="Toggle sidebar"
-          className="size-8 rounded-lg hover:bg-accent"
+          className="size-9 rounded-full hover:bg-accent"
         />
-
-        {domain ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="hidden text-sm text-muted-foreground/40 sm:inline">
-              /
-            </span>
-            <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
-              <span
-                className="size-1.5 shrink-0 rounded-full bg-success"
-                aria-hidden
-              />
-              <span className="max-w-[140px] truncate sm:max-w-[220px]">
-                {domain}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <Link to="/" className="text-sm font-medium text-foreground">
-            {brand.brandName}
-          </Link>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        {projectId ? (
-          <>
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-1.5 text-sm"
+        >
+          {projectId ? (
             <Link
               to="/p/$projectId/checkup"
               params={{ projectId }}
-              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary/70 hover:text-foreground md:inline-flex"
+              className="flex min-w-0 items-center gap-2 rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <Activity className="size-3.5" />
-              <span>Check-up</span>
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                <Globe className="size-3.5" />
+              </span>
+              <span className="hidden max-w-[220px] truncate md:inline">
+                {domain ?? "Your website"}
+              </span>
             </Link>
-            <Link
-              to="/p/$projectId/agency"
-              params={{ projectId }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
-            >
-              <Bot className="size-3.5 text-muted-foreground" />
-              <span>AI assistant</span>
+          ) : (
+            <Link to="/" className="font-semibold text-foreground">
+              {brand.brandName}
             </Link>
-            {domain ? (
-              <a
-                href={`https://${domain}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Open https://${domain}`}
-                className="hidden h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground lg:inline-flex"
+          )}
+          {pageLabel ? (
+            <>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground/60"
+                aria-hidden
+              />
+              <span
+                aria-current="page"
+                className="truncate font-semibold text-foreground"
               >
-                <span>Live site</span>
-                <ExternalLink className="size-3.5 text-muted-foreground" />
-              </a>
-            ) : null}
-          </>
+                {pageLabel}
+              </span>
+            </>
+          ) : null}
+        </nav>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        {ready && !everyApp ? <PlanBadge ready={ready} /> : null}
+        {projectId ? (
+          <Link
+            to="/p/$projectId/agency"
+            params={{ projectId }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-colors hover:bg-primary/90"
+          >
+            <Bot className="size-4" />
+            <span className="hidden lg:inline">AI assistant</span>
+          </Link>
+        ) : null}
+        {domain ? (
+          <a
+            href={`https://${domain}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`Open https://${domain}`}
+            aria-label="Open your live site"
+            className="hidden size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:inline-flex"
+          >
+            <ExternalLink className="size-4" />
+          </a>
+        ) : null}
+        {email && !everyApp ? (
+          <AccountMenu email={email} name={session?.user?.name} />
         ) : null}
       </div>
     </header>
   );
 }
+
+// Behind an Every App gateway, which owns sign-in and billing, the gateway
+// shows the account and plan.
+const everyApp = isEveryAppClientAuthMode();

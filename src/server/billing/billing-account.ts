@@ -34,6 +34,9 @@ type BillingAccount = {
    *  one-time credits and for a paid plan canceled at period end, which ends
    *  then instead of refilling. */
   monthlyRefillsAt: number | null;
+  /** When the paid plan's free trial ends, in epoch ms. Null when the plan
+   *  is not on a trial. */
+  trialEndsAt: number | null;
   /** Stripe emails a receipt for each paid invoice. */
   invoiceEmailsEnabled: boolean;
   /** Automatic top-up purchases. Null when never set up. */
@@ -95,6 +98,7 @@ export async function getOrganizationBillingAccount(
     monthlyRefillsAt: paidSubscription?.canceledAt
       ? null
       : (monthly?.nextResetAt ?? null),
+    trialEndsAt: paidSubscription?.trialEndsAt ?? null,
     invoiceEmailsEnabled: customer.sendEmailReceipts,
     autoReload: readAutoReload(customer),
     autoReloadPrimesOnEnable: primesAutoReloadOnEnable(customer),
