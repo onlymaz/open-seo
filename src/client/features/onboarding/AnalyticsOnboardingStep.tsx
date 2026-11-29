@@ -121,7 +121,7 @@ export function AnalyticsOnboardingStep({
               })
             }
           >
-            Continue
+            See my site report
             <ArrowRight className="size-4" />
           </Button>
         }

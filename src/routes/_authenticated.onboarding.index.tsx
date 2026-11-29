@@ -5,8 +5,7 @@ import { PlanPageAccountMenu } from "@/client/features/billing/PlanPageAccountMe
 import { PostSignupOnboarding } from "@/client/features/onboarding/PostSignupOnboarding";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import {
-  ONBOARDING_STEPS,
-  ONBOARDING_LAST_STEP,
+  onboardingSteps,
   onboardingAnswersQueryOptions,
 } from "@/client/features/onboarding/onboardingModel";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -17,7 +16,7 @@ import { saveOnboardingAnswers } from "@/serverFunctions/onboarding";
 import { pageHead } from "@/client/lib/pageHead";
 
 const clampStep = (step: number) =>
-  Math.min(Math.max(0, Math.trunc(step)), ONBOARDING_LAST_STEP);
+  Math.min(Math.max(0, Math.trunc(step)), onboardingSteps().length - 1);
 
 export const Route = createFileRoute("/_authenticated/onboarding/")({
   head: () => pageHead("Get started"),
@@ -73,7 +72,7 @@ function OnboardingPage() {
   useEffect(() => {
     captureClientEvent("onboarding:step_viewed", {
       step,
-      step_name: ONBOARDING_STEPS[step],
+      step_name: onboardingSteps()[step],
     });
   }, [step]);
 
@@ -88,14 +87,12 @@ function OnboardingPage() {
   const handleSkip = () => {
     captureClientEvent("onboarding:step_skipped", {
       step,
-      step_name: ONBOARDING_STEPS[step],
+      step_name: onboardingSteps()[step],
     });
     goToStep(step + 1);
   };
 
   const handleFinish = async () => {
-    // Agent setup also finishes on its own once the agent connects, so this
-    // can run again while a click's save is still pending.
     if (saveMutation.isPending) return;
     try {
       await saveMutation.mutateAsync({ completed: true });

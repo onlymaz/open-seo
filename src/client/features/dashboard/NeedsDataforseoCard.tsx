@@ -28,7 +28,7 @@ export function NeedsDataforseoCard({ title }: { title: string }) {
       variant="card"
       icon={KeyRound}
       title={title}
-      description="This card needs a DataForSEO API key, a paid data service. Everything else on this dashboard works without it."
+      description="This card uses live search data, which isn't switched on for this workspace yet. Everything else on this dashboard works without it."
       action={
         <Button
           variant="outline"

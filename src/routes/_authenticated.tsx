@@ -19,12 +19,17 @@ function AuthenticatedShellLayout() {
   const isOAuthConsent = Boolean(
     useMatch({ from: "/_authenticated/oauth-consent", shouldThrow: false }),
   );
+  const isOnboarding = Boolean(
+    useMatch({ from: "/_authenticated/onboarding/", shouldThrow: false }),
+  );
 
-  // MCP consent works wherever the app has its own accounts (hosted and
-  // password self-hosts); every other page under this layout is hosted-only.
-  const isAvailable = isOAuthConsent
-    ? usesBetterAuthClient()
-    : authGate.isHostedMode;
+  // MCP consent and the first-run wizard work wherever the app has its own
+  // accounts (hosted and password self-hosts); every other page under this
+  // layout is hosted-only.
+  const isAvailable =
+    isOAuthConsent || isOnboarding
+      ? usesBetterAuthClient()
+      : authGate.isHostedMode;
   if (!isAvailable) {
     return (
       <AuthPageShell>

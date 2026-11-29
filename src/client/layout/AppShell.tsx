@@ -5,9 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Bot, ExternalLink } from "lucide-react";
 import {
   LegacyDockerBanner,
-  MissingSeoSetupModal,
   SeoApiStatusBanners,
 } from "@/client/layout/AppShellParts";
+import { PaidDataPage } from "@/client/layout/PaidDataPage";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
 import { Sidebar } from "@/client/components/Sidebar";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
@@ -16,9 +16,8 @@ import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import {
-  isDataforseoModalDismissed,
+  dataOnlyPageTitle,
   pageNeedsDataforseo,
-  rememberDataforseoModalDismissed,
 } from "@/client/layout/dataforseo-pages";
 import {
   SidebarInset,
@@ -39,8 +38,6 @@ export function AuthenticatedAppLayout({
   banner?: React.ReactNode;
 }) {
   const location = useLocation();
-  const [showMissingSeoApiKeyModal, setShowMissingSeoApiKeyModal] =
-    React.useState(false);
   // On non-project pages (e.g. /settings) there's no projectId in the URL, so
   // derive one for the nav/switcher: prefer the last-visited project, else the
   // most recent. The whole app tree is client-only (see root ClientOnly), so we
@@ -73,10 +70,10 @@ export function AuthenticatedAppLayout({
   // (a first visit to a page without a project in the URL).
   const sidebarProjectPending =
     sidebarProjectId === null && projectsQuery.isPending;
-  // The setup guide is where the modal and banners send the user, so it shows
-  // neither: a banner there would link to the page the user is already on.
-  // Only pages that use DataForSEO prompt for its key: the free features
-  // (Site Audit, Reports, Context, dashboard, agency) must not look broken.
+  // The setup guide is where the banner sends the user, so it shows none: a
+  // banner there would link to the page the user is already on. Only pages
+  // that use DataForSEO mention it: the free features (Site Audit, Reports,
+  // Context, dashboard, agency) must not look broken.
   const shouldCheckSeoApiKeyStatus =
     location.pathname !== BILLING_ROUTE &&
     location.pathname !== dataforseoHelpLinkOptions.to &&
@@ -92,33 +89,13 @@ export function AuthenticatedAppLayout({
   const seoApiKeyStatusError =
     shouldCheckSeoApiKeyStatus && seoApiKeyStatusQuery.isError;
 
-  React.useEffect(() => {
-    if (!shouldCheckSeoApiKeyStatus) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (seoApiKeyStatusQuery.isError) {
-      setShowMissingSeoApiKeyModal(false);
-      return;
-    }
-
-    if (!seoApiKeyStatusQuery.isSuccess) return;
-    setShowMissingSeoApiKeyModal(
-      !seoApiKeyStatusQuery.data.configured && !isDataforseoModalDismissed(),
-    );
-  }, [
-    location.pathname,
-    seoApiKeyStatusQuery.data,
-    seoApiKeyStatusQuery.isError,
-    seoApiKeyStatusQuery.isSuccess,
-    shouldCheckSeoApiKeyStatus,
-  ]);
-
-  const shouldShowSeoApiWarning =
-    !seoApiKeyStatusError &&
-    isSeoApiKeyConfigured === false &&
-    !showMissingSeoApiKeyModal;
+  const seoApiKeyMissing =
+    !seoApiKeyStatusError && isSeoApiKeyConfigured === false;
+  // Pages that are all DataForSEO data show a plain card instead of an empty
+  // page; the partly free ones keep the page under a banner.
+  const paidDataTitle = dataOnlyPageTitle(location.pathname);
+  const showPaidDataPage =
+    seoApiKeyMissing && paidDataTitle !== null && sidebarProjectId !== null;
 
   return (
     <SidebarProvider className="h-[100dvh] min-h-0 overflow-hidden">
@@ -133,29 +110,21 @@ export function AuthenticatedAppLayout({
           domain={activeProject?.domain}
         />
         <SeoApiStatusBanners
-          shouldShowSeoApiWarning={shouldShowSeoApiWarning}
+          shouldShowSeoApiWarning={seoApiKeyMissing && !showPaidDataPage}
           seoApiKeyStatusError={seoApiKeyStatusError}
         />
         <LegacyDockerBanner />
         {banner}
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-auto">
+          {showPaidDataPage ? (
+            <PaidDataPage title={paidDataTitle} projectId={sidebarProjectId} />
+          ) : (
+            children
+          )}
+        </div>
       </SidebarInset>
 
-      {showMissingSeoApiKeyModal ? (
-        <MissingSeoSetupModal
-          onClose={() => {
-            rememberDataforseoModalDismissed();
-            setShowMissingSeoApiKeyModal(false);
-          }}
-        />
-      ) : null}
-
-      {ready ? (
-        <GscReEngagementModal
-          projectId={sidebarProjectId}
-          suppressed={showMissingSeoApiKeyModal}
-        />
-      ) : null}
+      {ready ? <GscReEngagementModal projectId={sidebarProjectId} /> : null}
     </SidebarProvider>
   );
 }

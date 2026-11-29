@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { OnboardingCard } from "./OnboardingCard";
-import { ONBOARDING_STEPS } from "./onboardingModel";
+import { ONBOARDING_STEP_LABELS, onboardingSteps } from "./onboardingModel";
 import { WebsiteOnboardingStep } from "./WebsiteOnboardingStep";
-import { AgentSetup } from "@/client/features/ai-mcp/AgentSetup";
 import { SearchConsoleOnboardingStep } from "./SearchConsoleOnboardingStep";
 import { AnalyticsOnboardingStep } from "./AnalyticsOnboardingStep";
 
@@ -30,37 +29,33 @@ export function PostSignupOnboarding({
   accountMenu,
   suggestedDomain,
 }: PostSignupOnboardingProps) {
+  const steps = onboardingSteps();
+  // The last step finishes instead of moving on, whether it continues or skips.
+  const isLast = step === steps.length - 1;
   return (
     <>
       {accountMenu}
       <OnboardingCard
         step={step + 1}
-        steps={[
-          "Website",
-          "Google Search Console",
-          "Preferences",
-          "Agent setup",
-        ]}
+        steps={steps.map((name) => ONBOARDING_STEP_LABELS[name])}
         onStepChange={onStepChange}
         disabled={isSaving}
       >
         <fieldset disabled={isSaving} className="min-w-0">
-          {ONBOARDING_STEPS[step] === "website" ? (
+          {steps[step] === "website" ? (
             <WebsiteOnboardingStep
               onNext={onNext}
               onSkip={onSkip}
               suggestedDomain={suggestedDomain}
             />
-          ) : ONBOARDING_STEPS[step] === "search_console" ? (
+          ) : steps[step] === "search_console" ? (
             <SearchConsoleOnboardingStep
-              onNext={onNext}
+              onNext={isLast ? onFinish : onNext}
               onBack={onBack}
-              onSkip={onSkip}
+              onSkip={isLast ? onFinish : onSkip}
             />
-          ) : ONBOARDING_STEPS[step] === "analytics" ? (
-            <AnalyticsOnboardingStep onBack={onBack} onNext={onNext} />
           ) : (
-            <AgentSetup onFinish={onFinish} onBack={onBack} />
+            <AnalyticsOnboardingStep onBack={onBack} onNext={onFinish} />
           )}
         </fieldset>
       </OnboardingCard>

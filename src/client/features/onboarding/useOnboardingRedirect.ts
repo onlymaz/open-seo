@@ -6,7 +6,7 @@ import { useSession } from "@/lib/auth-client";
 import { getCurrentAuthRedirectFromHref } from "@/lib/auth-redirect";
 import {
   isEmailVerificationBypassed,
-  isHostedClientAuthMode,
+  usesBetterAuthClient,
 } from "@/lib/auth-mode";
 
 // Returns whether the app can render: true once onboarding is known to be
@@ -14,17 +14,19 @@ import {
 export function useOnboardingRedirect() {
   const navigate = useNavigate();
   const { data: session } = useSession();
-  const isHostedMode = isHostedClientAuthMode();
+  // Every mode with the app's own accounts (hosted and password) asks new
+  // users for their website first; the others have no sign-up.
+  const hasOwnAccounts = usesBetterAuthClient();
   const isEmailVerified =
     session?.user?.emailVerified === true || isEmailVerificationBypassed();
   const onboardingQuery = useQuery({
     ...onboardingAnswersQueryOptions(),
-    enabled: isHostedMode && Boolean(session?.user?.id) && isEmailVerified,
+    enabled: hasOwnAccounts && Boolean(session?.user?.id) && isEmailVerified,
   });
 
   useEffect(() => {
     if (
-      !isHostedMode ||
+      !hasOwnAccounts ||
       !session?.user?.id ||
       !isEmailVerified ||
       onboardingQuery.isLoading ||
@@ -44,7 +46,7 @@ export function useOnboardingRedirect() {
       replace: true,
     });
   }, [
-    isHostedMode,
+    hasOwnAccounts,
     navigate,
     onboardingQuery.data?.completedAt,
     onboardingQuery.isError,
@@ -54,7 +56,7 @@ export function useOnboardingRedirect() {
   ]);
 
   return (
-    !isHostedMode ||
+    !hasOwnAccounts ||
     onboardingQuery.isError ||
     Boolean(onboardingQuery.data?.completedAt)
   );
