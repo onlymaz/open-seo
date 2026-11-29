@@ -40,6 +40,9 @@ export function isRunActive(status: AgencyRunView["status"]): boolean {
 
 export const TASK_LABELS: Record<string, string> = {
   site_audit: "Crawl the site",
+  competitor_analysis: "Check the page title and description",
+  striking_distance: "Find searches just off page one",
+  blog_generation: "Write the blog post",
   quality_review: "Check every finding against the crawl",
   director_review: "Summarise and recommend",
 };

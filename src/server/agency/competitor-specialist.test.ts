@@ -19,7 +19,6 @@ import {
   extractTitle,
   formulateCompetitiveDescription,
   formulateCompetitiveTitle,
-  getCompetitorBenchmarks,
   identifyGaps,
 } from "./competitor-specialist";
 import { startRun } from "./director";
@@ -108,38 +107,20 @@ describe("Competitor Specialist — HTML Extraction Helpers", () => {
 });
 
 describe("Competitor Specialist — Title & Meta Description Formulation", () => {
-  it("formulates a high-CTR title strictly within 40–60 characters", () => {
-    const keywords = [
-      "ai text humanizer",
-      "bypass ai detection",
-      "undetectable ai",
-      "humanize ai text free",
-    ];
+  it("builds the title and description from the keyword and the customer's own site name", () => {
+    const title = formulateCompetitiveTitle(
+      "wedding photographer dublin",
+      "Acme Photo",
+    );
+    expect(title).toBe("Wedding Photographer Dublin | Acme Photo");
 
-    for (const kw of keywords) {
-      const title = formulateCompetitiveTitle(kw, "Text Humanize");
-      expect(title.length).toBeGreaterThanOrEqual(40);
-      expect(title.length).toBeLessThanOrEqual(60);
-      expect(title.toLowerCase()).toContain(kw.toLowerCase().split(" ")[0]);
-    }
-  });
-
-  it("formulates a compelling meta description strictly within 120–160 characters", () => {
-    const keywords = [
-      "ai text humanizer",
-      "bypass ai detection",
-      "undetectable ai",
-      "humanize ai text free",
-    ];
-
-    for (const kw of keywords) {
-      const desc = formulateCompetitiveDescription(kw);
-      expect(desc.length).toBeGreaterThanOrEqual(120);
-      expect(desc.length).toBeLessThanOrEqual(160);
-      expect(desc.toLowerCase()).toContain(kw.toLowerCase().split(" ")[0]);
-      // Verify Call-to-Action prompt exists
-      expect(desc.toLowerCase()).toMatch(/try|get|start|now/);
-    }
+    const desc = formulateCompetitiveDescription(
+      "Wedding photographer Dublin",
+      "Acme Photo",
+    );
+    expect(desc.length).toBeLessThanOrEqual(160);
+    expect(desc).toContain("wedding photographer dublin");
+    expect(desc).toContain("Acme Photo");
   });
 });
 
@@ -240,27 +221,26 @@ describe("Competitor Specialist — analyzeCompetitorGaps", () => {
     expect(result.h2Tags).toContain("Bypass AI Detectors");
     expect(result.hasJsonLdSchema).toBe(false);
 
-    // Benchmarks
-    expect(result.competitorComparisons.length).toBeGreaterThanOrEqual(2);
-    expect(result.competitorComparisons[0].domain).toBeDefined();
-    expect(result.competitorComparisons[0].title).toBeDefined();
+    // No live search-results source: no invented competitors.
+    expect(result.competitorComparisons).toEqual([]);
 
     // Gaps detected (short title, short desc, no CTA, missing schema)
     expect(result.identifiedGaps.length).toBeGreaterThanOrEqual(2);
 
-    // Formulated recommendations adhere to length constraints
-    expect(result.proposedTitle.length).toBeGreaterThanOrEqual(40);
     expect(result.proposedTitle.length).toBeLessThanOrEqual(60);
-
-    expect(result.proposedDescription.length).toBeGreaterThanOrEqual(120);
     expect(result.proposedDescription.length).toBeLessThanOrEqual(160);
   });
 
-  it("retrieves specialized benchmarks for AI writing keywords", () => {
-    const benchmarks = getCompetitorBenchmarks("bypass ai detection");
-    expect(benchmarks.length).toBe(3);
-    expect(benchmarks.some((b) => b.domain === "undetectable.ai")).toBe(true);
-    expect(benchmarks.some((b) => b.domain === "quillbot.com")).toBe(true);
+  it("uses the page's main heading when no keyword was given", async () => {
+    const result = await analyzeCompetitorGaps({
+      targetUrl: "https://acme-photo.ie/",
+      focusKeyword: "",
+      fetchHtml: async () =>
+        "<html><head><title>Home</title></head><body><h1>Wedding photos in Dublin</h1></body></html>",
+    });
+
+    expect(result.focusKeyword).toBe("Wedding photos in Dublin");
+    expect(result.proposedTitle).toBe("Wedding photos in Dublin | Acme Photo");
   });
 });
 
@@ -305,9 +285,7 @@ describe("Competitor Specialist — Orchestration Integration", () => {
       findings[0].evidenceJson,
     );
     expect(evidence.source).toBe("competitor_analysis");
-    expect(evidence.proposedTitle.length).toBeGreaterThanOrEqual(40);
     expect(evidence.proposedTitle.length).toBeLessThanOrEqual(60);
-    expect(evidence.proposedDescription.length).toBeGreaterThanOrEqual(120);
     expect(evidence.proposedDescription.length).toBeLessThanOrEqual(160);
 
     // Tick 2: Executes quality_review task

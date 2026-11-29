@@ -25,25 +25,22 @@ describe("Blog Specialist", () => {
     expect(html).toContain("Geist-Variable.woff2");
     expect(html).toContain("https://text-humanize.com/blog/bypass-turnitin-ai");
     expect(html).toContain('<script type="application/ld+json">');
-    expect(html).toContain("Try it free");
   });
 
-  it("creates heuristic blog draft within strict length and word count bounds", () => {
+  it("creates an outline within length limits when no AI model is reachable", () => {
     const draft = createHeuristicBlogDraft({
       targetUrl: "https://text-humanize.com/",
       focusKeyword: "bypass gptzero ai detection",
     });
 
+    expect(draft.provider).toBe("heuristic");
     expect(draft.title.length).toBeLessThanOrEqual(60);
-    expect(draft.metaDescription.length).toBeGreaterThanOrEqual(120);
     expect(draft.metaDescription.length).toBeLessThanOrEqual(160);
-    expect(draft.wordCount).toBeGreaterThanOrEqual(200);
     expect(draft.slug).toBe("bypass-gptzero-ai-detection");
     expect(draft.contentHtml).toContain("<h2>");
-    expect(draft.faqList.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("executes blog_generation task and produces validated finding in quality review", async () => {
+  it("executes blog_generation task, and quality review never passes an outline", async () => {
     const store = new MemoryStore();
     const deps: AgencyDeps = {
       store,
@@ -122,8 +119,7 @@ describe("Blog Specialist", () => {
       auditStatus: "completed",
     });
 
-    expect(qualityResult.verdict).toBe("pass");
-    expect(qualityResult.counts.validated).toBe(1);
-    expect(qualityResult.counts.rejected).toBe(0);
+    expect(qualityResult.counts.validated).toBe(0);
+    expect(qualityResult.counts.rejected).toBe(1);
   });
 });

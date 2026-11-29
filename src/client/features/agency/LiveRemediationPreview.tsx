@@ -7,22 +7,19 @@ export function LiveRemediationPreview({
 }: {
   evidence: AgencySnapshotView["findings"][number]["evidence"];
 }) {
-  const currentTitle = evidence.currentTitle || "Original Page Title";
-  const suggestedTitle =
-    evidence.suggestedTitle || "Optimized Page Title for Search Intent";
+  // Only recorded text is shown: a missing value says so, never a stand-in.
+  const currentTitle = evidence.currentTitle || "No title on the page";
+  const suggestedTitle = evidence.suggestedTitle || "No suggestion";
   const currentDesc =
-    evidence.currentDescription ||
-    "Current meta description sampled from the crawled page.";
-  const suggestedDesc =
-    evidence.suggestedDescription ||
-    "Improved meta description aligned with target search intent and click-through clarity.";
-  const pageUrl = evidence.page ?? "https://example.com/";
+    evidence.currentDescription || "No description on the page";
+  const suggestedDesc = evidence.suggestedDescription || "No suggestion";
+  const pageUrl = evidence.page ?? "";
 
-  let displayDomain = "example.com";
+  let displayDomain = pageUrl;
   try {
     displayDomain = new URL(pageUrl).hostname;
   } catch {
-    // fallback
+    // keep the raw value
   }
 
   return (
@@ -30,26 +27,26 @@ export function LiveRemediationPreview({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
-          <span className="font-semibold text-xs tracking-wider text-primary uppercase">
-            Live Remediation Preview
+          <span className="font-semibold text-sm text-primary">
+            Before and after
           </span>
         </div>
         {evidence.query ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>
-              Target Query:{" "}
+              Search:{" "}
               <span className="font-medium text-foreground">
                 &ldquo;{evidence.query}&rdquo;
               </span>
             </span>
             {evidence.position !== null ? (
               <Badge variant="outline" className="text-[10px]">
-                Pos {evidence.position.toFixed(1)}
+                Position {evidence.position.toFixed(1)}
               </Badge>
             ) : null}
             {evidence.impressions !== null ? (
               <Badge variant="secondary" className="text-[10px]">
-                {evidence.impressions.toLocaleString()} imp
+                {evidence.impressions.toLocaleString()} views
               </Badge>
             ) : null}
           </div>
@@ -58,22 +55,22 @@ export function LiveRemediationPreview({
 
       {/* Before & After Title */}
       <div className="space-y-1.5">
-        <div className="font-medium text-xs text-muted-foreground">
-          Title Tag Optimization
-        </div>
+        <div className="font-medium text-xs text-muted-foreground">Title</div>
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           <div className="rounded-md border border-border bg-card p-3 text-xs">
             <div className="mb-1.5 flex items-center justify-between text-muted-foreground">
-              <span className="font-medium">Original Title</span>
-              <span className="text-[11px]">{currentTitle.length} chars</span>
+              <span className="font-medium">Now</span>
+              <span className="text-[11px]">
+                {currentTitle.length} characters
+              </span>
             </div>
             <p className="line-clamp-2 text-muted-foreground">{currentTitle}</p>
           </div>
           <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
             <div className="mb-1.5 flex items-center justify-between text-primary">
-              <span className="font-semibold">Optimized Title</span>
+              <span className="font-semibold">Suggested</span>
               <span className="font-medium text-[11px]">
-                {suggestedTitle.length} chars (Target &le; 60)
+                {suggestedTitle.length} of 60 characters
               </span>
             </div>
             <p className="line-clamp-2 font-medium text-foreground">
@@ -86,21 +83,23 @@ export function LiveRemediationPreview({
       {/* Before & After Meta Description */}
       <div className="space-y-1.5">
         <div className="font-medium text-xs text-muted-foreground">
-          Meta Description Optimization
+          Description
         </div>
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           <div className="rounded-md border border-border bg-card p-3 text-xs">
             <div className="mb-1.5 flex items-center justify-between text-muted-foreground">
-              <span className="font-medium">Original Description</span>
-              <span className="text-[11px]">{currentDesc.length} chars</span>
+              <span className="font-medium">Now</span>
+              <span className="text-[11px]">
+                {currentDesc.length} characters
+              </span>
             </div>
             <p className="line-clamp-3 text-muted-foreground">{currentDesc}</p>
           </div>
           <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
             <div className="mb-1.5 flex items-center justify-between text-primary">
-              <span className="font-semibold">Optimized Description</span>
+              <span className="font-semibold">Suggested</span>
               <span className="font-medium text-[11px]">
-                {suggestedDesc.length} chars (Target &le; 160)
+                {suggestedDesc.length} of 160 characters
               </span>
             </div>
             <p className="line-clamp-3 font-medium text-foreground">
@@ -113,7 +112,7 @@ export function LiveRemediationPreview({
       {/* Google SERP Snippet Preview Card */}
       <div className="space-y-1.5 pt-1">
         <div className="font-medium text-xs text-muted-foreground">
-          Google SERP Snippet Preview
+          How it could look on Google
         </div>
         <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center gap-2 text-xs">

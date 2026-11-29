@@ -297,7 +297,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                 }
               >
                 <Bot className="mr-1.5 size-3.5" />
-                Compare with AI
+                Ask the AI assistant
               </Button>
             </div>
           }

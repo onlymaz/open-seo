@@ -17,6 +17,7 @@ import type {
 } from "./types";
 import { appendEvent, newId } from "./events";
 import { parseJsonWithSchema, strikingDistanceInputSchema } from "./json";
+import { siteNameFromUrl } from "./site-name";
 
 const DEFAULT_MIN_POSITION = 4.0;
 const DEFAULT_MAX_POSITION = 20.0;
@@ -27,25 +28,25 @@ function capitalize(text: string): string {
   return text.replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-/** Formats a high-CTR title tag front-loaded with the target query, <= 60 chars. */
+/** A title front-loaded with the search query, at most 60 characters. */
 export function generateOptimizedTitle(
   query: string,
-  siteName = "Text Humanize",
+  siteName: string,
 ): string {
   const cap = capitalize(query.trim());
-  const candidate = `${cap} — Free Online Tool | ${siteName}`;
+  const candidate = `${cap} | ${siteName}`;
   if (candidate.length <= 60) return candidate;
-  const shorter = `${cap} | ${siteName}`;
-  if (shorter.length <= 60) return shorter;
-  return cap.slice(0, 57) + "…";
+  return cap.length <= 60 ? cap : cap.slice(0, 57) + "…";
 }
 
-/** Formats a high-converting meta description with benefit + CTA, <= 155 chars. */
-export function generateOptimizedDescription(query: string): string {
+/** A plain meta description with a call to action, at most 155 characters. */
+export function generateOptimizedDescription(
+  query: string,
+  siteName: string,
+): string {
   const q = query.trim();
-  const desc = `Looking for ${q}? Transform text into natural, human-grade writing with undetectable quality. Fast, free, and easy to use — try it now!`;
-  if (desc.length <= 155) return desc;
-  return `Convert ${q} easily with natural, human-quality phrasing and high readability. Free online tool — try it now!`;
+  const desc = `Looking for ${q}? See what ${siteName} offers, how it works and how to get started today.`;
+  return desc.length <= 155 ? desc : desc.slice(0, 152) + "...";
 }
 
 export async function runStrikingDistanceTask(
@@ -133,8 +134,12 @@ export async function runStrikingDistanceTask(
         Math.round(opp.impressions * (targetCtr - currentCtr)),
       );
 
-      const suggestedTitle = generateOptimizedTitle(opp.query);
-      const suggestedDescription = generateOptimizedDescription(opp.query);
+      const siteName = siteNameFromUrl(opp.page || run.targetUrl);
+      const suggestedTitle = generateOptimizedTitle(opp.query, siteName);
+      const suggestedDescription = generateOptimizedDescription(
+        opp.query,
+        siteName,
+      );
 
       const evidence: StrikingDistanceOpportunityEvidence = {
         source: "gsc",

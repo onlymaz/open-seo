@@ -99,7 +99,7 @@ function planObjective(
     !isBlogGeneration &&
     (input.objectiveKind === "competitor_analysis" ||
       (input.objectiveKind !== "striking_distance" &&
-        /\b(competitor|competitors|competition|rank|ranking|humaniz|bypass|keyword|optimiz|autonomous)\b/i.test(
+        /\b(competitor|competitors|competition|rank|ranking|keyword|optimiz|autonomous)\b/i.test(
           input.objective,
         )));
 

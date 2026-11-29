@@ -105,17 +105,21 @@ function mockDeps(nowDate = new Date("2026-11-19T12:00:00Z")): AgencyDeps {
 describe("Striking-Distance CTR Specialist", () => {
   describe("Copywriting Generators", () => {
     it("generates optimized title tags compliant with Google length bounds", () => {
-      const title = generateOptimizedTitle("ai text humanizer");
-      expect(title.length).toBeLessThanOrEqual(60);
-      expect(title).toContain("Ai Text Humanizer");
-      expect(title).toContain("Text Humanize");
+      const title = generateOptimizedTitle(
+        "ai text humanizer",
+        "Text Humanize",
+      );
+      expect(title).toBe("Ai Text Humanizer | Text Humanize");
     });
 
     it("generates persuasive meta descriptions compliant with 155-char limit", () => {
-      const desc = generateOptimizedDescription("ai text humanizer");
+      const desc = generateOptimizedDescription(
+        "ai text humanizer",
+        "Text Humanize",
+      );
       expect(desc.length).toBeLessThanOrEqual(155);
       expect(desc).toContain("ai text humanizer");
-      expect(desc).toContain("try it now");
+      expect(desc).toContain("Text Humanize");
     });
   });
 

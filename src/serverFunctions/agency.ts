@@ -247,6 +247,7 @@ export const startAgencyRun = createServerFn({ method: "POST" })
         .default("autonomous_full"),
       goal: z.string().trim().max(1000).optional(),
       objective: z.string().trim().max(1000).optional(),
+      focusKeyword: z.string().trim().max(200).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -297,6 +298,7 @@ export const startAgencyRun = createServerFn({ method: "POST" })
       actorUserId: context.userId,
       maxPages: data.maxPages,
       objectiveKind,
+      focusKeyword: data.focusKeyword || undefined,
       forceNew: true,
       billing: {
         organizationId: context.organizationId,

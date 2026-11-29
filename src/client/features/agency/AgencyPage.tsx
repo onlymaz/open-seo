@@ -118,10 +118,7 @@ function StartRunForm({
   const [maxPages, setMaxPages] = useState(50);
   const [missionType, setMissionType] =
     useState<MissionMode>("autonomous_full");
-  const defaultGoal = domain
-    ? `Get more visitors to ${domain} from Google`
-    : "Get more visitors from Google";
-  const [goal, setGoal] = useState<string>(defaultGoal);
+  const [keyword, setKeyword] = useState("");
   const value = url ?? (domain ? `https://${domain}` : "");
 
   const start = useMutation({
@@ -132,8 +129,7 @@ function StartRunForm({
           url: value,
           maxPages,
           missionType,
-          goal: goal.trim() || undefined,
-          objective: goal.trim() || undefined,
+          focusKeyword: keyword.trim() || undefined,
         },
       }),
     onSuccess: (result) => {
@@ -179,14 +175,15 @@ function StartRunForm({
         </label>
         <Input
           id="agency-goal"
-          value={goal}
-          onChange={(event) => setGoal(event.target.value)}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
           placeholder="e.g. wedding photographer in Dublin"
           className="bg-background/80 text-sm"
         />
         <span className="text-[11px] text-muted-foreground">
-          The assistant compares you with the sites that rank for it and
-          suggests page titles and descriptions to match.
+          Optional. The assistant checks your page for this search and suggests
+          a better title and description. Left empty, it uses your page&apos;s
+          main heading.
         </span>
       </div>
 
@@ -217,8 +214,8 @@ function StartRunForm({
                 </Badge>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Checks your competitors, your pages and your Google keywords in
-                one go.
+                Checks your page for your search and suggests a better title and
+                description.
               </div>
             </div>
           </button>
@@ -243,8 +240,8 @@ function StartRunForm({
                 <span>Write a blog post</span>
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Finds a topic your competitors rank for and drafts a 1,200+ word
-                post for you to review.
+                Drafts a blog post about your search for you to review before
+                anything goes live.
               </div>
             </div>
           </button>
@@ -266,11 +263,11 @@ function StartRunForm({
             </div>
             <div>
               <div className="font-medium text-sm text-foreground">
-                Compare with competitors
+                Check my page
               </div>
               <div className="mt-0.5 text-xs text-muted-foreground">
-                Looks at the sites above you on Google and shows what they cover
-                that you don&apos;t.
+                Checks your title, description, headings and structured data
+                against what Google needs.
               </div>
             </div>
           </button>

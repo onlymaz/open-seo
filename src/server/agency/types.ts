@@ -170,6 +170,8 @@ export type CompetitorAnalysisEvidence = {
 /** Evidence for an autonomous blog post drafted and ready for publishing. */
 export type BlogPostEvidence = {
   source: "blog_generation";
+  /** "heuristic" means no AI model was reachable and this is only an outline. */
+  provider?: "gemini" | "heuristic";
   targetKeyword: string;
   slug: string;
   title: string;

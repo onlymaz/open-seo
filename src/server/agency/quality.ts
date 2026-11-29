@@ -188,6 +188,13 @@ function validateBlogPostFinding(
       note: "Blog post evidence is missing or malformed.",
     };
   }
+  if (evidence.provider === "heuristic") {
+    return {
+      findingId: finding.id,
+      status: "rejected",
+      note: "This is only an outline: no AI model was available to write the post. Fill in each section yourself before publishing.",
+    };
+  }
   if (evidence.title.length > 65) {
     return {
       findingId: finding.id,

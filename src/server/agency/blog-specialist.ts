@@ -8,6 +8,7 @@
 import { appendEvent, newId } from "./events";
 import { blogPostInputSchema, parseJsonWithSchema } from "./json";
 import { runAgenticBlogDrafter, type BlogDrafterResult } from "./ai-client";
+import { siteNameFromUrl } from "./site-name";
 import type {
   AgencyBillingContext,
   AgencyDeps,
@@ -37,10 +38,7 @@ function resolveOriginFromUrl(rawUrl: string): {
 } {
   try {
     const parsed = new URL(rawUrl);
-    const host = parsed.hostname.replace(/^www\./, "");
-    const firstLabel = host.split(".")[0] || "Brand";
-    const brandName = firstLabel.charAt(0).toUpperCase() + firstLabel.slice(1);
-    return { origin: parsed.origin, brandName };
+    return { origin: parsed.origin, brandName: siteNameFromUrl(rawUrl) };
   } catch {
     return { origin: "https://example.com", brandName: "SEO Tracker" };
   }
@@ -97,10 +95,8 @@ ${opts.schemaJson}
         <li><a href="/">Home</a></li>
         <li><a href="/blog/">Guides</a></li>
         <li><a href="/about">About</a></li>
-        <li class="nav-cta-mobile"><a class="btn btn-primary" href="/">Try it free</a></li>
-      </ul>
+              </ul>
     </nav>
-    <a class="btn btn-primary btn-sm header-cta" href="/">Try it free</a>
   </div>
 </header>
 <main id="main">
@@ -122,15 +118,12 @@ ${opts.schemaJson}
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">T</span><span>Text Humanize</span></a>
-        <p>A free editor for turning AI-assisted drafts into clear, natural writing.</p>
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">${brandMark}</span><span>${brandName}</span></a>
       </div>
-      <div><h2>Product</h2><ul><li><a href="/">AI Humanizer</a></li><li><a href="/ai-detector">AI Detector</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/faq">FAQ</a></li></ul></div>
-      <div><h2>Popular Bypass Pages</h2><ul><li><a href="/bypass-turnitin">Bypass Turnitin AI</a></li><li><a href="/bypass-gptzero">Bypass GPTZero</a></li><li><a href="/undetectable-ai-alternative">Undetectable AI Alternative</a></li></ul></div>
-      <div><h2>Legal</h2><ul><li><a href="/privacy">Privacy policy</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/cookie-policy">Cookie policy</a></li></ul></div>
+      <div><h2>Pages</h2><ul><li><a href="/">Home</a></li><li><a href="/blog/">Guides</a></li><li><a href="/about">About</a></li></ul></div>
     </div>
     <div class="footer-bottom">
-      <p>© 2026 Text Humanize.</p>
+      <p>© ${today.slice(0, 4)} ${brandName}.</p>
     </div>
   </div>
 </footer>
@@ -181,9 +174,9 @@ export async function runBlogPostTask(
     focusKeyword = findTopOpportunityKeyword(findings) ?? undefined;
   }
 
-  // Fallback keyword if no previous finding identified one
+  // No keyword given or found: write about the site itself.
   if (!focusKeyword) {
-    focusKeyword = "bypass ai detection free";
+    focusKeyword = resolveOriginFromUrl(run.targetUrl).brandName;
   }
 
   await appendEvent(deps, {
@@ -225,6 +218,7 @@ export async function runBlogPostTask(
 
   const evidence: BlogPostEvidence = {
     source: "blog_generation",
+    provider: draft.provider,
     targetKeyword: focusKeyword,
     slug: cleanSlug,
     title: draft.title,

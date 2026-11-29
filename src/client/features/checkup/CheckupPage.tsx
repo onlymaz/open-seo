@@ -453,7 +453,7 @@ function NextSteps({ projectId }: { projectId: string }) {
         className="group rounded-2xl border bg-card p-5 transition-colors hover:border-primary/40"
       >
         <Bot className="mb-2 size-5 text-primary" />
-        <p className="font-medium">Let the AI agency review it</p>
+        <p className="font-medium">Let the AI assistant review it</p>
         <p className="text-sm text-muted-foreground">
           It double-checks every finding against your pages and asks for your
           approval.

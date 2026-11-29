@@ -16,7 +16,6 @@ import {
   type AgencySnapshotView,
 } from "@/serverFunctions/agency";
 import { TASK_LABELS, isRunActive } from "./agency-labels";
-import { CompetitorBenchmarkCard } from "./CompetitorBenchmarkCard";
 import { AgentDeliberationCard } from "./AgentDeliberationCard";
 import { DecisionForm } from "./DecisionForm";
 import { LiveRemediationPreview } from "./LiveRemediationPreview";
@@ -117,22 +116,14 @@ function RunBody({
         <div className="space-y-2 rounded-lg border border-success/40 bg-success/10 p-4">
           <div className="flex items-center gap-2 font-semibold text-sm text-success">
             <CheckCircle2 className="size-5 text-success" />
-            <span>Deployment Succeeded to Live Server</span>
-            <Badge variant="success" className="ml-auto text-[10px]">
-              LIVE ACTIVE
-            </Badge>
+            <span>Your new title and description are live</span>
           </div>
           <div className="space-y-1.5 pl-7 text-xs text-foreground/90">
-            <p>
-              <span className="font-medium text-muted-foreground">Status:</span>{" "}
-              <span className="font-medium text-success">
-                Optimized Title & Meta Description deployed over SSH
-              </span>
-            </p>
+            <p>Sent to your server over SSH.</p>
             {localDeployment?.backupPath ? (
               <p>
                 <span className="font-medium text-muted-foreground">
-                  Timestamped Remote Backup:
+                  Backup of the old page:
                 </span>{" "}
                 <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-mono break-all">
                   {localDeployment.backupPath}
@@ -141,7 +132,7 @@ function RunBody({
             ) : deployedEvent?.message.includes("Backup saved at") ? (
               <p>
                 <span className="font-medium text-muted-foreground">
-                  Timestamped Remote Backup:
+                  Backup of the old page:
                 </span>{" "}
                 <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-mono break-all">
                   {
@@ -152,35 +143,16 @@ function RunBody({
                 </code>
               </p>
             ) : null}
-            <p className="flex items-center gap-2">
-              <span className="font-medium text-muted-foreground">
-                HTTP Verification:
-              </span>{" "}
-              <span className="inline-flex items-center gap-1 font-medium text-success">
+            {localDeployment?.verified ? (
+              <p className="flex items-center gap-1 font-medium text-success">
                 <ShieldCheck className="size-3.5" />
-                HTTP 200 verification check: PASSED
-              </span>
-            </p>
+                Checked: the live page now shows the new title
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
 
-      {/* Competitor Benchmark & Gap Analysis Card */}
-      {snapshot.findings.some(
-        (f) =>
-          f.evidence.competitorDomain ||
-          f.evidence.competitors ||
-          f.kind?.includes("competitor") ||
-          f.title?.toLowerCase().includes("competitor") ||
-          (f.evidence.query && f.evidence.suggestedTitle),
-      ) ||
-      snapshot.run.objective?.toLowerCase().includes("competitor") ||
-      snapshot.run.objective?.toLowerCase().includes("bypass") ||
-      snapshot.run.objective?.toLowerCase().includes("humanize") ? (
-        <CompetitorBenchmarkCard snapshot={snapshot} />
-      ) : null}
-
-      {/* Multi-Agent Cognitive Deliberation Card */}
       {snapshot.findings.find((f) => f.evidence.agentDeliberation)?.evidence
         .agentDeliberation ? (
         <AgentDeliberationCard
@@ -226,10 +198,8 @@ function RunBody({
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        The autonomous agency requires human review before making live server
-        changes. Approving records that you accept these findings, and
-        &quot;Approve &amp; Deploy&quot; applies live meta updates safely over
-        SSH with automatic backups.
+        Nothing changes on your site until you approve it. &quot;Approve and put
+        live&quot; saves a backup of the page first.
       </p>
     </div>
   );
@@ -265,9 +235,7 @@ function FindingsList({
           const isBlog = finding.kind === "blog_post_ready";
           const hasRemediation =
             finding.evidence.suggestedTitle ||
-            finding.evidence.suggestedDescription ||
-            finding.kind === "competitor_gap" ||
-            finding.kind === "striking_distance_opportunity";
+            finding.evidence.suggestedDescription;
 
           return (
             <li key={finding.id} className="space-y-2 p-3 text-sm">

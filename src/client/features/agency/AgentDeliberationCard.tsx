@@ -33,20 +33,23 @@ export function AgentDeliberationCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
         <div className="flex items-center gap-2">
           <Brain className="size-4 text-foreground" />
-          <h4 className="font-semibold text-xs tracking-wider uppercase text-foreground">
-            Multi-Agent Cognitive Deliberation
+          <h4 className="font-semibold text-sm text-foreground">
+            Title options
           </h4>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-[10px] bg-background">
-            {deliberation.provider === "gemini"
-              ? "Gemini 3.1 Flash (Neural Engine)"
-              : "Autonomous Heuristic Reasoning"}
+            {deliberation.provider === "heuristic"
+              ? "Built-in rules (no AI)"
+              : "Written by AI"}
           </Badge>
-          <Badge className="bg-foreground text-background text-[10px] gap-1 font-medium">
-            <ShieldCheck className="size-3" />
-            Auditor Score: {deliberation.auditorScore}/100
-          </Badge>
+          {deliberation.provider !== "heuristic" &&
+          deliberation.auditorScore > 0 ? (
+            <Badge className="bg-foreground text-background text-[10px] gap-1 font-medium">
+              <ShieldCheck className="size-3" />
+              AI's own score: {deliberation.auditorScore}/100
+            </Badge>
+          ) : null}
         </div>
       </div>
 
@@ -54,7 +57,7 @@ export function AgentDeliberationCard({
       <div className="space-y-1 text-xs">
         <span className="font-semibold text-muted-foreground flex items-center gap-1.5">
           <Sparkles className="size-3.5 text-foreground/70" />
-          Search Intent Perception:
+          What searchers want:
         </span>
         <p className="rounded-md border border-border/50 bg-background/60 p-2.5 text-muted-foreground italic leading-relaxed">
           &ldquo;{deliberation.intentAnalysis}&rdquo;
@@ -64,7 +67,7 @@ export function AgentDeliberationCard({
       {/* 3 Formulated Strategic Angles */}
       <div className="space-y-2">
         <span className="font-semibold text-xs text-muted-foreground">
-          Strategist Agent Formulated Angles (Select to Apply):
+          Pick an option:
         </span>
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
           {deliberation.angles.map((angle, idx) => {
@@ -88,7 +91,7 @@ export function AgentDeliberationCard({
                     {isSelected ? (
                       <span className="flex items-center gap-1 font-semibold text-[10px] text-emerald-600 dark:text-emerald-400">
                         <CheckCircle2 className="size-3" />
-                        Active
+                        Selected
                       </span>
                     ) : null}
                   </div>
@@ -102,7 +105,7 @@ export function AgentDeliberationCard({
 
                 <div className="mt-2.5 pt-2 border-t border-border/40 text-[10px] text-muted-foreground">
                   <span className="font-semibold text-foreground/80">
-                    CTR Rationale:{" "}
+                    Why:{" "}
                   </span>
                   {angle.rationale}
                 </div>
@@ -117,9 +120,7 @@ export function AgentDeliberationCard({
         <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-xs text-muted-foreground">
           <ShieldCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
           <div>
-            <span className="font-semibold text-foreground">
-              Quality Auditor Verdict:{" "}
-            </span>
+            <span className="font-semibold text-foreground">Check: </span>
             <span>{deliberation.auditorFeedback}</span>
           </div>
         </div>

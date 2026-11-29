@@ -89,6 +89,7 @@ export const blogPostInputSchema = z.object({
 /** `evidenceJson` on a blog_post_ready finding. */
 export const blogPostEvidenceSchema = z.object({
   source: z.literal("blog_generation"),
+  provider: z.enum(["gemini", "heuristic"]).optional(),
   targetKeyword: z.string().min(1),
   slug: z.string().min(1),
   title: z.string().min(1),

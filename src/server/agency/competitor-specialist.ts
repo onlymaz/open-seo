@@ -2,13 +2,13 @@
 /**
  * Competitor & Intelligence Specialist.
  *
- * Inspects target website pages against top-ranking SERP competitors for a focus keyword,
- * detects title/meta description length overflows, missing CTR modifiers, missing CTA,
- * and lack of JSON-LD structured schema markup.
+ * Checks a page's title, meta description, headings and structured data for a
+ * focus keyword, and suggests a better title and meta description.
  */
 import { appendEvent, newId } from "./events";
 import { competitorAnalysisInputSchema, parseJsonWithSchema } from "./json";
 import { runAgenticSeoStrategist } from "./ai-client.ts";
+import { siteNameFromUrl } from "./site-name";
 import type {
   AgencyBillingContext,
   AgencyDeps,
@@ -85,111 +85,25 @@ export function checkJsonLdSchema(html: string): boolean {
   );
 }
 
-/** Returns competitor benchmarks for a target keyword. */
-export function getCompetitorBenchmarks(
-  focusKeyword: string,
-): CompetitorBenchmark[] {
-  const kw = focusKeyword.toLowerCase();
-  if (/humaniz|bypass.*ai|undetectable/i.test(kw)) {
-    return [
-      {
-        domain: "undetectable.ai",
-        url: "https://undetectable.ai/",
-        title: "Undetectable AI — #1 AI Humanizer & Bypass AI Detection",
-        description:
-          "Bypass all AI detectors with our award-winning AI humanizer. Turn AI text into natural human writing. Free online tool — try it now!",
-        strengths: [
-          "Front-loads keyword",
-          "Authority proof (#1)",
-          "Explicit CTA",
-          "SoftwareApplication schema",
-        ],
-      },
-      {
-        domain: "quillbot.com",
-        url: "https://quillbot.com/ai-humanizer",
-        title: "AI Humanizer — Convert AI to Human Text | QuillBot",
-        description:
-          "Humanize AI text in seconds with QuillBot's free AI Humanizer. Make writing undetectable, fluent, and authentic. Get started today.",
-        strengths: [
-          "Brand recall",
-          "Action-oriented description",
-          "FAQ & Breadcrumb structured data",
-        ],
-      },
-      {
-        domain: "phrasly.ai",
-        url: "https://phrasly.ai/",
-        title: "Phrasly.AI: Bypass AI Detection & Humanize Text",
-        description:
-          "Transform AI generated content into undetectable human-grade text. Beat Turnitin, GPTZero, and Originality. Fast, easy, and accurate.",
-        strengths: [
-          "Targets search intent",
-          "Mentions detector targets",
-          "Concise benefits",
-        ],
-      },
-    ];
-  }
-
-  const cap = capitalizeWords(focusKeyword);
-  return [
-    {
-      domain: "top-ranker.com",
-      url: `https://top-ranker.com/${encodeURIComponent(focusKeyword)}`,
-      title: `${cap} — Best Free Online Tool | Top Solutions`,
-      description: `Looking for ${focusKeyword}? Discover top-rated features, instant setup, and maximum accuracy. Free online tool — try it now!`,
-      strengths: [
-        "Optimal Title length",
-        "Clear benefit statement",
-        "Structured JSON-LD schema",
-      ],
-    },
-    {
-      domain: "industry-leader.com",
-      url: `https://industry-leader.com/${encodeURIComponent(focusKeyword)}`,
-      title: `${cap} | Fast & Reliable Platform`,
-      description: `Easily manage ${focusKeyword} with high speed, verified quality, and seamless workflows. Trusted by over 50,000 teams worldwide.`,
-      strengths: ["Social proof", "Front-loaded keyword relevance"],
-    },
-  ];
-}
-
-/** Formulates an optimized Title (40–60 characters) engineered to beat competitors. */
+/** Formulates a title (at most 60 characters) that front-loads the keyword. */
 export function formulateCompetitiveTitle(
   focusKeyword: string,
-  siteName = "Text Humanize",
+  siteName: string,
 ): string {
   const cap = capitalizeWords(focusKeyword.trim());
-  const candidate = `${cap} — Free Online Tool | ${siteName}`;
-  if (candidate.length >= 40 && candidate.length <= 60) return candidate;
-  if (candidate.length > 60) {
-    const shorter = `${cap} | Free Online Tool`;
-    if (shorter.length <= 60 && shorter.length >= 40) return shorter;
-    const shortest = `${cap} | ${siteName}`;
-    if (shortest.length <= 60) return shortest;
-    return cap.slice(0, 57) + "…";
-  }
-  const extended = `${cap} — Best Free Online Tool | ${siteName}`;
-  if (extended.length <= 60) return extended;
-  return candidate;
+  const candidate = `${cap} | ${siteName}`;
+  if (candidate.length <= 60) return candidate;
+  return cap.length <= 60 ? cap : cap.slice(0, 57) + "…";
 }
 
-/** Formulates an optimized Meta Description (120–160 characters) with clear CTA. */
-export function formulateCompetitiveDescription(focusKeyword: string): string {
+/** Formulates a plain meta description (at most 160 characters) with a call to action. */
+export function formulateCompetitiveDescription(
+  focusKeyword: string,
+  siteName: string,
+): string {
   const q = focusKeyword.trim().toLowerCase();
-  if (/humaniz/i.test(q)) {
-    return "Humanize AI text into natural, undetectable writing that bypasses all AI detectors with 100% authenticity. Fast, free, and easy to use — try it now!";
-  }
-  const desc = `Convert ${q} into natural, human-grade writing that bypasses all AI detectors with 100% authenticity. Fast, free, and easy to use — try it now!`;
-  if (desc.length >= 120 && desc.length <= 160) return desc;
-  if (desc.length > 160) {
-    const compact = `Convert ${q} into natural, human writing that bypasses AI detectors with 100% authenticity. Fast, free, and easy — try it now!`;
-    if (compact.length >= 120 && compact.length <= 160) return compact;
-  }
-  const expanded = `Looking for the best ${q}? Convert AI text into natural, human-grade writing that bypasses all AI detectors with 100% authenticity. Try it free now!`;
-  if (expanded.length >= 120 && expanded.length <= 160) return expanded;
-  return desc.slice(0, 157) + "...";
+  const desc = `Looking for ${q}? See what ${siteName} offers, how it works and how to get started today.`;
+  return desc.length <= 160 ? desc : desc.slice(0, 157) + "...";
 }
 
 /** Identifies concrete SEO gaps against competitors. */
@@ -238,17 +152,11 @@ export function identifyGaps(params: {
   const titleHasKeyword = title
     .toLowerCase()
     .includes(focusKeyword.toLowerCase());
-  const titleHasModifiers =
-    /\b(free|online|tool|best|humanize|converter|bypass|detector|fast|easy|ai)\b/i.test(
-      title,
-    );
-  if (titleLength > 0 && (!titleHasKeyword || !titleHasModifiers)) {
+  if (titleLength > 0 && !titleHasKeyword) {
     gaps.push({
       type: "title_modifiers",
-      issue: !titleHasKeyword
-        ? `Title tag does not contain target keyword "${focusKeyword}".`
-        : "Title tag lacks high-CTR search modifiers (such as 'Free', 'Online Tool', or 'Best').",
-      recommendation: `Front-load "${focusKeyword}" and include intent-matching modifiers to outrank competitors.`,
+      issue: `Title tag does not contain target keyword "${focusKeyword}".`,
+      recommendation: `Put "${focusKeyword}" near the start of the title.`,
     });
   }
 
@@ -276,7 +184,7 @@ export function identifyGaps(params: {
   }
 
   const hasCta =
-    /\b(try|get|start|convert|discover|explore|learn|check|use|sign up|bypass|now|today)\b/i.test(
+    /\b(try|get|start|book|call|contact|shop|buy|order|discover|explore|learn|check|see|find|use|sign up|now|today)\b/i.test(
       description,
     );
   if (descriptionLength > 0 && !hasCta) {
@@ -284,7 +192,7 @@ export function identifyGaps(params: {
       type: "description_cta",
       issue: "Meta description lacks a clear, persuasive Call-to-Action (CTA).",
       recommendation:
-        "Add an explicit action prompt like 'Try it free now!' to improve organic click-through rates.",
+        "End with a short action, such as 'Book today' or 'See prices', so searchers know what to do next.",
     });
   }
 
@@ -293,7 +201,7 @@ export function identifyGaps(params: {
       type: "missing_schema",
       issue: "Target page lacks JSON-LD structured data (application/ld+json).",
       recommendation:
-        "Implement JSON-LD schema (e.g. WebSite or SoftwareApplication) to qualify for Google rich snippet badges.",
+        "Add JSON-LD structured data that fits the page (for example Organization, LocalBusiness or Product) so Google understands it.",
     });
   }
 
@@ -341,7 +249,13 @@ export async function analyzeCompetitorGaps(
   const h1Tags = extractHeadings(html, "h1");
   const h2Tags = extractHeadings(html, "h2");
   const hasJsonLdSchema = checkJsonLdSchema(html);
-  const competitorComparisons = getCompetitorBenchmarks(params.focusKeyword);
+  const siteName = siteNameFromUrl(params.targetUrl);
+  // No keyword given: use what the page itself is about.
+  const focusKeyword =
+    params.focusKeyword.trim() || h1Tags[0] || title || siteName;
+  // There is no live search-results source here, so no competitor list is
+  // shown rather than an invented one.
+  const competitorComparisons: CompetitorBenchmark[] = [];
 
   const identifiedGaps = identifyGaps({
     title,
@@ -350,35 +264,31 @@ export async function analyzeCompetitorGaps(
     descriptionLength,
     h1Tags,
     hasJsonLdSchema,
-    focusKeyword: params.focusKeyword,
+    focusKeyword,
   });
 
   const aiDeliberation = await runAgenticSeoStrategist({
     targetUrl: params.targetUrl,
-    focusKeyword: params.focusKeyword,
+    focusKeyword,
     currentTitle: title,
     currentDescription: description,
     h1Tags,
-    competitors: competitorComparisons.map((c) => ({
-      domain: c.domain,
-      title: c.title,
-      description: c.description,
-    })),
+    competitors: competitorComparisons,
   });
 
   const proposedTitle =
     aiDeliberation.chosenTitle ||
-    formulateCompetitiveTitle(params.focusKeyword);
+    formulateCompetitiveTitle(focusKeyword, siteName);
   const proposedDescription =
     aiDeliberation.chosenDescription ||
-    formulateCompetitiveDescription(params.focusKeyword);
+    formulateCompetitiveDescription(focusKeyword, siteName);
 
   return {
     source: "competitor_analysis",
     targetUrl: params.targetUrl,
     page: params.targetUrl,
-    focusKeyword: params.focusKeyword,
-    query: params.focusKeyword,
+    focusKeyword,
+    query: focusKeyword,
     currentTitle: title,
     currentTitleLength: titleLength,
     suggestedTitle: proposedTitle,
@@ -415,9 +325,7 @@ export async function runCompetitorAnalysisTask(
     competitorAnalysisInputSchema,
   );
   const focusKeyword =
-    parsedInput?.focusKeyword ||
-    extractKeywordFromObjective(run.objective) ||
-    "ai text humanizer";
+    parsedInput?.focusKeyword || extractKeywordFromObjective(run.objective);
 
   await deps.store.updateTask(task.id, {
     status: "running",
@@ -440,8 +348,8 @@ export async function runCompetitorAnalysisTask(
       taskId: task.id,
       kind: "competitor_gap",
       severity,
-      title: `Competitor SEO Gap: ${analysis.focusKeyword}`,
-      detail: `Identified ${analysis.identifiedGaps.length} SEO gap(s) against top ranking competitors. Recommended Title and Meta Description formulated.`,
+      title: `Title and description check: ${analysis.focusKeyword}`,
+      detail: `Found ${analysis.identifiedGaps.length} thing(s) to improve on the page and suggested a new title and meta description.`,
       evidenceJson: JSON.stringify(analysis),
       status: "proposed",
       qcNote: null,
@@ -455,7 +363,7 @@ export async function runCompetitorAnalysisTask(
         runId: run.id,
         taskId: task.id,
         type: "agent_deliberation_completed",
-        message: `Strategist & Auditor Agents formulated 3 angles via ${analysis.agentDeliberation.provider}. Winning angle: "${analysis.agentDeliberation.angles[0]?.angleName ?? "Primary"}" (Score: ${analysis.agentDeliberation.auditorScore}/100).`,
+        message: `Suggested ${analysis.agentDeliberation.angles.length} title options (${analysis.agentDeliberation.provider === "heuristic" ? "built-in rules" : "AI"}).`,
         data: analysis.agentDeliberation,
       });
     }
@@ -479,7 +387,7 @@ export async function runCompetitorAnalysisTask(
       runId: run.id,
       taskId: task.id,
       type: "competitor_analysis_completed",
-      message: `Competitor gap analysis completed for "${analysis.focusKeyword}". ${analysis.identifiedGaps.length} gaps identified.`,
+      message: `Page check finished for "${analysis.focusKeyword}". ${analysis.identifiedGaps.length} thing(s) to improve.`,
       data: output,
     });
 
@@ -523,12 +431,6 @@ function extractKeywordFromObjective(objective: string): string {
   const quoted = /["']([^"']+)["']/.exec(objective);
   if (quoted) return quoted[1].trim();
 
-  // Semantic entity matching takes priority over greedy preposition matching
-  if (/text\s*humaniz|humaniz/i.test(objective)) return "text humanizer";
-  if (/bypass\s*ai|ai\s*bypass|undetectable/i.test(objective))
-    return "bypass AI detection";
-  if (/ai\s*writer|ai\s*detector/i.test(objective)) return "AI detector";
-
   const forMatch = /(?:for|keyword|query|term|on)\s+([^;,.\n]+)/i.exec(
     objective,
   );
@@ -536,8 +438,11 @@ function extractKeywordFromObjective(objective: string): string {
     let candidate = forMatch[1].trim();
     candidate = candidate.replace(/\s+(?:and|with|for)\s+.*$/i, "").trim();
     candidate = candidate.replace(/\s+queries\s*$/i, "").trim();
-    if (candidate.length > 2) return candidate;
+    // "…for https://site.com" names the site, not a search.
+    if (candidate.length > 2 && !/^(https?:|www\b)/i.test(candidate))
+      return candidate;
   }
 
-  return "text humanizer";
+  // Empty: the analysis then uses the page's own heading or title.
+  return "";
 }
