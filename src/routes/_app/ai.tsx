@@ -18,7 +18,7 @@ import {
   CardTitle,
 } from "@/client/components/ui/card";
 import { PageHeader } from "@/client/components/PageHeader";
-import { ArrowUpRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { getClientAuthMode } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
@@ -30,13 +30,8 @@ import { AgentList } from "@/client/features/ai-mcp/AgentList";
 import { pageHead } from "@/client/lib/pageHead";
 
 import { BRAND_NAME } from "@/shared/brand";
-const DOCS_URL = "https://openseo.so/docs/agent-setup";
-
-const COACH_DOCS_URL = "https://openseo.so/docs/skills/seo-coach";
 const LINK_CLASS =
   "text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
-const MUTED_LINK_CLASS =
-  "inline-flex items-center gap-1 text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground";
 const SKILLS = [
   ["seo-coach", "Explains where you stand and picks your next step."],
   [
@@ -121,7 +116,7 @@ function AiPage() {
                         <h2>Set up your agent</h2>
                       </CardTitle>
                       <CardDescription>
-                        Paste the setup prompt into your agent to connect
+                        Paste the setup prompt into your agent to connect{" "}
                         {BRAND_NAME} and install its SEO skills. It will guide
                         you through any manual steps.
                       </CardDescription>
@@ -139,28 +134,14 @@ function AiPage() {
                             captureClientEvent("mcp:setup_prompt_copy")
                           }
                         />
-                        <a
-                          href={`${DOCS_URL}#set-up-your-agent`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={MUTED_LINK_CLASS}
-                        >
-                          Setup instructions
-                          <ArrowUpRight className="size-3.5" />
-                        </a>
                       </div>
                     </CardContent>
                     <CardFooter className="text-muted-foreground">
                       <p>
                         Once connected, ask your agent to use{" "}
-                        <a
-                          href={COACH_DOCS_URL}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={LINK_CLASS}
-                        >
+                        <span className="font-medium text-foreground">
                           SEO Coach
-                        </a>{" "}
+                        </span>{" "}
                         to help you choose what to do next.
                       </p>
                     </CardFooter>
@@ -188,15 +169,6 @@ function AiPage() {
                           captureClientEvent("mcp:update_prompt_copy")
                         }
                       />
-                      <a
-                        href={`${DOCS_URL}#update-your-skills`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={MUTED_LINK_CLASS}
-                      >
-                        Update instructions
-                        <ArrowUpRight className="size-3.5" />
-                      </a>
                     </CardContent>
                   </Card>
                 </div>
@@ -324,15 +296,8 @@ function EveryAppAgentSetup() {
         <CardFooter className="text-muted-foreground">
           <p>
             Once connected, ask your agent to use{" "}
-            <a
-              href={COACH_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={LINK_CLASS}
-            >
-              SEO Coach
-            </a>{" "}
-            to help you choose what to do next.
+            <span className="font-medium text-foreground">SEO Coach</span> to
+            help you choose what to do next.
           </p>
         </CardFooter>
       </Card>

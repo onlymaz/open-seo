@@ -148,7 +148,7 @@ export function AccountMenu({
         ) : null}
         <DropdownMenuItem render={<Link to="/support" />}>
           <CircleHelp className="size-4" />
-          Help &amp; community
+          Help
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>

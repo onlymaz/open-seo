@@ -18,6 +18,7 @@ const ERROR_CODES = [
   "CRAWL_TARGET_BLOCKED",
   "BACKLINKS_BILLING_ISSUE",
   "AI_SEARCH_BILLING_ISSUE",
+  "DATAFORSEO_BILLING_ISSUE",
   "AI_VISIBILITY_ERROR",
   "DATAFORSEO_AUTH_FAILED",
   "RATE_LIMITED",
@@ -49,6 +50,8 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   "AUDIT_PAGE_LIMIT_EXCEEDED",
   "AUDIT_ALREADY_RUNNING",
   "AUDIT_RENDERING_UNAVAILABLE",
+  // The data account ran out of credit: the message says what to do.
+  "DATAFORSEO_BILLING_ISSUE",
   // An external provider (DataForSEO) failing on its own side. Nothing in the
   // app to fix, and it drowned real exceptions. Note the error handlers only
   // log what they capture, so every throw site warns on its own line to keep

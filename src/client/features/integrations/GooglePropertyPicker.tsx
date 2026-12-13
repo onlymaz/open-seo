@@ -17,8 +17,9 @@ import {
 } from "@/client/components/ui/combobox";
 import { useState, type ReactNode } from "react";
 
+// Google's own guide to adding a site to Search Console.
 const GSC_SETUP_GUIDE_URL =
-  "https://openseo.so/blogs/google-search-console-setup";
+  "https://support.google.com/webmasters/answer/34592";
 
 export type GooglePickerSelection = { accountId: string; propertyId: string };
 type Property = {

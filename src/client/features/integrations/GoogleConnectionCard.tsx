@@ -8,6 +8,8 @@ import { QueryError } from "@/client/components/QueryState";
 import { CardShell } from "@/client/components/CardShell";
 import { PermissionHint } from "@/client/components/PermissionHint";
 import { GoogleConnectedState } from "@/client/features/integrations/GoogleConnectedState";
+import { gscPropertyMatchesDomain } from "@/client/features/integrations/gscPropertyMatch";
+import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
 import { GoogleOAuthSetupWarning } from "@/client/features/integrations/GoogleOAuthSetupWarning";
 import { GoogleProjectEmptyState } from "@/client/features/integrations/GoogleProjectEmptyState";
@@ -57,6 +59,11 @@ export function GoogleConnectionCard({
   const connectionKey = connectionOptions.queryKey;
   const connectionQuery = useQuery(connectionOptions);
   const connection = connectionQuery.data;
+  const otherSiteThan = useOtherSiteThan(
+    provider,
+    projectId,
+    connection?.property,
+  );
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
   const hasGrant = Boolean(connection?.currentUserHasGrant);
@@ -199,6 +206,7 @@ export function GoogleConnectionCard({
           disconnecting={disconnectMutation.isPending}
           disabled={linking}
           canManage={canManage}
+          otherSiteThan={otherSiteThan}
         />
       ) : showPicker ? (
         <fieldset disabled={changingConnection}>
@@ -288,4 +296,18 @@ function ConnectionStatusPill({
           : "Not connected"}
     </Badge>
   );
+}
+
+/** The project's domain when its Search Console property is for another site. */
+function useOtherSiteThan(
+  provider: GoogleProvider,
+  projectId: string,
+  property: string | null | undefined,
+) {
+  // Cached by the app shell, so this adds no request.
+  const domain = useQuery(projectsQueryOptions()).data?.find(
+    (project) => project.id === projectId,
+  )?.domain;
+  if (provider !== "gsc" || !domain || !property) return null;
+  return gscPropertyMatchesDomain(property, domain) ? null : domain;
 }

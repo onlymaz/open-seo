@@ -304,7 +304,7 @@ function AccountFooter() {
       <SidebarMenu>
         <SidebarNavLink
           icon={CircleHelp}
-          label="Help & Community"
+          label="Help"
           linkProps={{ to: "/support" }}
         />
         {everyApp ? (

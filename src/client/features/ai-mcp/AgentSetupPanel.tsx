@@ -50,16 +50,6 @@ export function AgentSetupPanel({
         </div>
         {children}
       </div>
-      <div className="mt-4 text-center">
-        <a
-          href="https://openseo.so/docs/agent-setup"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs text-muted-foreground underline decoration-muted-foreground/25 underline-offset-4 hover:text-foreground"
-        >
-          Manual setup
-        </a>
-      </div>
     </>
   );
 }

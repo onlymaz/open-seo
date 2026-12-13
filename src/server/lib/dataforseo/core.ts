@@ -199,14 +199,17 @@ function createAuthenticatedFetch(
       if (classified) throw classified;
 
       // An unverified account (status_code 40104) answers with 403, not 401.
+      // 402 is an empty balance on any endpoint a feature didn't classify.
       const code: ErrorCode =
         response.status >= 500
           ? "UPSTREAM_UNAVAILABLE"
-          : response.status === 429
-            ? "RATE_LIMITED"
-            : response.status === 401 || response.status === 403
-              ? "DATAFORSEO_AUTH_FAILED"
-              : "INTERNAL_ERROR";
+          : response.status === 402
+            ? "DATAFORSEO_BILLING_ISSUE"
+            : response.status === 429
+              ? "RATE_LIMITED"
+              : response.status === 401 || response.status === 403
+                ? "DATAFORSEO_AUTH_FAILED"
+                : "INTERNAL_ERROR";
       const error = new AppError(
         code,
         `DataForSEO HTTP ${response.status} on ${path}`,

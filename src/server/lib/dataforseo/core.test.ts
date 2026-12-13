@@ -68,6 +68,26 @@ describe("DataForSEO transport", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  // An empty balance answers 402 on every endpoint. Domain Overview had no
+  // classifier of its own, so customers saw "Something went wrong".
+  it("maps a 402 on an unclassified endpoint to DATAFORSEO_BILLING_ISSUE", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({ status_code: 40200 }, { status: 402 }),
+        ),
+    );
+
+    await expect(
+      dataforseoPost(
+        "/v3/dataforseo_labs/google/domain_rank_overview/live",
+        [],
+      ),
+    ).rejects.toMatchObject({ code: "DATAFORSEO_BILLING_ISSUE" });
+  });
+
   // The request-deadline abort arrives as a bare DOMException. Left unclassified
   // it escapes as an anonymous INTERNAL_ERROR; retrying it would replay a call
   // DataForSEO may already have billed. Both names are reachable: the shared

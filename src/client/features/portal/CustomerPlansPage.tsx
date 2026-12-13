@@ -101,7 +101,7 @@ export function CustomerPlansPage() {
       <div className="mx-auto max-w-6xl space-y-8">
         <PageHeader
           title="Plans & Billing"
-          description="Manage your workspace subscription tier, track monthly API quota, or plug in your own DataForSEO key."
+          description="See your plan and this month's data use, or use your own DataForSEO key."
           actions={
             <Button
               nativeButton={false}
@@ -109,7 +109,7 @@ export function CustomerPlansPage() {
               render={<Link to="/settings/providers" />}
             >
               <KeyRound className="mr-1.5 size-4" />
-              BYO API Key
+              Use my own data key
             </Button>
           }
         />
@@ -125,7 +125,7 @@ export function CustomerPlansPage() {
                 <CardDescription className="mt-1">
                   {summary.monthlyPriceUsd > 0
                     ? `$${summary.monthlyPriceUsd}/month`
-                    : "Free / Trial tier"}{" "}
+                    : "No monthly charge"}{" "}
                   · Cycle {summary.currentBillingMonth}
                 </CardDescription>
               </div>
@@ -215,8 +215,8 @@ export function CustomerPlansPage() {
 
         <section className="space-y-4">
           <SectionHeader
-            title="Available SaaS Plans"
-            hint="Select a plan to request an upgrade. Stripe self-serve checkout can be connected anytime in Agency settings."
+            title="Plans"
+            hint="Pick a plan to ask for an upgrade. We confirm it and, for paid plans, send you a payment link."
           />
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((plan) => {
