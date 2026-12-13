@@ -56,7 +56,8 @@ export default defineConfig(
       : env.PORT
         ? Number(env.PORT)
         : 3001;
-    const showDevtools = env.VITE_SHOW_DEVTOOLS !== "false";
+    // Off unless asked for: the floating button covers the page's corner.
+    const showDevtools = env.VITE_SHOW_DEVTOOLS === "true";
     const allowedHosts = [
       env.ALLOWED_HOST,
       env.BETTER_AUTH_URL ? new URL(env.BETTER_AUTH_URL).hostname : undefined,
