@@ -193,11 +193,13 @@ function SignUpPage() {
             callbackURL: toAuthCallbackURL(redirectTo),
           });
           if (signedIn.error) {
+            // Sign-up answers "created" even when the email is already taken
+            // (so it can't be used to discover accounts); the sign-in with the
+            // new password then fails. Say that plainly instead of passing on
+            // "Invalid email or password" from a page that creates accounts.
             formApi.setErrorMap({
               onSubmit: {
-                form:
-                  signedIn.error.message ||
-                  "Account created. Sign in to continue.",
+                form: "This email may already have an account. Sign in with its password instead, or ask your administrator to reset it.",
                 fields: {},
               },
             });
