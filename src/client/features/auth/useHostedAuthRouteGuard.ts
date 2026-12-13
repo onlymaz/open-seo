@@ -31,6 +31,12 @@ export function useHostedAuthRouteGuard() {
     const redirectTo = getCurrentAuthRedirectFromHref(window.location.href);
 
     if (!session?.user?.id) {
+      // A signed-out visitor to the bare address sees the public homepage;
+      // any deeper link goes to sign-in and comes back after.
+      if (window.location.pathname === "/") {
+        void navigate({ to: "/home", replace: true });
+        return;
+      }
       void navigate({
         to: "/sign-in",
         search: getSignInSearch(redirectTo),
