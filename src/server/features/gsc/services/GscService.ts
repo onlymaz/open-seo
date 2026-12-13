@@ -168,6 +168,27 @@ async function listSitesForUserWithGrantStatus(
   return { accounts };
 }
 
+/**
+ * True when the project's saved Google grant can no longer reach Search
+ * Console (refresh token expired or revoked), so the UI asks to reconnect
+ * instead of claiming "Connected". Costs nothing while the stored access token
+ * is still valid; otherwise one token refresh. Any other failure (a slow token
+ * endpoint) is not reported as expired.
+ */
+async function connectionNeedsReconnect(
+  connection: GscConnection,
+): Promise<boolean> {
+  try {
+    await createGscClient({
+      userId: connection.connectedByUserId,
+      gscAccountId: connection.gscAccountId ?? undefined,
+    }).checkAccess();
+    return false;
+  } catch (error) {
+    return isExpectedGrantFailure(error);
+  }
+}
+
 /** Map a verified property to a project. Rejects unverified properties and
  *  properties not present on the connector's grant. */
 async function setSite(input: {
@@ -360,6 +381,7 @@ async function inspectUrls(input: {
 
 export const GscService = {
   getConnection,
+  connectionNeedsReconnect,
   userHasGrant,
   listSitesForUserWithGrantStatus,
   setSite,

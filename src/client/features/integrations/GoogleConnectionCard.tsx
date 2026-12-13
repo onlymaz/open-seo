@@ -66,6 +66,7 @@ export function GoogleConnectionCard({
   );
   const connectionUnavailable = connectionQuery.isError && !connection;
   const connected = Boolean(connection?.connected);
+  const needsReconnect = reconnectNeeded(connection);
   const hasGrant = Boolean(connection?.currentUserHasGrant);
   const canManage = connection?.canManage === true;
   const needsGoogleOAuthSetup =
@@ -163,6 +164,7 @@ export function GoogleConnectionCard({
           hidden={connectionQuery.isPending || connectionUnavailable}
           prominent={prominent}
           connected={connected}
+          needsReconnect={needsReconnect}
           setupRequired={needsGoogleOAuthSetup}
         />
       }
@@ -207,6 +209,8 @@ export function GoogleConnectionCard({
           disabled={linking}
           canManage={canManage}
           otherSiteThan={otherSiteThan}
+          needsReconnect={needsReconnect}
+          onReconnect={handleConnect}
         />
       ) : showPicker ? (
         <fieldset disabled={changingConnection}>
@@ -274,13 +278,22 @@ function ConnectionStatusPill({
   hidden,
   prominent,
   connected: linked,
+  needsReconnect,
   setupRequired,
 }: {
   hidden: boolean;
   prominent?: boolean;
   connected: boolean;
+  needsReconnect: boolean;
   setupRequired: boolean;
 }) {
+  if (!hidden && needsReconnect)
+    return (
+      <Badge variant="warning">
+        <span className="size-1.5 rounded-full bg-current" />
+        Reconnect needed
+      </Badge>
+    );
   // The pitch already says it isn't connected.
   if (hidden || (prominent && !linked && !setupRequired)) return null;
   const connected = linked && !setupRequired;
@@ -310,4 +323,9 @@ function useOtherSiteThan(
   )?.domain;
   if (provider !== "gsc" || !domain || !property) return null;
   return gscPropertyMatchesDomain(property, domain) ? null : domain;
+}
+
+/** The server checks the saved sign-in still works (Search Console only). */
+function reconnectNeeded(connection: GoogleConnection | undefined) {
+  return connection?.needsReconnect === true;
 }

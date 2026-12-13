@@ -51,6 +51,10 @@ export const getGscConnection = createServerFn({ method: "POST" })
       ]);
     return {
       connected: Boolean(connection),
+      // Saved, but Google no longer accepts the grant: show "Reconnect".
+      needsReconnect: connection
+        ? await GscService.connectionNeedsReconnect(connection)
+        : false,
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
       currentUserHasGrant,
       googleOAuthConfigured,

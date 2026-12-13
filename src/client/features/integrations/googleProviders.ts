@@ -28,6 +28,8 @@ export type GoogleProvider = "gsc" | "ga4";
 /** One project's connection to a Google product, in the same shape for both. */
 export type GoogleConnection = {
   connected: boolean;
+  /** Saved, but Google no longer accepts the sign-in (Search Console only). */
+  needsReconnect?: boolean;
   canManage: boolean;
   currentUserHasGrant: boolean;
   googleOAuthConfigured: boolean;

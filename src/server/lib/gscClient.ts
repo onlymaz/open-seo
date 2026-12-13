@@ -172,6 +172,12 @@ export function createGscClient(opts: {
   }
 
   return {
+    /** Resolves when the grant can still authenticate: an unexpired token
+     *  or a successful refresh. Throws GscTokenError when it can't. */
+    async checkAccess(): Promise<void> {
+      await authenticated();
+    },
+
     async getUserInfoEmail(): Promise<string | null> {
       const data = await request<{ email?: unknown }>(GOOGLE_USERINFO_URL);
       return typeof data.email === "string" ? data.email : null;

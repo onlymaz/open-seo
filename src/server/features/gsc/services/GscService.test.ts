@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => {
   const querySearchAnalytics =
     vi.fn<(opts: GscClientOptions, request?: object) => Promise<GscRow[]>>();
   const inspectUrl = vi.fn<(url: string) => Promise<object>>();
+  const checkAccess = vi.fn<() => Promise<void>>();
   const dbSelect = vi.fn(() => ({
     from: vi.fn(() => ({
       where: vi.fn(() => {
@@ -38,7 +39,9 @@ const mocks = vi.hoisted(() => {
     getUserInfoEmail,
     querySearchAnalytics,
     inspectUrl,
+    checkAccess,
     createGscClient: vi.fn((opts: GscClientOptions) => ({
+      checkAccess: () => checkAccess(),
       listSites: () => listSites(opts),
       getUserInfoEmail: () => getUserInfoEmail(opts),
       querySearchAnalytics: (_siteUrl: string, request: object) =>
@@ -319,6 +322,38 @@ describe("GscService.getPerformance", () => {
       rowLimit: 25000,
     });
     expect(result.request.rowLimit).toBe(25000);
+  });
+});
+
+describe("GscService.connectionNeedsReconnect", () => {
+  const connection = {
+    id: "c1",
+    organizationId: "o1",
+    projectId: "p1",
+    siteUrl: "https://x/",
+    connectedByUserId: "u1",
+    connectedAccountEmail: null,
+    gscAccountId: "sub-a",
+    createdAt: "2026-11-01",
+    updatedAt: "2026-11-01",
+  };
+
+  // The card said "Connected" for weeks after Google stopped accepting the
+  // refresh token, while every report came back empty.
+  it("asks for a reconnect when the saved grant can't authenticate", async () => {
+    mocks.checkAccess.mockRejectedValue(new GscTokenError("expired"));
+    await expect(GscService.connectionNeedsReconnect(connection)).resolves.toBe(
+      true,
+    );
+  });
+
+  it("does not blame the grant for a slow token endpoint", async () => {
+    mocks.checkAccess.mockRejectedValue(
+      Object.assign(new Error("timed out"), { name: "TimeoutError" }),
+    );
+    await expect(GscService.connectionNeedsReconnect(connection)).resolves.toBe(
+      false,
+    );
   });
 });
 
