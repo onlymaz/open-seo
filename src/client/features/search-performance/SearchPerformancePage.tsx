@@ -15,6 +15,7 @@ import { Spinner } from "@/client/components/ui/spinner";
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
+import { AccuracyCheckCard } from "@/client/features/search-performance/AccuracyCheckCard";
 import { DimensionSection } from "@/client/features/search-performance/SearchPerformanceDimensionSection";
 import { SearchPerformanceSelects } from "@/client/features/search-performance/SearchPerformanceSelects";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
@@ -287,6 +288,11 @@ export function SearchPerformancePage({
             ) : (
               <TotalsTable report={report} showPosition={isWeb} />
             )}
+            {/* Keyed by the filters so a stale result never sits under new numbers. */}
+            <AccuracyCheckCard
+              key={JSON.stringify(filterInput)}
+              input={{ projectId, ...filterInput }}
+            />
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <DataTableTabs
                 value={tab}

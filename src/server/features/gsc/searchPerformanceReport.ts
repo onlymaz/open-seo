@@ -178,3 +178,38 @@ export function previousPeriod(
 function formatUtcDate(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
+
+type ComparableTotals = Pick<
+  SearchPerformanceTotals,
+  "clicks" | "impressions" | "position"
+>;
+
+/** Google rounds its average position; anything closer than this is the same. */
+const POSITION_TOLERANCE = 0.05;
+
+/**
+ * The app's totals (summed from daily rows, as the pages show them) next to
+ * Google's own aggregate for the same property, dates and filters. Clicks and
+ * impressions must match exactly; position within rounding.
+ */
+export function compareWithGoogle(
+  app: ComparableTotals,
+  google: ComparableTotals,
+) {
+  const metrics = [
+    { metric: "clicks" as const, app: app.clicks, google: google.clicks },
+    {
+      metric: "impressions" as const,
+      app: app.impressions,
+      google: google.impressions,
+    },
+    { metric: "position" as const, app: app.position, google: google.position },
+  ].map((row) => ({
+    ...row,
+    matches:
+      row.metric === "position"
+        ? Math.abs(row.app - row.google) < POSITION_TOLERANCE
+        : row.app === row.google,
+  }));
+  return { metrics, allMatch: metrics.every((row) => row.matches) };
+}

@@ -253,6 +253,42 @@ async function getPerformance(
   };
 }
 
+/**
+ * Google's own totals for the property: a query with no dimensions, which
+ * Search Console answers with one aggregate row (the numbers at the top of its
+ * Performance report). Used to check what the app shows against the source.
+ */
+async function getTotals(
+  input: Pick<
+    GscPerformanceInput,
+    "projectId" | "startDate" | "endDate" | "type" | "filters"
+  >,
+) {
+  const connection = await GscConnectionRepository.getByProjectId(
+    input.projectId,
+  );
+  if (!connection) {
+    throw new GscNotConnectedError(input.projectId);
+  }
+  const { dimensions: _dimensions, ...request } = buildSearchAnalyticsRequest({
+    ...input,
+    rowLimit: 1,
+  });
+  const client = createGscClient({
+    userId: connection.connectedByUserId,
+    gscAccountId: connection.gscAccountId ?? undefined,
+  });
+  const [row] = await client.querySearchAnalytics(connection.siteUrl, request);
+  return {
+    siteUrl: connection.siteUrl,
+    totals: {
+      clicks: row?.clicks ?? 0,
+      impressions: row?.impressions ?? 0,
+      position: row?.position ?? 0,
+    },
+  };
+}
+
 type GscUrlInspection = {
   url: string;
   result: UrlInspectionResult | null;
@@ -329,5 +365,6 @@ export const GscService = {
   setSite,
   disconnect,
   getPerformance,
+  getTotals,
   inspectUrls,
 };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDailyTrend,
   buildStrikingDistanceRows,
+  compareWithGoogle,
   previousPeriod,
   sumSearchTotals,
 } from "@/server/features/gsc/searchPerformanceReport";
@@ -127,4 +128,28 @@ describe("previousPeriod", () => {
       });
     },
   );
+});
+
+describe("compareWithGoogle", () => {
+  it("matches equal counts and a position within rounding", () => {
+    const result = compareWithGoogle(
+      { clicks: 6, impressions: 3061, position: 47.21 },
+      { clicks: 6, impressions: 3061, position: 47.2 },
+    );
+    expect(result.allMatch).toBe(true);
+  });
+
+  it("flags a count that differs by even one", () => {
+    const result = compareWithGoogle(
+      { clicks: 6, impressions: 3060, position: 47.2 },
+      { clicks: 6, impressions: 3061, position: 47.2 },
+    );
+    expect(result.allMatch).toBe(false);
+    expect(result.metrics.find((m) => m.metric === "impressions")).toEqual({
+      metric: "impressions",
+      app: 3060,
+      google: 3061,
+      matches: false,
+    });
+  });
 });

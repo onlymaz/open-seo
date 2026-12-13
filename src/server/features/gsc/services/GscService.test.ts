@@ -11,8 +11,14 @@ const mocks = vi.hoisted(() => {
   const listSites = vi.fn<(opts: GscClientOptions) => Promise<GscSite[]>>();
   const getUserInfoEmail =
     vi.fn<(opts: GscClientOptions) => Promise<string | null>>();
+  type GscRow = {
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  };
   const querySearchAnalytics =
-    vi.fn<(opts: GscClientOptions) => Promise<never[]>>();
+    vi.fn<(opts: GscClientOptions, request?: object) => Promise<GscRow[]>>();
   const inspectUrl = vi.fn<(url: string) => Promise<object>>();
   const dbSelect = vi.fn(() => ({
     from: vi.fn(() => ({
@@ -35,7 +41,8 @@ const mocks = vi.hoisted(() => {
     createGscClient: vi.fn((opts: GscClientOptions) => ({
       listSites: () => listSites(opts),
       getUserInfoEmail: () => getUserInfoEmail(opts),
-      querySearchAnalytics: () => querySearchAnalytics(opts),
+      querySearchAnalytics: (_siteUrl: string, request: object) =>
+        querySearchAnalytics(opts, request),
       inspectUrl: (_siteUrl: string, url: string) => inspectUrl(url),
     })),
     upsert: vi.fn(),
@@ -312,6 +319,49 @@ describe("GscService.getPerformance", () => {
       rowLimit: 25000,
     });
     expect(result.request.rowLimit).toBe(25000);
+  });
+});
+
+describe("GscService.getTotals", () => {
+  // With any dimension Google returns broken-down rows, not its aggregate.
+  it("asks Google for the property aggregate: same dates and filters, no dimensions", async () => {
+    mocks.getByProjectId.mockResolvedValue({
+      connectedByUserId: "u1",
+      connectedAccountEmail: null,
+      gscAccountId: "sub-a",
+      siteUrl: "sc-domain:x.com",
+    });
+    mocks.querySearchAnalytics.mockResolvedValue([
+      { clicks: 6, impressions: 3061, ctr: 0.002, position: 47.2 },
+    ]);
+    const filters = [
+      {
+        dimension: "country" as const,
+        operator: "equals" as const,
+        expression: "aut",
+      },
+    ];
+
+    const result = await GscService.getTotals({
+      projectId: "p1",
+      startDate: "2026-11-01",
+      endDate: "2026-11-28",
+      type: "web",
+      filters,
+    });
+
+    const [, request] = mocks.querySearchAnalytics.mock.calls[0];
+    expect(request).not.toHaveProperty("dimensions");
+    expect(request).toMatchObject({
+      startDate: "2026-11-01",
+      endDate: "2026-11-28",
+      type: "web",
+      dimensionFilterGroups: [{ groupType: "and", filters }],
+    });
+    expect(result).toEqual({
+      siteUrl: "sc-domain:x.com",
+      totals: { clicks: 6, impressions: 3061, position: 47.2 },
+    });
   });
 });
 

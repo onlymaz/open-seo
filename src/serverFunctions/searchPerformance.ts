@@ -10,6 +10,7 @@ import {
 } from "@/server/features/gsc/searchAnalytics";
 import {
   buildDailyTrend,
+  compareWithGoogle,
   buildStrikingDistanceRows,
   previousPeriod,
   sumSearchTotals,
@@ -146,6 +147,53 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
         trend: buildDailyTrend(current.rows, startDate, endDate),
         strikingDistance: buildStrikingDistanceRows(queryPages.rows),
         countries: toDimensionRows(countries.rows),
+      };
+    } catch (error) {
+      if (isExpectedConnectionFailure(error)) {
+        return { connected: false as const };
+      }
+      throw error;
+    }
+  });
+
+/**
+ * Checks the totals the app shows against Google's own. The app adds up
+ * Search Console's day-by-day rows (as getSearchPerformanceReport does); this
+ * also asks Google for its aggregate for the same property, dates, search type
+ * and filters, and returns both side by side. Free: first-party GSC data.
+ */
+export const checkSearchPerformanceAccuracy = createServerFn({
+  method: "POST",
+})
+  .middleware(requireProjectContext)
+  .validator(searchPerformanceInputSchema)
+  .handler(async ({ data, context }) => {
+    const { startDate, endDate } = resolveDateRange({
+      dateRange: data.dateRange,
+    });
+    const { filters } = buildGscFilters(data);
+    const base = {
+      projectId: context.projectId,
+      startDate,
+      endDate,
+      type: data.searchType,
+      filters,
+    };
+    try {
+      const [daily, google] = await Promise.all([
+        GscService.getPerformance({
+          ...base,
+          dimensions: ["date"],
+          rowLimit: DAILY_ROW_LIMIT,
+        }),
+        GscService.getTotals(base),
+      ]);
+      return {
+        connected: true as const,
+        siteUrl: google.siteUrl,
+        range: { startDate, endDate },
+        searchType: data.searchType,
+        ...compareWithGoogle(sumSearchTotals(daily.rows), google.totals),
       };
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
