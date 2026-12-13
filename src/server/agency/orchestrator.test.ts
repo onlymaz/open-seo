@@ -106,7 +106,7 @@ describe("agency slice — orchestration (mocked)", () => {
     expect(summary.counts.validated).toBe(2);
     expect(
       summary.recommendedNextActions.some((action) =>
-        action.includes("client report"),
+        action.includes("start a new check to confirm"),
       ),
     ).toBe(true);
 

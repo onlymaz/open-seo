@@ -562,8 +562,8 @@ export function buildDirectorSummary(input: {
     );
     actions.push(
       hasRemediation
-        ? "Review and approve the optimized Title tag and Meta Description to deploy live to your server over SSH."
-        : "Approved next step: turn the validated findings into a client report. This slice does not generate or send it.",
+        ? "Check the suggested title and description, then approve them. You can also put them live on your server."
+        : "Approving records that you accept these findings. Fix them on your site, then start a new check to confirm.",
     );
   }
   if (

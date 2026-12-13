@@ -84,6 +84,10 @@ function RunBody({
   snapshot: AgencySnapshotView;
 }) {
   const { verdict, nextActions } = snapshot.run.summary;
+  // Same rule as the approval form's "Approve and put live" button.
+  const canPutLive = snapshot.findings.some(
+    (f) => f.evidence.suggestedTitle && f.evidence.suggestedDescription,
+  );
   const [localDeployment, setLocalDeployment] = useState<{
     backupPath?: string;
     verified?: boolean;
@@ -198,8 +202,10 @@ function RunBody({
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Nothing changes on your site until you approve it. &quot;Approve and put
-        live&quot; saves a backup of the page first.
+        Nothing changes on your site until you approve it.
+        {canPutLive
+          ? " “Approve and put live” saves a backup of the page first."
+          : null}
       </p>
     </div>
   );
