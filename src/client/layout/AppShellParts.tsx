@@ -8,9 +8,11 @@ import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { BRAND_NAME } from "@/shared/brand";
 function SeoApiStatusBanners({
   shouldShowSeoApiWarning,
+  needsPlan,
   seoApiKeyStatusError,
 }: {
   shouldShowSeoApiWarning: boolean;
+  needsPlan: boolean;
   seoApiKeyStatusError: boolean;
 }) {
   const icon = <AlertTriangle className="size-4 shrink-0" />;
@@ -32,6 +34,16 @@ function SeoApiStatusBanners({
               owner or admin sets it with{" "}
               <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>. Steps on
               the {helpLink}.
+            </>
+          ) : needsPlan ? (
+            <>
+              Live search data is part of the Team plan.{" "}
+              <Link
+                to="/plans"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Start your free month
+              </Link>
             </>
           ) : (
             <>

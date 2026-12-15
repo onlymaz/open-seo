@@ -35,6 +35,10 @@ import { Label } from "@/client/components/ui/label";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
+  hasNoPlan,
+  lookupUsageText,
+} from "@/client/features/portal/planSummary";
+import {
   getWorkspaceProviderSummary,
   saveWorkspaceDataforseoKey,
   testWorkspaceDataforseoConnection,
@@ -195,9 +199,11 @@ export function WorkspaceProvidersSettings() {
                 </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className={statusStyle.className}>
-                  {statusStyle.label}
-                </Badge>
+                {hasNoPlan(summary) ? null : (
+                  <Badge variant="outline" className={statusStyle.className}>
+                    {statusStyle.label}
+                  </Badge>
+                )}
                 <Badge variant="secondary">
                   {MODE_LABEL[summary.effectiveMode]}
                 </Badge>
@@ -234,9 +240,7 @@ export function WorkspaceProvidersSettings() {
                   DataForSEO Requests ({summary.currentBillingMonth})
                 </span>
                 <span className="font-mono font-semibold text-foreground">
-                  {summary.monthlyQuota !== null
-                    ? `${summary.usedCalls.toLocaleString()} / ${summary.monthlyQuota.toLocaleString()}`
-                    : `${summary.usedCalls.toLocaleString()} / Unlimited`}
+                  {lookupUsageText(summary)}
                 </span>
               </div>
               {summary.monthlyQuota !== null ? (

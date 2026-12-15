@@ -831,7 +831,7 @@ export function SaasAdminDashboard() {
           <TabsContent value="plans" className="space-y-4">
             <SectionHeader
               title="Self-Serve Pricing Tiers"
-              hint="Customers see these plans on the Plans & Billing page (/plans). Leave Payment Link blank until you connect Stripe."
+              hint="Customers see these plans on the Plans & Billing page (/plans). Create each payment link in Stripe with a 1-month free trial, so the card is taken up front. Leave it blank until you connect Stripe."
             />
             <div className="grid gap-4 md:grid-cols-3">
               {planDrafts.map((plan, idx) => (
@@ -1060,8 +1060,9 @@ export function SaasAdminDashboard() {
                         Allow Open Self-Serve Sign-Up (/sign-up)
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        When enabled, anyone can create an account and start on
-                        your default Free Trial tier. Turn off for invite-only.
+                        When enabled, anyone can create an account. They get the
+                        free tools until they start a plan. Turn off for
+                        invite-only.
                       </p>
                     </div>
                     <Switch

@@ -316,10 +316,10 @@ export async function saveSaasPlansConfig(
 }
 
 /**
- * Provisions a default Free / Trial policy the first time a self-serve customer
+ * Provisions the default (no plan yet) policy the first time a self-serve customer
  * workspace is created, without overwriting an existing policy or BYO key.
  */
-export async function ensureNewCustomerTrialPolicy(input: {
+export async function ensureNewCustomerPolicy(input: {
   organizationId: string;
   clientEmail?: string;
   clientName?: string;
@@ -330,18 +330,18 @@ export async function ensureNewCustomerTrialPolicy(input: {
   if (existingRaw) return null;
 
   const plans = await getSaasPlansConfig();
-  const trialPlan = plans.find((plan) => plan.isDefaultTrial) ?? plans[0];
+  const defaultPlan = plans.find((plan) => plan.isDefaultTrial) ?? plans[0];
   return saveWorkspacePlanPolicy({
     organizationId: input.organizationId,
     clientName: input.clientName,
     clientEmail: input.clientEmail,
-    planId: trialPlan.id,
-    planName: trialPlan.name,
-    pricePerUserEur: trialPlan.pricePerUserEur,
-    status: trialPlan.pricePerUserEur === 0 ? "trial" : "active",
-    monthlyQuota: trialPlan.monthlyQuota,
-    allowSharedAgencyKey: trialPlan.allowSharedAgencyKey,
-    paymentLinkUrl: trialPlan.paymentLinkUrl ?? "",
+    planId: defaultPlan.id,
+    planName: defaultPlan.name,
+    pricePerUserEur: defaultPlan.pricePerUserEur,
+    status: defaultPlan.pricePerUserEur === 0 ? "trial" : "active",
+    monthlyQuota: defaultPlan.monthlyQuota,
+    allowSharedAgencyKey: defaultPlan.allowSharedAgencyKey,
+    paymentLinkUrl: defaultPlan.paymentLinkUrl ?? "",
     notes: "Self-serve signup",
     updatedAt: new Date().toISOString(),
   });

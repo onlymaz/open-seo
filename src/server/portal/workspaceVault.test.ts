@@ -34,7 +34,7 @@ import {
   decryptPortalSecret,
   defaultWorkspacePolicy,
   encryptPortalSecret,
-  ensureNewCustomerTrialPolicy,
+  ensureNewCustomerPolicy,
   getPortalBrandConfig,
   getSaasPlansConfig,
   getWorkspaceMonthlyUsage,
@@ -253,7 +253,7 @@ describe("portal workspaceVault & provider isolation", () => {
     }
   });
 
-  it("stores editable SaaS plan tiers and provisions default Free Trial on customer signup", async () => {
+  it("stores editable SaaS plan tiers and starts new customers without paid data", async () => {
     expect(await getSaasPlansConfig()).toEqual(DEFAULT_SAAS_PLANS);
 
     const customPlans = DEFAULT_SAAS_PLANS.map((plan, index) =>
@@ -267,7 +267,7 @@ describe("portal workspaceVault & provider isolation", () => {
     expect((await getSaasPlansConfig())[0]?.monthlyQuota).toBe(75);
     expect((await getSaasPlansConfig())[1]?.pricePerUserEur).toBe(79);
 
-    const provisioned = await ensureNewCustomerTrialPolicy({
+    const provisioned = await ensureNewCustomerPolicy({
       organizationId: "org-new-signup",
       clientEmail: "signup@customer.io",
       clientName: "Signup Co",
@@ -275,6 +275,7 @@ describe("portal workspaceVault & provider isolation", () => {
     expect(provisioned?.status).toBe("trial");
     expect(provisioned?.monthlyQuota).toBe(75);
     expect(provisioned?.planId).toBe("free-trial");
+    expect(provisioned?.allowSharedAgencyKey).toBe(false);
 
     // Calling again does not overwrite an upgraded workspace policy.
     await saveWorkspacePlanPolicy({
@@ -285,7 +286,7 @@ describe("portal workspaceVault & provider isolation", () => {
       monthlyQuota: 1000,
     });
     expect(
-      await ensureNewCustomerTrialPolicy({
+      await ensureNewCustomerPolicy({
         organizationId: "org-new-signup",
         clientEmail: "signup@customer.io",
       }),

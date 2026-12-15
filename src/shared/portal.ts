@@ -43,7 +43,7 @@ export const saasPlanTierSchema = z.object({
   id: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().max(180).optional().default(""),
-  /** Euros per workspace member per month. 0 is a free trial. */
+  /** Euros per workspace member per month. 0 is no paid plan. */
   pricePerUserEur: z.number().min(0).max(100_000),
   monthlyQuota: z.number().int().positive().nullable(),
   allowSharedAgencyKey: z.boolean().default(true),
@@ -59,14 +59,16 @@ export type SaasPlanTier = z.infer<typeof saasPlanTierSchema>;
 export const saasPlansListSchema = z.array(saasPlanTierSchema).min(1).max(6);
 
 // One paid plan, at the same price as the public pricing page and the Terms.
+// New workspaces start on the first entry, which never uses the operator's
+// paid data key: the free month needs a card.
 export const DEFAULT_SAAS_PLANS: SaasPlanTier[] = [
   {
     id: "free-trial",
-    name: "Free Trial",
-    description: "Try the main features before you pay.",
+    name: "No plan yet",
+    description: "Free tools only, until the customer starts a plan.",
     pricePerUserEur: 0,
-    monthlyQuota: 50,
-    allowSharedAgencyKey: true,
+    monthlyQuota: null,
+    allowSharedAgencyKey: false,
     isDefaultTrial: true,
     highlighted: false,
     paymentLinkUrl: "",
@@ -90,7 +92,7 @@ export const DEFAULT_SAAS_PLANS: SaasPlanTier[] = [
     paymentLinkUrl: "",
     stripePriceId: "",
     features: [
-      "Everything in the free trial",
+      "Website check-up and Google Search Console numbers",
       "Keyword research, rank tracking and backlinks",
       "AI assistant for titles and descriptions",
       "Shareable reports",

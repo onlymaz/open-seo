@@ -105,7 +105,7 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     if (!policy.allowSharedAgencyKey) {
       throw new AppError(
         "DATAFORSEO_AUTH_FAILED",
-        "Shared portal DataForSEO access is disabled for this workspace. Add your own DataForSEO key in Settings → Data & Keys.",
+        "This workspace has no plan that includes live search data. Start one in Plans & Billing, or add your own DataForSEO key in Settings → Data & Keys.",
       );
     }
 
@@ -196,8 +196,8 @@ export function hasDataforseoAccess(): Promise<boolean> {
 
 // The portal's per-workspace keys and quotas are for self-hosted agency
 // deployments. Hosted deployments bill every workspace through Autumn, so
-// the portal policy (whose default trial allows 50 calls a month) must not
-// cap a paying customer there.
+// the portal policy (which starts without paid data) must not block a
+// paying customer there.
 async function getPortalWorkspaceId() {
   const authMode = getAuthMode(await getOptionalEnvValue("AUTH_MODE"));
   return authMode === "hosted" ? null : getActiveProviderOrganizationId();

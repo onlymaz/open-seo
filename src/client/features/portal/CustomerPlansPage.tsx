@@ -33,6 +33,11 @@ import {
   getCustomerPlans,
   requestWorkspacePlanUpgrade,
 } from "@/serverFunctions/portal";
+import {
+  hasNoPlan,
+  hasSearchData,
+  lookupUsageText,
+} from "@/client/features/portal/planSummary";
 import { cn } from "cn";
 
 export function CustomerPlansPage() {
@@ -55,17 +60,11 @@ export function CustomerPlansPage() {
           queryKey: ["portal", "agency-overview"],
         }),
       ]);
-      if (res.outcome === "activated") {
-        toast.success(`Switched workspace to ${res.policy.planName}.`);
-      } else if (res.paymentLinkUrl) {
-        toast.success(
-          `Upgrade to ${res.policy.pendingUpgradePlanName} requested. Complete billing using the payment link.`,
-        );
-      } else {
-        toast.success(
-          `Upgrade to ${res.policy.pendingUpgradePlanName} requested. Your workspace administrator will activate it shortly.`,
-        );
-      }
+      toast.success(
+        res.paymentLinkUrl
+          ? "Almost done: add your card to start the free month."
+          : "Request sent. We'll send you a link to add your card.",
+      );
     },
     onError: (err) => {
       toast.error(getStandardErrorMessage(err, "Could not update plan."));
@@ -86,7 +85,9 @@ export function CustomerPlansPage() {
   }
 
   const summary = summaryQuery.data;
-  const plans = plansQuery.data?.plans ?? [];
+  const plans = (plansQuery.data?.plans ?? []).filter(
+    (plan) => plan.pricePerUserEur > 0,
+  );
   const quotaPct =
     summary.monthlyQuota && summary.monthlyQuota > 0
       ? Math.min(
@@ -124,19 +125,20 @@ export function CustomerPlansPage() {
                 <CardDescription className="mt-1">
                   {summary.pricePerUserEur > 0
                     ? `€${summary.pricePerUserEur} per user / month`
-                    : "No monthly charge"}{" "}
-                  · Cycle {summary.currentBillingMonth}
+                    : "No monthly charge"}
                 </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant={
-                    summary.status === "paused" ? "destructive" : "secondary"
-                  }
-                  className="capitalize"
-                >
-                  {summary.status}
-                </Badge>
+                {hasNoPlan(summary) ? null : (
+                  <Badge
+                    variant={
+                      summary.status === "paused" ? "destructive" : "secondary"
+                    }
+                    className="capitalize"
+                  >
+                    {summary.status}
+                  </Badge>
+                )}
                 {summary.hasByoDataforseoKey ? (
                   <Badge variant="outline">BYO DataForSEO Key Active</Badge>
                 ) : null}
@@ -160,12 +162,13 @@ export function CustomerPlansPage() {
               <Alert>
                 <Clock className="size-4" />
                 <AlertTitle>
-                  Upgrade Requested: {summary.pendingUpgradePlanName}
+                  {summary.pendingUpgradePlanName} plan requested
                 </AlertTitle>
                 <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                   <span>
-                    Your upgrade request has been sent to the workspace
-                    administrator.
+                    {summary.paymentLinkUrl
+                      ? "Add your card to start the free month. We switch the plan on once that's done."
+                      : "We'll send you a link to add your card. Your free month starts after that."}
                   </span>
                   {summary.paymentLinkUrl ? (
                     <a
@@ -174,7 +177,7 @@ export function CustomerPlansPage() {
                       rel="noopener noreferrer"
                       className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                     >
-                      Complete Payment
+                      Add your card
                       <ExternalLink className="size-3.5" />
                     </a>
                   ) : null}
@@ -182,40 +185,46 @@ export function CustomerPlansPage() {
               </Alert>
             ) : null}
 
-            <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-muted-foreground">
-                  SEO data lookups this month
-                </span>
-                <span className="font-mono font-semibold">
-                  {summary.monthlyQuota !== null
-                    ? `${summary.usedCalls.toLocaleString()} of ${summary.monthlyQuota.toLocaleString()}`
-                    : `${summary.usedCalls.toLocaleString()} / Unlimited`}
-                </span>
-              </div>
-              {summary.monthlyQuota !== null ? (
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn(
-                      "h-full transition-all",
-                      quotaPct >= 100
-                        ? "bg-destructive"
-                        : quotaPct >= 80
-                          ? "bg-amber-500"
-                          : "bg-primary",
-                    )}
-                    style={{ width: `${quotaPct}%` }}
-                  />
+            {hasSearchData(summary) ? (
+              <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">
+                    SEO data lookups this month
+                  </span>
+                  <span className="font-mono font-semibold">
+                    {lookupUsageText(summary)}
+                  </span>
                 </div>
-              ) : null}
-            </div>
+                {summary.monthlyQuota !== null ? (
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn(
+                        "h-full transition-all",
+                        quotaPct >= 100
+                          ? "bg-destructive"
+                          : quotaPct >= 80
+                            ? "bg-amber-500"
+                            : "bg-primary",
+                      )}
+                      style={{ width: `${quotaPct}%` }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                The website check-up and your Google Search Console numbers are
+                free. Keyword research, rank tracking and other live search data
+                need the Team plan.
+              </p>
+            )}
           </CardContent>
         </Card>
 
         <section className="space-y-4">
           <SectionHeader
             title="Plans"
-            hint="Pick a plan to ask for an upgrade. We confirm it and, for paid plans, send you a payment link."
+            hint="Your first month is free. A card is needed to start, and if you cancel before the month ends you pay nothing."
           />
           <div className="grid max-w-3xl gap-4 md:grid-cols-2">
             {plans.map((plan) => {
@@ -240,7 +249,7 @@ export function CustomerPlansPage() {
                         {plan.highlighted ? (
                           <Badge className="gap-1">
                             <Sparkles className="size-3" />
-                            Recommended
+                            First month free
                           </Badge>
                         ) : null}
                       </div>
@@ -252,9 +261,7 @@ export function CustomerPlansPage() {
                           €{plan.pricePerUserEur}
                         </span>
                         <span className="text-sm text-muted-foreground">
-                          {plan.pricePerUserEur > 0
-                            ? "per user / month, plus VAT where it applies"
-                            : "to start"}
+                          per user / month, plus VAT where it applies
                         </span>
                       </div>
                       <p className="text-xs font-medium text-muted-foreground">
@@ -282,7 +289,7 @@ export function CustomerPlansPage() {
                     ) : isPending ? (
                       <div className="w-full space-y-2">
                         <Button className="w-full" variant="outline" disabled>
-                          Upgrade Requested
+                          Requested
                         </Button>
                         {plan.paymentLinkUrl ? (
                           <a
@@ -291,7 +298,7 @@ export function CustomerPlansPage() {
                             rel="noopener noreferrer"
                             className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                           >
-                            Pay via Payment Link
+                            Add your card
                             <ExternalLink className="size-3.5" />
                           </a>
                         ) : null}
@@ -303,9 +310,7 @@ export function CustomerPlansPage() {
                         disabled={upgradeMutation.isPending}
                         onClick={() => upgradeMutation.mutate(plan.id)}
                       >
-                        {plan.pricePerUserEur === 0
-                          ? `Switch to ${plan.name}`
-                          : `Upgrade to ${plan.name}`}
+                        Start free month
                       </Button>
                     )}
                   </CardFooter>

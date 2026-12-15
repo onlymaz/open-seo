@@ -100,6 +100,7 @@ export function AuthenticatedAppLayout({
 
   const seoApiKeyMissing =
     !seoApiKeyStatusError && isSeoApiKeyConfigured === false;
+  const needsPlan = seoApiKeyStatusQuery.data?.needsPlan === true;
   // Pages that are all DataForSEO data show a plain card instead of an empty
   // page; the partly free ones keep the page under a banner.
   const paidDataTitle = dataOnlyPageTitle(location.pathname);
@@ -128,13 +129,18 @@ export function AuthenticatedAppLayout({
         </MobileNavBar>
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={seoApiKeyMissing && !showPaidDataPage}
+          needsPlan={needsPlan}
           seoApiKeyStatusError={seoApiKeyStatusError}
         />
         <LegacyDockerBanner />
         {banner}
         <div className="min-h-0 flex-1 overflow-auto">
           {showPaidDataPage ? (
-            <PaidDataPage title={paidDataTitle} projectId={sidebarProjectId} />
+            <PaidDataPage
+              title={paidDataTitle}
+              projectId={sidebarProjectId}
+              needsPlan={needsPlan}
+            />
           ) : (
             children
           )}

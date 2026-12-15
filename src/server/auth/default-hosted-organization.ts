@@ -1,11 +1,14 @@
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { markDubReferredOrganization } from "@/server/referrals/dub";
-import { ensureNewCustomerTrialPolicy } from "@/server/portal/workspaceVault";
+import {
+  ensureNewCustomerPolicy,
+  isPlatformSuperAdmin,
+} from "@/server/portal/workspaceVault";
 import { getAuthMode } from "@/lib/auth-mode";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { toHex } from "./org-slug";
 
-// The portal layer (default trial policy, adopting the local admin's
+// The portal layer (default customer policy, adopting the local admin's
 // workspace) belongs to self-hosted password mode. On a hosted deployment
 // the first public sign-up must not inherit anything, and billing is Autumn.
 async function isPasswordMode() {
@@ -124,9 +127,17 @@ async function createActiveHostedOrganization(
     createOrganization,
   );
 
-  // Provision default Free/Trial SaaS policy on newly created customer orgs.
-  if (await isPasswordMode())
-    await ensureNewCustomerTrialPolicy({
+  // Customers start without a plan. The operator's own workspace gets no
+  // policy, so it keeps using the operator's data key.
+  if (
+    (await isPasswordMode()) &&
+    !(await isPlatformSuperAdmin({
+      userId,
+      userEmail: hostedUser.email,
+      getFounderUserId: AuthRepository.getFounderUserId,
+    }))
+  )
+    await ensureNewCustomerPolicy({
       organizationId,
       clientEmail: hostedUser.email,
       clientName: hostedUser.name ?? undefined,

@@ -11,11 +11,14 @@ import { getSeoApiKeyStatus } from "@/serverFunctions/config";
  * check loads, or if it fails, callers render their normal card.
  */
 export function useDataforseoMissing(): boolean {
-  const status = useQuery({
+  return useSeoApiKeyStatus().data?.configured === false;
+}
+
+function useSeoApiKeyStatus() {
+  return useQuery({
     queryKey: ["seoApiKeyStatus"],
     queryFn: () => getSeoApiKeyStatus(),
   });
-  return status.data?.configured === false;
 }
 
 /**
@@ -23,19 +26,30 @@ export function useDataforseoMissing(): boolean {
  * is set, instead of letting the request fail into a generic red error.
  */
 export function NeedsDataforseoCard({ title }: { title: string }) {
+  const needsPlan = useSeoApiKeyStatus().data?.needsPlan === true;
   return (
     <EmptyState
       variant="card"
       icon={KeyRound}
       title={title}
-      description="This card uses live search data, which isn't switched on for this workspace yet. Everything else on this dashboard works without it."
+      description={
+        needsPlan
+          ? "This card uses live search data, which is part of the Team plan. Everything else on this dashboard works without it."
+          : "This card uses live search data, which isn't switched on for this workspace yet. Everything else on this dashboard works without it."
+      }
       action={
         <Button
           variant="outline"
           nativeButton={false}
-          render={<Link {...dataforseoHelpLinkOptions} />}
+          render={
+            needsPlan ? (
+              <Link to="/plans" />
+            ) : (
+              <Link {...dataforseoHelpLinkOptions} />
+            )
+          }
         >
-          How to add the key
+          {needsPlan ? "Start free month" : "How to add the key"}
         </Button>
       }
     />

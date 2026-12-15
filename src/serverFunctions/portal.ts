@@ -571,29 +571,8 @@ export const requestWorkspacePlanUpgrade = createServerFn({ method: "POST" })
     ]);
 
     const targetPlan = plans.find((plan) => plan.id === data.planId);
-    if (!targetPlan) {
+    if (!targetPlan || targetPlan.pricePerUserEur === 0) {
       throw new AppError("NOT_FOUND", "Selected plan was not found.");
-    }
-
-    if (targetPlan.pricePerUserEur === 0 && existing.status !== "paused") {
-      const updated = await saveWorkspacePlanPolicy({
-        ...existing,
-        planId: targetPlan.id,
-        planName: targetPlan.name,
-        pricePerUserEur: 0,
-        status: "trial",
-        monthlyQuota: targetPlan.monthlyQuota,
-        allowSharedAgencyKey: targetPlan.allowSharedAgencyKey,
-        paymentLinkUrl: targetPlan.paymentLinkUrl ?? existing.paymentLinkUrl,
-        pendingUpgradePlanId: undefined,
-        pendingUpgradePlanName: undefined,
-        pendingUpgradeRequestedAt: undefined,
-      });
-      return {
-        outcome: "activated" as const,
-        policy: sanitizePolicy(updated),
-        paymentLinkUrl: updated.paymentLinkUrl ?? "",
-      };
     }
 
     const updated = await saveWorkspacePlanPolicy({
@@ -604,7 +583,6 @@ export const requestWorkspacePlanUpgrade = createServerFn({ method: "POST" })
     });
 
     return {
-      outcome: "requested" as const,
       policy: sanitizePolicy(updated),
       paymentLinkUrl:
         targetPlan.paymentLinkUrl?.trim() || existing.paymentLinkUrl || "",

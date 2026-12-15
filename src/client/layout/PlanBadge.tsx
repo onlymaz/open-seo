@@ -69,6 +69,12 @@ export function PlanBadge({ ready }: { ready: boolean }) {
     const summary = summaryQuery.data;
     if (summary?.status === "paused") {
       badge = { tone: "problem", label: "Workspace paused", action: "Fix" };
+    } else if (summary?.status === "trial" && summary.pricePerUserEur === 0) {
+      badge = {
+        tone: "free",
+        label: summary.planName,
+        action: "Start free month",
+      };
     } else if (summary?.status === "trial") {
       badge = {
         tone: "trial",
