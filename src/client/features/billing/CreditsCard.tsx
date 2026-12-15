@@ -7,7 +7,6 @@ import {
   CardTitle,
 } from "@/client/components/ui/card";
 import { Progress } from "@/client/components/ui/progress";
-import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 
 /** What is left to spend: the total first, then the monthly credits against
@@ -58,7 +57,7 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
               <span>
                 You&rsquo;re running low on credits.{" "}
                 {isFreePlan
-                  ? `Upgrade to get $${BASE_PLAN_OFFER.monthlyCreditsUsd}/month.`
+                  ? "Upgrade to get new credits every month."
                   : "Buy more credits below."}
               </span>
             </p>

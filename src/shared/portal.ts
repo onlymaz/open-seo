@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEAM_PLAN_SEAT_PRICE_EUR } from "./billing";
 
 export const portalBrandSchema = z.object({
   brandName: z.string().trim().min(1).max(60),
@@ -42,7 +43,8 @@ export const saasPlanTierSchema = z.object({
   id: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().max(180).optional().default(""),
-  monthlyPriceUsd: z.number().min(0).max(100_000),
+  /** Euros per workspace member per month. 0 is a free trial. */
+  pricePerUserEur: z.number().min(0).max(100_000),
   monthlyQuota: z.number().int().positive().nullable(),
   allowSharedAgencyKey: z.boolean().default(true),
   isDefaultTrial: z.boolean().optional().default(false),
@@ -56,12 +58,13 @@ export type SaasPlanTier = z.infer<typeof saasPlanTierSchema>;
 
 export const saasPlansListSchema = z.array(saasPlanTierSchema).min(1).max(6);
 
+// One paid plan, at the same price as the public pricing page and the Terms.
 export const DEFAULT_SAAS_PLANS: SaasPlanTier[] = [
   {
     id: "free-trial",
     name: "Free Trial",
-    description: "Try the platform with instant Free Mode & starter API calls.",
-    monthlyPriceUsd: 0,
+    description: "Try the main features before you pay.",
+    pricePerUserEur: 0,
     monthlyQuota: 50,
     allowSharedAgencyKey: true,
     isDefaultTrial: true,
@@ -69,46 +72,28 @@ export const DEFAULT_SAAS_PLANS: SaasPlanTier[] = [
     paymentLinkUrl: "",
     stripePriceId: "",
     features: [
-      "50 live DataForSEO API requests / month",
-      "Free Mode backlink discovery & site check-ups",
-      "Google Search Console integration",
-      "Add your own DataForSEO key anytime",
+      "Website check-up of your pages",
+      "Your real numbers from Google Search Console",
+      "Use your own data key for more lookups",
     ],
   },
   {
+    // Workspaces store this id with their plan or upgrade request.
     id: "starter",
-    name: "Starter",
-    description: "For growing businesses & solo marketers.",
-    monthlyPriceUsd: 49,
-    monthlyQuota: 1000,
+    name: "Team",
+    description: "Every feature, for you and your team.",
+    pricePerUserEur: TEAM_PLAN_SEAT_PRICE_EUR,
+    monthlyQuota: 300,
     allowSharedAgencyKey: true,
     isDefaultTrial: false,
     highlighted: true,
     paymentLinkUrl: "",
     stripePriceId: "",
     features: [
-      "1,000 live DataForSEO API requests / month",
-      "Keyword research, rank tracking & backlinks",
-      "Automated technical SEO audits",
-      "Shareable client-ready SEO reports",
-    ],
-  },
-  {
-    id: "agency-pro",
-    name: "Agency Pro",
-    description: "For high-volume teams running multiple domains.",
-    monthlyPriceUsd: 149,
-    monthlyQuota: 5000,
-    allowSharedAgencyKey: true,
-    isDefaultTrial: false,
-    highlighted: false,
-    paymentLinkUrl: "",
-    stripePriceId: "",
-    features: [
-      "5,000 live DataForSEO API requests / month",
-      "AI visibility & prompt tracking included",
-      "Unlimited team members inside workspace",
-      "Priority shared API pool + BYO override",
+      "Everything in the free trial",
+      "Keyword research, rank tracking and backlinks",
+      "AI assistant for titles and descriptions",
+      "Shareable reports",
     ],
   },
 ];

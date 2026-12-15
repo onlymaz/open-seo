@@ -260,12 +260,12 @@ describe("portal workspaceVault & provider isolation", () => {
       index === 0
         ? { ...plan, monthlyQuota: 75 }
         : index === 1
-          ? { ...plan, monthlyPriceUsd: 79 }
+          ? { ...plan, pricePerUserEur: 79 }
           : plan,
     );
     await saveSaasPlansConfig(customPlans);
     expect((await getSaasPlansConfig())[0]?.monthlyQuota).toBe(75);
-    expect((await getSaasPlansConfig())[1]?.monthlyPriceUsd).toBe(79);
+    expect((await getSaasPlansConfig())[1]?.pricePerUserEur).toBe(79);
 
     const provisioned = await ensureNewCustomerTrialPolicy({
       organizationId: "org-new-signup",
@@ -280,7 +280,7 @@ describe("portal workspaceVault & provider isolation", () => {
     await saveWorkspacePlanPolicy({
       ...(await getWorkspacePlanPolicy("org-new-signup")),
       planName: "Starter",
-      monthlyPriceUsd: 79,
+      pricePerUserEur: 79,
       status: "active",
       monthlyQuota: 1000,
     });

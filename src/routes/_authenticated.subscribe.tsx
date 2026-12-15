@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -395,17 +395,9 @@ function SubscribePage() {
       <div className="space-y-2">
         {isChangingPlan ? <PlanGuarantee /> : null}
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          <a
-            className={PLAN_FOOTER_LINK_CLASS}
-            href="https://openseo.so/pricing"
-            target="_blank"
-            rel="noreferrer"
-            onClick={() =>
-              captureClientEvent("billing:pricing_estimator_click")
-            }
-          >
-            How far do usage credits go? <span aria-hidden="true">&#8599;</span>
-          </a>
+          <Link className={PLAN_FOOTER_LINK_CLASS} to="/pricing">
+            What&apos;s included
+          </Link>
           <span aria-hidden="true">&middot;</span>
           <span>
             Questions? Email{" "}

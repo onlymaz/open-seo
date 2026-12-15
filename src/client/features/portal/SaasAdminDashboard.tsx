@@ -6,7 +6,7 @@ import {
   Building2,
   CheckCircle2,
   CreditCard,
-  DollarSign,
+  Euro,
   ExternalLink,
   KeyRound,
   Paintbrush,
@@ -57,6 +57,7 @@ import {
   updatePortalBrand,
   updateSaasPlans,
 } from "@/serverFunctions/portal";
+import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 import type { SaasPlanTier, WorkspaceStatus } from "@/shared/portal";
 
 import { workspaceStatusSchema } from "@/shared/portal";
@@ -75,8 +76,8 @@ function TenantWorkspaceCard({
   onUpdated: () => Promise<void>;
 }) {
   const [planName, setPlanName] = useState(workspace.planName);
-  const [monthlyPriceUsd, setMonthlyPriceUsd] = useState(
-    String(workspace.monthlyPriceUsd),
+  const [pricePerUserEur, setPricePerUserEur] = useState(
+    String(workspace.pricePerUserEur),
   );
   const [monthlyQuota, setMonthlyQuota] = useState(
     workspace.monthlyQuota !== null ? String(workspace.monthlyQuota) : "",
@@ -99,7 +100,7 @@ function TenantWorkspaceCard({
 
   useEffect(() => {
     setPlanName(workspace.planName);
-    setMonthlyPriceUsd(String(workspace.monthlyPriceUsd));
+    setPricePerUserEur(String(workspace.pricePerUserEur));
     setMonthlyQuota(
       workspace.monthlyQuota !== null ? String(workspace.monthlyQuota) : "",
     );
@@ -120,25 +121,25 @@ function TenantWorkspaceCard({
     const tier = plans.find((p) => p.id === tierId);
     if (!tier) return;
     setPlanName(tier.name);
-    setMonthlyPriceUsd(String(tier.monthlyPriceUsd));
+    setPricePerUserEur(String(tier.pricePerUserEur));
     setMonthlyQuota(
       tier.monthlyQuota !== null ? String(tier.monthlyQuota) : "",
     );
     setAllowSharedAgencyKey(tier.allowSharedAgencyKey);
     if (tier.paymentLinkUrl) setPaymentLinkUrl(tier.paymentLinkUrl);
-    setStatus(tier.monthlyPriceUsd === 0 ? "trial" : "active");
+    setStatus(tier.pricePerUserEur === 0 ? "trial" : "active");
   };
 
   const updatePolicyMutation = useMutation({
     mutationFn: () => {
-      const parsedPrice = Number(monthlyPriceUsd);
+      const parsedPrice = Number(pricePerUserEur);
       const trimmedQuota = monthlyQuota.trim();
       const parsedQuota = trimmedQuota ? Number(trimmedQuota) : null;
       return updateClientWorkspacePolicy({
         data: {
           organizationId: workspace.id,
           planName: planName.trim() || "Agency Client",
-          monthlyPriceUsd:
+          pricePerUserEur:
             Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0,
           status,
           monthlyQuota:
@@ -280,7 +281,7 @@ function TenantWorkspaceCard({
               variant="outline"
               onClick={() => applyTierPreset(tier.id)}
             >
-              {tier.name} (${tier.monthlyPriceUsd})
+              {tier.name} (€{tier.pricePerUserEur})
             </Button>
           ))}
         </div>
@@ -294,12 +295,12 @@ function TenantWorkspaceCard({
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Monthly Price ($)</Label>
+            <Label className="text-xs">€ per user / month</Label>
             <Input
               type="number"
               min="0"
-              value={monthlyPriceUsd}
-              onChange={(e) => setMonthlyPriceUsd(e.target.value)}
+              value={pricePerUserEur}
+              onChange={(e) => setPricePerUserEur(e.target.value)}
             />
           </div>
           <div className="space-y-1">
@@ -445,9 +446,11 @@ export function SaasAdminDashboard() {
 
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  const [newPlanName, setNewPlanName] = useState("Starter");
-  const [newPriceUsd, setNewPriceUsd] = useState("49");
-  const [newQuota, setNewQuota] = useState("1000");
+  const [newPlanName, setNewPlanName] = useState("Team");
+  const [newPriceEur, setNewPriceEur] = useState(
+    String(TEAM_PLAN_SEAT_PRICE_EUR),
+  );
+  const [newQuota, setNewQuota] = useState("300");
   const [newPaymentLink, setNewPaymentLink] = useState("");
   const [newAllowShared, setNewAllowShared] = useState(true);
   const [latestCreatedInvite, setLatestCreatedInvite] = useState<string | null>(
@@ -548,15 +551,15 @@ export function SaasAdminDashboard() {
 
   const createWorkspaceMutation = useMutation({
     mutationFn: () => {
-      const parsedPrice = Number(newPriceUsd);
+      const parsedPrice = Number(newPriceEur);
       const trimmedQuota = newQuota.trim();
       const parsedQuota = trimmedQuota ? Number(trimmedQuota) : null;
       return createClientWorkspace({
         data: {
           name: newName.trim(),
           clientEmail: newEmail.trim(),
-          planName: newPlanName.trim() || "Starter",
-          monthlyPriceUsd:
+          planName: newPlanName.trim() || "Team",
+          pricePerUserEur:
             Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0,
           monthlyQuota:
             parsedQuota !== null &&
@@ -639,10 +642,10 @@ export function SaasAdminDashboard() {
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs">
                 Monthly Recurring Revenue
-                <DollarSign className="size-4 text-muted-foreground" />
+                <Euro className="size-4 text-muted-foreground" />
               </CardDescription>
               <CardTitle className="text-2xl">
-                ${data.metrics.totalMrrUsd.toLocaleString()}
+                €{data.metrics.totalMrrEur.toLocaleString()}
                 <span className="text-xs font-normal text-muted-foreground">
                   /mo
                 </span>
@@ -753,12 +756,12 @@ export function SaasAdminDashboard() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Price ($/mo)</Label>
+                    <Label className="text-xs">€ per user / month</Label>
                     <Input
                       type="number"
                       min="0"
-                      value={newPriceUsd}
-                      onChange={(e) => setNewPriceUsd(e.target.value)}
+                      value={newPriceEur}
+                      onChange={(e) => setNewPriceEur(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1">
@@ -850,14 +853,14 @@ export function SaasAdminDashboard() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label className="text-xs">Monthly $ USD</Label>
+                        <Label className="text-xs">€ per user / month</Label>
                         <Input
                           type="number"
                           min="0"
-                          value={plan.monthlyPriceUsd}
+                          value={plan.pricePerUserEur}
                           onChange={(e) =>
                             updatePlanField(idx, {
-                              monthlyPriceUsd: Number(e.target.value) || 0,
+                              pricePerUserEur: Number(e.target.value) || 0,
                             })
                           }
                         />

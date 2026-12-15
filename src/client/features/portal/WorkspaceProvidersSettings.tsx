@@ -188,8 +188,8 @@ export function WorkspaceProvidersSettings() {
                   {summary.planName}
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  {summary.monthlyPriceUsd > 0
-                    ? `$${summary.monthlyPriceUsd}/month`
+                  {summary.pricePerUserEur > 0
+                    ? `€${summary.pricePerUserEur} per user / month`
                     : "Included in portal"}{" "}
                   · Billing cycle {summary.currentBillingMonth}
                 </CardDescription>

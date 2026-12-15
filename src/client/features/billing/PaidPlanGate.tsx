@@ -5,8 +5,7 @@ import { GateCard } from "@/client/components/GateCard";
 import { SkeletonCard } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
-import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
-import { SUBSCRIBE_ROUTE } from "@/shared/billing";
+import { SUBSCRIBE_ROUTE, TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 
 export type PaidPlanGateCopy = {
   feature: string;
@@ -40,9 +39,8 @@ export function PaidPlanGate({
           <>
             <p className="max-w-xl">{description}</p>
             <p className="max-w-xl">
-              It runs on costlier AI data, so it&apos;s part of the{" "}
-              {BASE_PLAN_OFFER.name}: ${BASE_PLAN_OFFER.priceUsd} a month, with
-              ${BASE_PLAN_OFFER.monthlyCreditsUsd} of usage credits included.
+              It&apos;s part of the Team plan: €{TEAM_PLAN_SEAT_PRICE_EUR} per
+              user a month, plus VAT where it applies.
             </p>
           </>
         }

@@ -24,23 +24,17 @@ When explaining traffic growth, Sam should frame OpenSEO as a tool for making be
 
 ## Hosted plan and credits
 
-Hosted OpenSEO is free to try. Signing up requires no credit card, and new accounts include $0.50 of trial credits to test credit-using features before subscribing.
+There is one paid plan, Team: €15 per user per month, plus VAT where it applies. Every member of the workspace counts as a user. The first month is free. A payment card is needed to start the trial, and a customer who cancels before it ends pays nothing. There is one trial per person and per workspace.
 
-Paid managed plans start at $10/month:
-
-- Base: $10/month, with $10.00 of usage credits each billing cycle.
-- Pro: $30/month, with $36.00 of usage credits each billing cycle and priority email support.
-- Agency: $100/month, with $120.00 of usage credits each billing cycle, a dedicated Slack Connect channel, and AI enablement (hands-on help setting up agents and workflows for the team).
-
-Every paid plan includes:
+The Team plan includes:
 
 - Keyword research, backlinks, rank tracking, and site audits.
 - AI visibility, prompt research, model comparisons, and prompt tracking.
 - MCP server and agent skills for Claude, Cursor, ChatGPT with a configured OpenSEO connection, Codex, and other MCP clients.
 - Google Search Console integration that does not use credits.
-- A 30-day money-back guarantee for the first charge.
+- 4,000 SEO data credits per user each month.
 
-Customers choose a plan when they subscribe. To move an existing subscription to a different plan, they email support@openseo.so.
+Customers can cancel at any time from the Billing page. Access continues until the end of the month already paid for.
 
 OpenSEO uses usage credits for features that query paid SEO data providers, especially DataForSEO. Credit-using workflows include keyword volume, competitor data, backlinks, rank tracking, site audits, and AI visibility research and collection. Projects, settings, and data that has already been fetched do not cost credits to view.
 
@@ -62,7 +56,7 @@ The workflow guide is at `https://openseo.so/docs/ai-visibility`.
 
 OpenSEO is a strong fit for SEO consultants, freelancers, and agencies managing SEO for clients. What you get:
 
-- You only pay for what you use. Billing runs on usage credits, so you are not forced into an expensive enterprise tier or charged per seat just to unlock basic work — no arbitrary upsells or features locked behind a paywall. This keeps costs predictable when you are running lean.
+- One simple price. You pay €15 per user per month for every feature, so you are not pushed into an expensive enterprise tier and costs stay predictable when you are running lean.
 - You can run a project for every client. Set up as many projects as you need; you will not hit a per-project plan limit the way many SEO tools cap projects per tier.
 - You tune rank tracking to fit your budget. Rank tracking is the cost that scales fastest as an agency grows, since it runs on a schedule across every client's keywords — but OpenSEO makes it fully configurable so you stay in control. You choose how many keywords and devices to track, how many SERP pages deep to check, and how often it runs (weekly or daily), and OpenSEO shows a live cost estimate before each tracker runs. Scheduled checks run through DataForSEO's task queue, which is much cheaper than live lookups, so it stays inexpensive: as a rough guide, tracking 100 keywords on one device type, five pages deep, on the default weekly schedule costs up to about $7/month. Searching deeper, adding the second device type, or switching to daily checks raises the cost proportionally, and the in-app estimate always shows the current number before you commit.
 - Your toolkit grows with the industry. OpenSEO works through MCP and AI agents, so as search shifts toward AI answers and AI-assisted workflows, you can have an agent run research, pull competitor data, and save findings into the right client project — without re-tooling.

@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- every portal server function */
 import { createServerFn } from "@tanstack/react-start";
+import { TEAM_PLAN_SEAT_PRICE_EUR, teamPlanSeatCount } from "@/shared/billing";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getHostedBaseUrl } from "@/lib/auth";
@@ -265,7 +266,7 @@ export const getWorkspaceProviderSummary = createServerFn({ method: "GET" })
       currentBillingMonth: currentBillingMonth(),
       planId: policy.planId ?? null,
       planName: policy.planName,
-      monthlyPriceUsd: policy.monthlyPriceUsd,
+      pricePerUserEur: policy.pricePerUserEur,
       status: policy.status,
       monthlyQuota: policy.monthlyQuota,
       usedCalls: usage.usedCalls,
@@ -401,15 +402,15 @@ export const getAgencyPortalOverview = createServerFn({ method: "GET" })
       }),
     );
 
-    const totalMrrUsd = workspaces.reduce(
+    const totalMrrEur = workspaces.reduce(
       (sum, ws) =>
-        ws.status === "active" && ws.monthlyPriceUsd > 0
-          ? sum + ws.monthlyPriceUsd
+        ws.status === "active" && ws.pricePerUserEur > 0
+          ? sum + ws.pricePerUserEur * teamPlanSeatCount(ws.memberCount)
           : sum,
       0,
     );
     const activePaidCount = workspaces.filter(
-      (ws) => ws.status === "active" && ws.monthlyPriceUsd > 0,
+      (ws) => ws.status === "active" && ws.pricePerUserEur > 0,
     ).length;
     const trialCount = workspaces.filter((ws) => ws.status === "trial").length;
     const pausedCount = workspaces.filter(
@@ -428,7 +429,7 @@ export const getAgencyPortalOverview = createServerFn({ method: "GET" })
       brand,
       plans,
       metrics: {
-        totalMrrUsd,
+        totalMrrEur,
         activePaidCount,
         trialCount,
         pausedCount,
@@ -467,7 +468,11 @@ export const createClientWorkspace = createServerFn({ method: "POST" })
       name: z.string().trim().min(1).max(80),
       clientEmail: z.string().trim().email().max(200),
       planName: z.string().trim().min(1).max(60).default("Agency Client"),
-      monthlyPriceUsd: z.number().min(0).max(100_000).default(99),
+      pricePerUserEur: z
+        .number()
+        .min(0)
+        .max(100_000)
+        .default(TEAM_PLAN_SEAT_PRICE_EUR),
       monthlyQuota: z.number().int().positive().nullable().default(1000),
       allowSharedAgencyKey: z.boolean().default(true),
       paymentLinkUrl: z.string().trim().max(500).optional().default(""),
@@ -491,7 +496,7 @@ export const createClientWorkspace = createServerFn({ method: "POST" })
       clientName: created.organizationName,
       clientEmail: created.clientEmail,
       planName: data.planName,
-      monthlyPriceUsd: data.monthlyPriceUsd,
+      pricePerUserEur: data.pricePerUserEur,
       status: "active",
       monthlyQuota: data.monthlyQuota,
       allowSharedAgencyKey: data.allowSharedAgencyKey,
@@ -515,7 +520,7 @@ export const updateClientWorkspacePolicy = createServerFn({ method: "POST" })
       organizationId: z.string().min(1),
       planId: z.string().trim().max(40).optional(),
       planName: z.string().trim().min(1).max(60),
-      monthlyPriceUsd: z.number().min(0).max(100_000),
+      pricePerUserEur: z.number().min(0).max(100_000),
       status: workspaceStatusSchema,
       monthlyQuota: z.number().int().positive().nullable(),
       allowSharedAgencyKey: z.boolean(),
@@ -534,7 +539,7 @@ export const updateClientWorkspacePolicy = createServerFn({ method: "POST" })
       organizationId: data.organizationId,
       planId: data.planId ?? existing.planId,
       planName: data.planName,
-      monthlyPriceUsd: data.monthlyPriceUsd,
+      pricePerUserEur: data.pricePerUserEur,
       status: data.status,
       monthlyQuota: data.monthlyQuota,
       allowSharedAgencyKey: data.allowSharedAgencyKey,
@@ -570,12 +575,12 @@ export const requestWorkspacePlanUpgrade = createServerFn({ method: "POST" })
       throw new AppError("NOT_FOUND", "Selected plan was not found.");
     }
 
-    if (targetPlan.monthlyPriceUsd === 0 && existing.status !== "paused") {
+    if (targetPlan.pricePerUserEur === 0 && existing.status !== "paused") {
       const updated = await saveWorkspacePlanPolicy({
         ...existing,
         planId: targetPlan.id,
         planName: targetPlan.name,
-        monthlyPriceUsd: 0,
+        pricePerUserEur: 0,
         status: "trial",
         monthlyQuota: targetPlan.monthlyQuota,
         allowSharedAgencyKey: targetPlan.allowSharedAgencyKey,
@@ -640,8 +645,8 @@ export const approveWorkspaceUpgrade = createServerFn({ method: "POST" })
       ...existing,
       planId: targetPlan.id,
       planName: targetPlan.name,
-      monthlyPriceUsd: targetPlan.monthlyPriceUsd,
-      status: targetPlan.monthlyPriceUsd === 0 ? "trial" : "active",
+      pricePerUserEur: targetPlan.pricePerUserEur,
+      status: targetPlan.pricePerUserEur === 0 ? "trial" : "active",
       monthlyQuota: targetPlan.monthlyQuota,
       allowSharedAgencyKey: targetPlan.allowSharedAgencyKey,
       paymentLinkUrl: targetPlan.paymentLinkUrl || existing.paymentLinkUrl,

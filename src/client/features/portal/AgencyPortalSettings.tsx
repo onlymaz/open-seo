@@ -43,6 +43,7 @@ import {
   updateClientWorkspacePolicy,
   updatePortalBrand,
 } from "@/serverFunctions/portal";
+import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 import type { WorkspaceStatus } from "@/shared/portal";
 
 import { workspaceStatusSchema } from "@/shared/portal";
@@ -59,8 +60,8 @@ function WorkspacePolicyRow({
   onUpdated: () => Promise<void>;
 }) {
   const [planName, setPlanName] = useState(workspace.planName);
-  const [monthlyPriceUsd, setMonthlyPriceUsd] = useState(
-    String(workspace.monthlyPriceUsd),
+  const [pricePerUserEur, setPricePerUserEur] = useState(
+    String(workspace.pricePerUserEur),
   );
   const [monthlyQuota, setMonthlyQuota] = useState(
     workspace.monthlyQuota !== null ? String(workspace.monthlyQuota) : "",
@@ -83,7 +84,7 @@ function WorkspacePolicyRow({
 
   useEffect(() => {
     setPlanName(workspace.planName);
-    setMonthlyPriceUsd(String(workspace.monthlyPriceUsd));
+    setPricePerUserEur(String(workspace.pricePerUserEur));
     setMonthlyQuota(
       workspace.monthlyQuota !== null ? String(workspace.monthlyQuota) : "",
     );
@@ -102,14 +103,14 @@ function WorkspacePolicyRow({
 
   const updatePolicyMutation = useMutation({
     mutationFn: () => {
-      const parsedPrice = Number(monthlyPriceUsd);
+      const parsedPrice = Number(pricePerUserEur);
       const trimmedQuota = monthlyQuota.trim();
       const parsedQuota = trimmedQuota ? Number(trimmedQuota) : null;
       return updateClientWorkspacePolicy({
         data: {
           organizationId: workspace.id,
           planName: planName.trim() || "Agency Client",
-          monthlyPriceUsd:
+          pricePerUserEur:
             Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0,
           status,
           monthlyQuota:
@@ -225,14 +226,14 @@ function WorkspacePolicyRow({
           </div>
           <div className="space-y-1">
             <Label htmlFor={`price-${workspace.id}`} className="text-xs">
-              Monthly Price ($)
+              € per user / month
             </Label>
             <Input
               id={`price-${workspace.id}`}
               type="number"
               min="0"
-              value={monthlyPriceUsd}
-              onChange={(e) => setMonthlyPriceUsd(e.target.value)}
+              value={pricePerUserEur}
+              onChange={(e) => setPricePerUserEur(e.target.value)}
             />
           </div>
           <div className="space-y-1">
@@ -393,9 +394,11 @@ export function AgencyPortalSettings() {
 
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
-  const [newPlanName, setNewPlanName] = useState("Starter Plan");
-  const [newPriceUsd, setNewPriceUsd] = useState("99");
-  const [newQuota, setNewQuota] = useState("1000");
+  const [newPlanName, setNewPlanName] = useState("Team");
+  const [newPriceEur, setNewPriceEur] = useState(
+    String(TEAM_PLAN_SEAT_PRICE_EUR),
+  );
+  const [newQuota, setNewQuota] = useState("300");
   const [newPaymentLink, setNewPaymentLink] = useState("");
   const [newNotes, setNewNotes] = useState("");
   const [newAllowShared, setNewAllowShared] = useState(true);
@@ -493,7 +496,7 @@ export function AgencyPortalSettings() {
 
   const createWorkspaceMutation = useMutation({
     mutationFn: () => {
-      const parsedPrice = Number(newPriceUsd);
+      const parsedPrice = Number(newPriceEur);
       const trimmedQuota = newQuota.trim();
       const parsedQuota = trimmedQuota ? Number(trimmedQuota) : null;
       return createClientWorkspace({
@@ -501,7 +504,7 @@ export function AgencyPortalSettings() {
           name: newName.trim(),
           clientEmail: newEmail.trim(),
           planName: newPlanName.trim() || "Agency Client",
-          monthlyPriceUsd:
+          pricePerUserEur:
             Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : 0,
           monthlyQuota:
             parsedQuota !== null &&
@@ -831,13 +834,13 @@ export function AgencyPortalSettings() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="new-client-price">Monthly Fee ($)</Label>
+                <Label htmlFor="new-client-price">€ per user / month</Label>
                 <Input
                   id="new-client-price"
                   type="number"
                   min="0"
-                  value={newPriceUsd}
-                  onChange={(e) => setNewPriceUsd(e.target.value)}
+                  value={newPriceEur}
+                  onChange={(e) => setNewPriceEur(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">

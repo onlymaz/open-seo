@@ -77,8 +77,7 @@ export function CustomerPlansPage() {
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6">
         <Skeleton className="h-12 w-64" />
         <Skeleton className="h-36 w-full rounded-xl" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-80 rounded-xl" />
+        <div className="grid max-w-3xl gap-4 md:grid-cols-2">
           <Skeleton className="h-80 rounded-xl" />
           <Skeleton className="h-80 rounded-xl" />
         </div>
@@ -101,7 +100,7 @@ export function CustomerPlansPage() {
       <div className="mx-auto max-w-6xl space-y-8">
         <PageHeader
           title="Plans & Billing"
-          description="See your plan and this month's data use, or use your own DataForSEO key."
+          description="See your plan and how much you've used this month."
           actions={
             <Button
               nativeButton={false}
@@ -123,8 +122,8 @@ export function CustomerPlansPage() {
                   Current Plan: {summary.planName}
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  {summary.monthlyPriceUsd > 0
-                    ? `$${summary.monthlyPriceUsd}/month`
+                  {summary.pricePerUserEur > 0
+                    ? `€${summary.pricePerUserEur} per user / month`
                     : "No monthly charge"}{" "}
                   · Cycle {summary.currentBillingMonth}
                 </CardDescription>
@@ -186,11 +185,11 @@ export function CustomerPlansPage() {
             <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-muted-foreground">
-                  Monthly DataForSEO Usage ({summary.currentBillingMonth})
+                  SEO data lookups this month
                 </span>
                 <span className="font-mono font-semibold">
                   {summary.monthlyQuota !== null
-                    ? `${summary.usedCalls.toLocaleString()} / ${summary.monthlyQuota.toLocaleString()} requests`
+                    ? `${summary.usedCalls.toLocaleString()} of ${summary.monthlyQuota.toLocaleString()}`
                     : `${summary.usedCalls.toLocaleString()} / Unlimited`}
                 </span>
               </div>
@@ -218,7 +217,7 @@ export function CustomerPlansPage() {
             title="Plans"
             hint="Pick a plan to ask for an upgrade. We confirm it and, for paid plans, send you a payment link."
           />
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid max-w-3xl gap-4 md:grid-cols-2">
             {plans.map((plan) => {
               const isCurrent =
                 summary.planId === plan.id ||
@@ -241,7 +240,7 @@ export function CustomerPlansPage() {
                         {plan.highlighted ? (
                           <Badge className="gap-1">
                             <Sparkles className="size-3" />
-                            Popular
+                            Recommended
                           </Badge>
                         ) : null}
                       </div>
@@ -250,16 +249,18 @@ export function CustomerPlansPage() {
                     <CardContent className="space-y-4">
                       <div className="flex items-baseline gap-1">
                         <span className="text-3xl font-bold tracking-tight">
-                          ${plan.monthlyPriceUsd}
+                          €{plan.pricePerUserEur}
                         </span>
                         <span className="text-sm text-muted-foreground">
-                          /month
+                          {plan.pricePerUserEur > 0
+                            ? "per user / month, plus VAT where it applies"
+                            : "to start"}
                         </span>
                       </div>
                       <p className="text-xs font-medium text-muted-foreground">
                         {plan.monthlyQuota !== null
-                          ? `${plan.monthlyQuota.toLocaleString()} API requests / month`
-                          : "Unlimited monthly API requests"}
+                          ? `${plan.monthlyQuota.toLocaleString()} SEO data lookups a month`
+                          : "Unlimited SEO data lookups"}
                       </p>
                       <ul className="space-y-2 text-sm">
                         {plan.features.map((feat, idx) => (
@@ -302,7 +303,7 @@ export function CustomerPlansPage() {
                         disabled={upgradeMutation.isPending}
                         onClick={() => upgradeMutation.mutate(plan.id)}
                       >
-                        {plan.monthlyPriceUsd === 0
+                        {plan.pricePerUserEur === 0
                           ? `Switch to ${plan.name}`
                           : `Upgrade to ${plan.name}`}
                       </Button>
