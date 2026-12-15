@@ -45,19 +45,19 @@ const FAQ = [
 export function PricingPage() {
   return (
     <MarketingLayout>
-      <section className="bg-gradient-to-b from-blue-50 via-sky-50/60 to-card dark:from-blue-500/10 dark:via-sky-500/5">
-        <div className="mx-auto max-w-6xl px-4 pb-10 pt-16 text-center sm:px-6">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+      <section className="md:bg-gradient-to-b from-blue-50 via-sky-50/60 to-card dark:from-blue-500/10 dark:via-sky-500/5">
+        <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 md:pb-10 md:pt-16 md:text-center">
+          <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-5xl">
             Simple pricing
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
+          <p className="mx-auto mt-1 max-w-xl text-[17px] text-muted-foreground md:mt-4 md:text-lg">
             One plan with every feature. Try it free for {trialLength}.
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-        <div className="mx-auto max-w-md rounded-3xl border-2 border-primary/30 bg-card p-8 shadow-xl shadow-primary/10">
+        <div className="mx-auto max-w-md rounded-3xl border-2 border-primary/30 bg-card p-8 max-md:p-5 shadow-xl shadow-primary/10">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Team</h2>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
@@ -76,7 +76,10 @@ export function PricingPage() {
           </p>
           <Link
             to="/sign-up"
-            className={cn(primaryPill, "mt-6 h-12 w-full text-base")}
+            className={cn(
+              primaryPill,
+              "mt-6 h-12 w-full text-base max-md:h-[50px] max-md:text-[17px]",
+            )}
           >
             Start free trial
             <ArrowRight className="ml-1.5 size-4" />
@@ -93,7 +96,7 @@ export function PricingPage() {
           </ul>
         </div>
 
-        <div className="mx-auto mt-20 max-w-3xl">
+        <div className="mx-auto mt-12 max-w-3xl md:mt-20">
           <h2 className="text-center text-3xl font-bold tracking-tight">
             Questions
           </h2>

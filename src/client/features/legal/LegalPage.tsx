@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { PhoneBackBar } from "@/client/layout/mobile/PhoneBackBar";
 import { BRAND_NAME } from "@/shared/brand";
 
 /**
@@ -27,14 +28,17 @@ export function LegalPage({
   return (
     // Page scroll is locked for the app shell, so this scrolls itself.
     <main className="h-[100dvh] overflow-y-auto bg-background">
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+      <PhoneBackBar />
+      <div className="mx-auto max-w-3xl px-4 pt-2 pb-10 md:py-14">
         <Link
           to="/"
-          className="text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-semibold text-primary hover:underline max-md:hidden"
         >
           {BRAND_NAME}
         </Link>
-        <h1 className="mt-6 text-3xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-[32px] leading-tight md:mt-6 md:text-3xl font-bold tracking-tight">
+          {title}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Last updated: {LEGAL_LAST_UPDATED}
         </p>

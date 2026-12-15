@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { NAV_TONE_CLASSES } from "@/client/navigation/items";
+import { PhoneBackBar } from "@/client/layout/mobile/PhoneBackBar";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
 import {
   getCurrentAuthRedirect,
@@ -39,7 +40,7 @@ export const authRedirectSearchSchema = z.object({
 export const authInputClassName =
   "h-11 rounded-xl border-foreground/15 bg-card text-base md:text-base";
 export const authSubmitClassName =
-  "h-11 w-full border-transparent bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/25 hover:bg-primary/90";
+  "h-11 max-md:h-[50px] max-md:text-[17px] w-full border-transparent bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/25 hover:bg-primary/90";
 
 export function useAuthPageState(redirect: string | undefined) {
   const redirectTo = getCurrentAuthRedirect(redirect);
@@ -247,7 +248,7 @@ export function AuthPageCard({
           </span>
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-balance">
+          <h1 className="text-2xl font-bold tracking-tight text-balance max-md:text-[28px]">
             {title}
           </h1>
           {helperText ? (
@@ -263,18 +264,29 @@ export function AuthPageCard({
   );
 }
 
-function BrandMark({ logoUrl, alt }: { logoUrl?: string | null; alt: string }) {
+export function BrandMark({
+  logoUrl,
+  alt,
+  className,
+}: {
+  logoUrl?: string | null;
+  alt: string;
+  className?: string;
+}) {
   return logoUrl ? (
     <img
       src={logoUrl}
       alt={alt}
-      className="size-10 rounded-xl object-cover shadow-xs"
+      className={cn("size-10 rounded-xl object-cover shadow-xs", className)}
     />
   ) : (
     // Default mark until the workspace uploads its own logo.
     <span
       aria-hidden
-      className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+      className={cn(
+        "flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30",
+        className,
+      )}
     >
       <ChartNoAxesColumnIncreasing className="size-5" strokeWidth={2.5} />
     </span>
@@ -390,9 +402,15 @@ export function AuthPageShell({
     <div
       className={cn(
         "flex h-[100dvh] flex-col items-center overflow-y-auto p-6",
+        showcase && "max-md:pt-0",
         showcase ? "bg-card" : "bg-background",
       )}
     >
+      {showcase ? (
+        <div className="-mx-6 self-stretch bg-inherit md:hidden">
+          <PhoneBackBar />
+        </div>
+      ) : null}
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
     </div>
   );

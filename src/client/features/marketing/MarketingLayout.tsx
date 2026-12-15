@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ChartNoAxesColumnIncreasing } from "lucide-react";
 import { usePortalBrand } from "@/client/features/portal/usePortalBrand";
+import { PhoneBackBar } from "@/client/layout/mobile/PhoneBackBar";
 import { useSession } from "@/lib/auth-client";
+import { cn } from "cn";
 
 const pillBase =
   "inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors";
@@ -31,16 +33,31 @@ function BrandLink() {
   );
 }
 
-/** Header and footer for the public pages (home and pricing). */
-export function MarketingLayout({ children }: { children: ReactNode }) {
+/**
+ * Header and footer for the public pages (home and pricing). Phones get a back
+ * button instead: their home page is the welcome screen.
+ */
+export function MarketingLayout({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const { data: session } = useSession();
   const signedIn = Boolean(session?.user?.id);
 
   return (
     // The app shell locks page scroll (html/body overflow hidden), so the
     // public pages scroll inside a full-height container instead.
-    <div className="h-[100dvh] overflow-y-auto bg-card text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-card/85 backdrop-blur">
+    <div
+      className={cn(
+        "h-[100dvh] overflow-y-auto bg-card text-foreground",
+        className,
+      )}
+    >
+      <PhoneBackBar />
+      <header className="max-md:hidden sticky top-0 z-20 border-b border-border/60 bg-card/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <BrandLink />
           <nav className="flex items-center gap-1 sm:gap-2">
@@ -81,7 +98,7 @@ export function MarketingLayout({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
-      <footer className="border-t border-border bg-background">
+      <footer className="max-md:hidden border-t border-border bg-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <BrandLink />
           <nav className="flex flex-wrap gap-x-5 gap-y-2">
