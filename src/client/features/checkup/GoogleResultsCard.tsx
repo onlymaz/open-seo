@@ -74,9 +74,9 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
         <GoogleSearchConsoleLogo className="mt-0.5 size-6 shrink-0" />
         <div>
           <h2 className="text-base font-medium text-foreground">
-            Your Google Search performance
+            How people find you on Google
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Last 28 days, compared with the 28 days before.{" "}
             {googleHeadline(totals, prevTotals)}
           </p>
@@ -94,7 +94,7 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
         <Stat
           className="bg-info/5"
           icon={<Eye className="size-4 text-info" />}
-          label="Google Impressions"
+          label="Times shown on Google"
           value={totals.impressions.toLocaleString()}
           change={countChange(totals.impressions, prevTotals.impressions)}
         />
@@ -114,10 +114,9 @@ export function GoogleResultsCard({ projectId }: { projectId: string }) {
       <Link
         to="/p/$projectId/search-performance"
         params={{ projectId }}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline max-md:min-h-11"
       >
-        <span>Explore all Google search queries</span>{" "}
-        <ArrowRight className="size-3.5" />
+        <span>See all the searches</span> <ArrowRight className="size-3.5" />
       </Link>
     </section>
   );

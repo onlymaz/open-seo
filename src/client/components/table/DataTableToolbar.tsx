@@ -32,7 +32,7 @@ export function DataTableTabs({
         <Tabs value={value} onValueChange={onValueChange}>
           <TabsList
             variant="line"
-            className="h-auto! flex-wrap justify-start *:flex-none"
+            className="h-auto! flex-wrap justify-start *:flex-none max-md:-mx-2 max-md:gap-0 max-md:*:min-h-11 max-md:*:px-2"
           >
             {children}
           </TabsList>

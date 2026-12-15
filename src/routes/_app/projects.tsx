@@ -39,7 +39,7 @@ function ProjectsPage() {
       <div className="mx-auto max-w-7xl space-y-6">
         <PageHeader
           title="Projects"
-          description="Each project has its own Search Console, rank tracking, and audits."
+          description="One project for each website."
           actions={
             <Button onClick={() => setCreating(true)}>
               <Plus data-icon="inline-start" />

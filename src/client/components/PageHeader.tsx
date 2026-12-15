@@ -24,11 +24,13 @@ export function PageHeader({
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (
-          <div className="text-sm text-muted-foreground">{description}</div>
+          <div className="text-sm text-muted-foreground max-md:text-[15px]">
+            {description}
+          </div>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 md:shrink-0">
           {actions}
         </div>
       ) : null}
@@ -65,7 +67,7 @@ export function SectionHeader({
 }
 
 const BACK_LINK_CLASS =
-  "inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground";
+  "inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground max-md:min-h-11 max-md:text-[17px] max-md:text-primary";
 
 function BackLinkAnchor({
   className,

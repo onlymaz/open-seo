@@ -14,19 +14,8 @@ import {
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { Button } from "@/client/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import {
   buildDimensionColumns,
   buildStrikingColumns,
-  formatCount,
-  formatCtr,
-  formatPosition,
   type Report,
   type SearchPerformanceTableRow,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
@@ -115,92 +104,6 @@ export function exportDimensionRows(
   return runExport(
     dimensionExportTable(dimension, rows, stamp, showPosition),
     target,
-  );
-}
-
-type Delta = { text: string; improved: boolean } | null;
-
-function percentDelta(current: number, previous: number): Delta {
-  if (previous <= 0) return null;
-  const change = (current - previous) / previous;
-  const pct = (change * 100).toFixed(1);
-  return { text: `${change >= 0 ? "+" : ""}${pct}%`, improved: change >= 0 };
-}
-
-/** Position falls as rankings improve, so the delta is inverted. */
-function positionDelta(current: number, previous: number): Delta {
-  if (previous <= 0 || current <= 0) return null;
-  const change = previous - current;
-  return {
-    text: `${change >= 0 ? "+" : ""}${change.toFixed(1)}`,
-    improved: change >= 0,
-  };
-}
-
-/** Discover and Google News report no position, so it is left out there. */
-export function TotalsTable({
-  report,
-  showPosition,
-}: {
-  report: Report;
-  showPosition: boolean;
-}) {
-  const { totals, prevTotals, range } = report;
-  const deltaTitle = `Compared with ${range.prevStartDate} to ${range.prevEndDate}`;
-  const metrics = [
-    {
-      label: "Clicks",
-      value: formatCount(totals.clicks),
-      delta: percentDelta(totals.clicks, prevTotals.clicks),
-    },
-    {
-      label: "Impressions",
-      value: formatCount(totals.impressions),
-      delta: percentDelta(totals.impressions, prevTotals.impressions),
-    },
-    {
-      label: "Click-through rate",
-      value: formatCtr(totals.ctr),
-      delta: percentDelta(totals.ctr, prevTotals.ctr),
-    },
-    ...(showPosition
-      ? [
-          {
-            label: "Average position",
-            value: formatPosition(totals.position),
-            delta: positionDelta(totals.position, prevTotals.position),
-          },
-        ]
-      : []),
-  ];
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-full">Metric</TableHead>
-            <TableHead className="min-w-32 text-right">Value</TableHead>
-            <TableHead className="min-w-32 text-right" title={deltaTitle}>
-              Change
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {metrics.map(({ label, value, delta }) => (
-            <TableRow key={label}>
-              <TableCell>{label}</TableCell>
-              <TableCell className="text-right tabular-nums">{value}</TableCell>
-              <TableCell
-                className={`text-right tabular-nums ${delta ? (delta.improved ? "text-success" : "text-destructive") : "text-muted-foreground"}`}
-                title={deltaTitle}
-              >
-                {delta?.text ?? "—"}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
   );
 }
 
@@ -337,8 +240,8 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-muted-foreground">
-          Queries ranking at positions 5 to 20, sorted by impressions. Improve
-          the listed page to move them into the top results.
+          Searches where Google puts you in spots 5 to 20. Improve the page
+          shown to move up and get more visitors.
         </p>
         <DataTable
           table={table}
@@ -360,9 +263,9 @@ export function StrikingDistanceTable({
                   ),
                 }
               : {
-                  title: "No striking-distance queries",
+                  title: "Nothing here yet",
                   description:
-                    "Queries ranking at positions 5 to 20 will appear here.",
+                    "Searches where you are in spots 5 to 20 on Google will appear here.",
                 }
           }
         />

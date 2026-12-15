@@ -189,6 +189,29 @@ select:not([data-slot]) {
   @apply text-base;
 }
 
+/* Phones: the device's own font, so it reads like an app made for it, and
+   16px fields everywhere (smaller ones make Safari zoom in on tap). */
+@media (max-width: 767px) {
+  :root {
+    --font-sans:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui,
+      sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  /* iOS large title, on every page inside the app. */
+  [data-slot="sidebar-inset"] h1 {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Safe area utilities for mobile devices */
 @layer utilities {
   .pb-safe {

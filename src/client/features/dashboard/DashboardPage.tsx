@@ -101,7 +101,7 @@ export function DashboardPage({
     activation.mcp.firstToolCallAt === null;
 
   return (
-    <div className="px-6 py-6 pb-24 md:px-8 md:py-8 md:pb-12">
+    <div className="px-4 py-4 pb-8 md:px-8 md:py-8 md:pb-12">
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Bot, ChevronRight, ExternalLink, Globe } from "lucide-react";
 import { AccountMenu } from "@/client/layout/AccountMenu";
 import { PlanBadge } from "@/client/layout/PlanBadge";
+import { MobileNavBar } from "@/client/layout/mobile/MobileNavBar";
+import { MobileTabBar } from "@/client/layout/mobile/MobileTabBar";
 import { useSession } from "@/lib/auth-client";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import {
@@ -117,6 +119,13 @@ export function AuthenticatedAppLayout({
           domain={activeProject?.domain}
           ready={ready}
         />
+        <MobileNavBar
+          projectId={sidebarProjectId}
+          site={activeProject?.domain ?? activeProject?.name ?? "Your website"}
+          showDrawer={everyApp || location.pathname.includes("/sam")}
+        >
+          <SignedInAccountMenu />
+        </MobileNavBar>
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={seoApiKeyMissing && !showPaidDataPage}
           seoApiKeyStatusError={seoApiKeyStatusError}
@@ -130,6 +139,9 @@ export function AuthenticatedAppLayout({
             children
           )}
         </div>
+        {sidebarProjectId ? (
+          <MobileTabBar projectId={sidebarProjectId} />
+        ) : null}
       </SidebarInset>
 
       {ready ? <GscReEngagementModal projectId={sidebarProjectId} /> : null}
@@ -168,11 +180,9 @@ function ExecutiveTopBar({
 }) {
   const brand = usePortalBrand();
   const pageLabel = useCurrentPageLabel(projectId);
-  const { data: session } = useSession();
-  const email = session?.user?.email;
 
   return (
-    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6">
+    <header className="z-10 hidden h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/90 px-6 backdrop-blur md:flex">
       <div className="flex min-w-0 items-center gap-3">
         <SidebarTrigger
           aria-label="Toggle sidebar"
@@ -241,12 +251,17 @@ function ExecutiveTopBar({
             <ExternalLink className="size-4" />
           </a>
         ) : null}
-        {email && !everyApp ? (
-          <AccountMenu email={email} name={session?.user?.name} />
-        ) : null}
+        <SignedInAccountMenu />
       </div>
     </header>
   );
+}
+
+function SignedInAccountMenu() {
+  const { data: session } = useSession();
+  const email = session?.user?.email;
+  if (!email || everyApp) return null;
+  return <AccountMenu email={email} name={session?.user?.name} />;
 }
 
 // Behind an Every App gateway, which owns sign-in and billing, the gateway

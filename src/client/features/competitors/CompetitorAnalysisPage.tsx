@@ -271,44 +271,46 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
       <div className="mx-auto max-w-7xl space-y-8">
         <PageHeader
           title="Competitor Analysis"
-          description="Compare domain authority, referring domains, backlinks, spam risk, and organic search footprints side by side."
+          description="Add websites like yours and see who is stronger on Google, and where."
           actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleRefreshAll()}
-                disabled={isRefreshing || benchmarkDomains.length === 0}
-              >
-                <RefreshCw
-                  className={cn(
-                    "mr-1.5 size-3.5",
-                    isRefreshing && "animate-spin",
-                  )}
-                />
-                {isRefreshing ? "Analyzing..." : "Analyze All"}
-              </Button>
-              <Button
-                nativeButton={false}
-                size="sm"
-                render={
-                  <Link to="/p/$projectId/agency" params={{ projectId }} />
-                }
-              >
-                <Bot className="mr-1.5 size-3.5" />
-                Ask the AI assistant
-              </Button>
-            </div>
+            savedCompetitors.length === 0 ? null : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleRefreshAll()}
+                  disabled={isRefreshing || benchmarkDomains.length === 0}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "mr-1.5 size-3.5",
+                      isRefreshing && "animate-spin",
+                    )}
+                  />
+                  {isRefreshing ? "Comparing…" : "Compare now"}
+                </Button>
+                <Button
+                  nativeButton={false}
+                  size="sm"
+                  render={
+                    <Link to="/p/$projectId/agency" params={{ projectId }} />
+                  }
+                >
+                  <Bot className="mr-1.5 size-3.5" />
+                  Ask the AI assistant
+                </Button>
+              </div>
+            )
           }
         />
 
         {!yourDomain ? (
           <Alert>
             <ShieldAlert className="size-4" />
-            <AlertTitle>Set your project domain first</AlertTitle>
+            <AlertTitle>Tell us your website first</AlertTitle>
             <AlertDescription>
-              Add your website domain in{" "}
+              Add your website&apos;s address in{" "}
               <Link
                 to="/p/$projectId/settings"
                 params={{ projectId }}
@@ -316,78 +318,79 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
               >
                 Project settings
               </Link>{" "}
-              to benchmark competitors directly against your own site.
+              so we can compare you with others.
             </AlertDescription>
           </Alert>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center justify-between text-xs">
-                Tracked Competitors
-                <Swords className="size-4 text-muted-foreground" />
-              </CardDescription>
-              <CardTitle className="text-2xl">
-                {savedCompetitors.length}
-              </CardTitle>
-            </CardHeader>
-          </Card>
+        {savedCompetitors.length === 0 ? null : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription className="flex items-center justify-between text-xs">
+                  Competitors
+                  <Swords className="size-4 text-muted-foreground" />
+                </CardDescription>
+                <CardTitle className="text-2xl">
+                  {savedCompetitors.length}
+                </CardTitle>
+              </CardHeader>
+            </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center justify-between text-xs">
-                Authority Leader (DR)
-                <Trophy className="size-4 text-muted-foreground" />
-              </CardDescription>
-              <CardTitle className="truncate text-lg">
-                {topAuthority
-                  ? `${topAuthority.domain} (${topAuthority.rank})`
-                  : "—"}
-              </CardTitle>
-            </CardHeader>
-          </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription className="flex items-center justify-between text-xs">
+                  Strongest website (0–100)
+                  <Trophy className="size-4 text-muted-foreground" />
+                </CardDescription>
+                <CardTitle className="truncate text-lg">
+                  {topAuthority
+                    ? `${topAuthority.domain} (${topAuthority.rank})`
+                    : "—"}
+                </CardTitle>
+              </CardHeader>
+            </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center justify-between text-xs">
-                Referring Domains Leader
-                <Link2 className="size-4 text-muted-foreground" />
-              </CardDescription>
-              <CardTitle className="truncate text-lg">
-                {topRefDomains
-                  ? `${topRefDomains.domain} (${formatNum(topRefDomains.referringDomains)})`
-                  : "—"}
-              </CardTitle>
-            </CardHeader>
-          </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription className="flex items-center justify-between text-xs">
+                  Most websites linking to it
+                  <Link2 className="size-4 text-muted-foreground" />
+                </CardDescription>
+                <CardTitle className="truncate text-lg">
+                  {topRefDomains
+                    ? `${topRefDomains.domain} (${formatNum(topRefDomains.referringDomains)})`
+                    : "—"}
+                </CardTitle>
+              </CardHeader>
+            </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center justify-between text-xs">
-                Your Referring Domain Gap
-                <Globe className="size-4 text-muted-foreground" />
-              </CardDescription>
-              <CardTitle className="text-lg">
-                {competitorRows.length === 0 || refDomainDelta === null
-                  ? "Add a competitor"
-                  : refDomainDelta >= 0
-                    ? `Ahead by +${refDomainDelta.toLocaleString()}`
-                    : `${Math.abs(refDomainDelta).toLocaleString()} behind leader`}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        </div>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription className="flex items-center justify-between text-xs">
+                  You, compared with the leader
+                  <Globe className="size-4 text-muted-foreground" />
+                </CardDescription>
+                <CardTitle className="text-lg">
+                  {competitorRows.length === 0 || refDomainDelta === null
+                    ? "Add a competitor"
+                    : refDomainDelta >= 0
+                      ? `Ahead by +${refDomainDelta.toLocaleString()}`
+                      : `${Math.abs(refDomainDelta).toLocaleString()} websites behind`}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+          </div>
+        )}
 
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Plus className="size-4 text-muted-foreground" />
-              Add Competitor Website
+              Add a competitor
             </CardTitle>
             <CardDescription>
-              Saved to your project, so AI Visibility and the AI assistant can
-              compare you with it.
+              Type the address of a website you compete with.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -397,7 +400,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
             >
               <div className="space-y-1">
                 <Label htmlFor="comp-domain" className="text-xs">
-                  Competitor Domain
+                  Their website
                 </Label>
                 <Input
                   id="comp-domain"
@@ -409,11 +412,11 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="comp-name" className="text-xs">
-                  Brand Name (optional)
+                  Their name (optional)
                 </Label>
                 <Input
                   id="comp-name"
-                  placeholder="Acme SEO"
+                  placeholder="e.g. Acme"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                 />
@@ -424,7 +427,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                 </Label>
                 <Input
                   id="comp-notes"
-                  placeholder="Main SERP rival for core keywords"
+                  placeholder="e.g. the shop across town"
                   value={notesInput}
                   onChange={(e) => setNotesInput(e.target.value)}
                 />
@@ -442,16 +445,18 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
           </CardContent>
         </Card>
 
-        <CompetitorKeywordRankingsSection
-          projectId={projectId}
-          yourDomain={yourDomain}
-          competitors={competitorRows.map((row) => row.domain)}
-        />
+        {savedCompetitors.length === 0 ? null : (
+          <CompetitorKeywordRankingsSection
+            projectId={projectId}
+            yourDomain={yourDomain}
+            competitors={competitorRows.map((row) => row.domain)}
+          />
+        )}
 
         <section className="space-y-3">
           <SectionHeader
-            title="Side-by-Side Domain Comparison"
-            hint="Backlinks & Domain Rating work automatically in both Paid DataForSEO and Free Mode. Organic traffic/keywords populate when a funded DataForSEO key is connected."
+            title="Side by side"
+            hint="Strength is a 0–100 score. Visitor numbers appear once a paid data key is connected."
           />
 
           {contextQuery.isLoading ? (
@@ -463,13 +468,11 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Website</TableHead>
+                      <TableHead className="text-right">Strength</TableHead>
                       <TableHead className="text-right">
-                        Authority (DR)
+                        Websites linking
                       </TableHead>
-                      <TableHead className="text-right">
-                        Referring Domains
-                      </TableHead>
-                      <TableHead className="text-right">Backlinks</TableHead>
+                      <TableHead className="text-right">Links</TableHead>
                       <TableHead className="text-right">Spam Score</TableHead>
                       <TableHead className="text-right">
                         Organic Traffic

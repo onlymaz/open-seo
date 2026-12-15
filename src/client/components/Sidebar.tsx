@@ -236,7 +236,13 @@ export function Sidebar({
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
-                      const { icon, tone, label, ...linkProps } = item;
+                      const {
+                        icon,
+                        tone,
+                        label,
+                        hint: _hint,
+                        ...linkProps
+                      } = item;
                       return (
                         <SidebarNavLink
                           key={linkProps.to}

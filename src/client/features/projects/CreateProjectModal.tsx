@@ -139,7 +139,7 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
             <p className="text-sm text-muted-foreground">
               {isEveryAppClientAuthMode()
                 ? "Adding your website starts a 50-page site audit."
-                : "Adding your website starts a 50-page scan with JavaScript rendering. Rendering uses your credits."}
+                : "When you add your website, we check 50 of its pages. This uses some of your credits."}
             </p>
             <form.AppField name="domain">
               {(field) => (

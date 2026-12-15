@@ -3,16 +3,13 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowRight,
   Bot,
   CheckCircle2,
   Download,
-  Globe,
   Loader2,
   RefreshCw,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
@@ -26,12 +23,12 @@ import {
   checkupScore,
   compareChecks,
   isCheckNote,
-  plainHeadline,
   scoreVerdict,
   sortForAction,
 } from "@/shared/checkup";
+import { plainHeadline } from "@/shared/checkup-headline";
 import { AutopilotCard } from "./AutopilotCard";
-import { CheckupIssueCard } from "./CheckupIssueCard";
+import { aiCanHelp, CheckupIssueCard } from "./CheckupIssueCard";
 import { GoogleResultsCard } from "./GoogleResultsCard";
 import { downloadCheckupReport } from "./checkup-report";
 
@@ -202,8 +199,8 @@ function StartCard({
           Is your website easy to find on Google?
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          A free crawl of up to {CHECK_PAGES} pages. Takes about 2 minutes and
-          changes nothing on your site.
+          Free. We look at up to {CHECK_PAGES} pages in about 2 minutes, and
+          change nothing on your website.
         </p>
         <form
           className="mt-6 flex flex-col gap-3 sm:flex-row"
@@ -248,11 +245,11 @@ function RunningCard({
         </div>
         <div>
           <h2 className="text-base font-medium text-foreground">
-            Site check-up running…
+            Checking your website…
           </h2>
           <p className="text-xs text-muted-foreground">
-            {running.pagesCrawled} of about {running.pagesTotal} pages checked.
-            Results persist if you navigate away.
+            {running.pagesCrawled} of about {running.pagesTotal} pages done. You
+            can leave this page; we&apos;ll keep going.
           </p>
         </div>
       </div>
@@ -290,18 +287,19 @@ function Results({
   const score = checkupScore(problems, latest.pagesCrawled);
   const verdict = scoreVerdict(score);
   const tone = scoreTone(score);
+  const pagesText = `${latest.pagesCrawled} ${latest.pagesCrawled === 1 ? "page" : "pages"}`;
   const checkedOn = new Date(
     latest.completedAt ?? latest.startedAt,
   ).toLocaleDateString();
 
   return (
     <>
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm max-md:border-0 max-md:shadow-none">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-center gap-5 max-sm:text-center sm:flex-row">
             <ScoreRadialGauge score={score} />
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-sm:justify-center">
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tone.tint} ${tone.text}`}
                 >
@@ -313,45 +311,19 @@ function Results({
               </div>
               <h2 className="text-2xl font-medium tracking-tight text-foreground">
                 {problems.length === 0
-                  ? "No technical issues found"
+                  ? "No problems found"
                   : `${problems.length} thing${problems.length === 1 ? "" : "s"} to fix`}
               </h2>
               <p className="max-w-xl text-sm text-muted-foreground">
                 {problems.length === 0
-                  ? `We checked ${latest.pagesCrawled} pages and found nothing stopping Google.`
-                  : `We checked ${latest.pagesCrawled} pages. The most important fixes come first.`}
+                  ? `We checked ${pagesText} and found nothing stopping Google.`
+                  : `We checked ${pagesText}. Start at the top: the most important fixes come first.`}
               </p>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <div className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
-                  <Globe className="size-3.5" />
-                  <span className="opacity-80">Scanned:</span>
-                  <span className="font-semibold tabular-nums">
-                    {latest.pagesCrawled} pages
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300">
-                  <ShieldCheck className="size-3.5" />
-                  <span className="opacity-80">Passed:</span>
-                  <span className="font-semibold tabular-nums">
-                    {Math.max(0, latest.pagesCrawled - problems.length)} checks
-                  </span>
-                </div>
-                <div
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ${problems.length > 0 ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" : "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300"}`}
-                >
-                  <AlertTriangle className="size-3.5" />
-                  <span className="opacity-80">Action items:</span>
-                  <span className="font-semibold tabular-nums">
-                    {problems.length}
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap lg:flex-col lg:items-end">
-            {problems.length > 0 ? (
+            {problems.some((issue) => aiCanHelp(issue.issueType)) ? (
               <Link
                 to="/p/$projectId/agency"
                 params={{ projectId }}
@@ -363,16 +335,14 @@ function Results({
                 </Button>
               </Link>
             ) : null}
-            <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={onCheckAgain}
                 disabled={checking}
               >
-                <RefreshCw
-                  className={`size-3.5 mr-1.5 ${checking ? "animate-spin" : ""}`}
-                />
+                <RefreshCw className={checking ? "animate-spin" : ""} />
                 {checking ? "Checking…" : "Check again"}
               </Button>
               <Button
@@ -380,8 +350,8 @@ function Results({
                 size="sm"
                 onClick={() => downloadCheckupReport(checkup)}
               >
-                <Download className="size-3.5 mr-1.5" />
-                Download report
+                <Download />
+                Save report
               </Button>
             </div>
           </div>
@@ -450,19 +420,19 @@ function NextSteps({ projectId }: { projectId: string }) {
       <Link
         to="/p/$projectId/agency"
         params={{ projectId }}
-        className="group rounded-2xl border bg-card p-5 transition-colors hover:border-primary/40"
+        className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
       >
         <Bot className="mb-2 size-5 text-primary" />
-        <p className="font-medium">Let the AI assistant review it</p>
+        <p className="font-medium">Ask the AI assistant</p>
         <p className="text-sm text-muted-foreground">
-          It double-checks every finding against your pages and asks for your
-          approval.
+          It suggests a better title and description for your page. You decide
+          what to use.
         </p>
       </Link>
       <Link
         to="/p/$projectId"
         params={{ projectId }}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:hidden"
       >
         Advanced tools for SEO experts <ArrowRight className="size-3.5" />
       </Link>

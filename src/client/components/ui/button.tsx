@@ -21,14 +21,15 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 gap-1.5 px-4",
+        default: "h-9 gap-1.5 px-4 max-md:h-11 max-md:px-5 max-md:text-[15px]",
         xs: "h-6 gap-1 rounded-full px-2 text-xs in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-full px-3 text-[13px] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-11 gap-2 px-5 text-sm",
-        icon: "size-9",
+        sm: "h-8 gap-1.5 rounded-full px-3 text-[13px] max-md:h-11 max-md:px-4 max-md:text-[15px] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-11 gap-2 px-5 text-sm max-md:h-[50px] max-md:text-[17px]",
+        icon: "size-9 max-md:size-11",
         "icon-xs":
           "size-6 rounded-full in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8 rounded-full in-data-[slot=button-group]:rounded-lg",
+        "icon-sm":
+          "size-8 max-md:size-11 rounded-full in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-11",
       },
     },

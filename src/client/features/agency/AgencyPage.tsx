@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, ChevronDown, ChevronRight } from "lucide-react";
+import { Bot, Check, ChevronDown } from "lucide-react";
+import { cn } from "cn";
 import { toast } from "sonner";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryError } from "@/client/components/QueryState";
@@ -31,38 +32,6 @@ export function AgencyPage({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="flex size-1.5 rounded-full bg-success" />
-              <span className="font-mono text-xs text-muted-foreground">
-                Status
-              </span>
-            </div>
-            <h1 className="text-xl font-medium tracking-tight text-foreground">
-              Your AI assistant
-            </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed">
-              It reads your check-up and Google data, writes better titles and
-              descriptions, checks them against Google&apos;s guidelines, and
-              applies only the fixes you approve.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="flex items-center gap-2.5 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs">
-              <Bot className="size-4 text-muted-foreground" />
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">Status</span>
-                <span className="font-mono font-medium text-foreground">
-                  Ready
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <StartRunForm projectId={projectId} onStarted={setOpenRunId} />
 
       {runsQuery.isPending ? (
@@ -78,31 +47,54 @@ export function AgencyPage({ projectId }: { projectId: string }) {
         <EmptyState
           icon={Bot}
           title="No tasks yet"
-          description="Start one above with your website's address."
+          description="Pick what you need above and tap Start."
         />
       ) : (
-        <ul className="space-y-3">
-          {runs.map((run) => (
-            <RunRow
-              key={run.id}
-              projectId={projectId}
-              run={run}
-              open={run.id === expandedId}
-              onToggle={() => setOpenRunId(run.id === expandedId ? "" : run.id)}
-            />
-          ))}
-        </ul>
+        <section>
+          <h2 className="mb-2 text-lg font-semibold">Your tasks</h2>
+          <ul className="space-y-3">
+            {runs.map((run) => (
+              <RunRow
+                key={run.id}
+                projectId={projectId}
+                run={run}
+                open={run.id === expandedId}
+                onToggle={() =>
+                  setOpenRunId(run.id === expandedId ? "" : run.id)
+                }
+              />
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
 }
 
-type MissionMode =
-  | "autonomous_full"
-  | "blog_generation"
-  | "competitor_gap"
-  | "ctr_striking_distance"
-  | "audit";
+const TASKS = [
+  {
+    mode: "autonomous_full",
+    label: "Improve my title and description",
+    text: "Checks your page and writes a better title and description for Google.",
+  },
+  {
+    mode: "ctr_striking_distance",
+    label: "Help me reach page one",
+    text: "Finds searches where you're close to the top and writes better titles for them. Needs Google connected.",
+  },
+  {
+    mode: "blog_generation",
+    label: "Write a blog post",
+    text: "Drafts a post for you to finish before you use it.",
+  },
+  {
+    mode: "audit",
+    label: "Check my whole website",
+    text: "Looks for broken links, errors and other problems on every page.",
+  },
+] as const;
+
+type MissionMode = (typeof TASKS)[number]["mode"];
 
 function StartRunForm({
   projectId,
@@ -144,223 +136,110 @@ function StartRunForm({
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-xl border border-primary/20 bg-card p-5 shadow-sm"
+      className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 max-md:border-0"
       onSubmit={(event) => {
         event.preventDefault();
         if (value.trim()) start.mutate();
       }}
     >
-      <div className="flex items-center justify-between border-b border-border/60 pb-3">
-        <div>
-          <h3 className="font-semibold text-base text-foreground">
-            Give your assistant a task
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Tell it what you want and pick a task. You approve every change
-            before it goes live.
-          </p>
-        </div>
-        <Badge variant="outline" className="border-primary/30 text-primary">
-          AI
-        </Badge>
+      <div>
+        <h2 className="text-lg font-semibold">What should it do?</h2>
+        <p className="text-sm text-muted-foreground">
+          Nothing changes on your website until you say yes.
+        </p>
       </div>
 
-      {/* Goal Input Field */}
-      <div className="flex flex-col gap-1.5">
-        <label
-          className="font-medium text-xs text-foreground"
-          htmlFor="agency-goal"
-        >
-          What do you want to rank for?
-        </label>
-        <Input
-          id="agency-goal"
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          placeholder="e.g. wedding photographer in Dublin"
-          className="bg-background/80 text-sm"
-        />
-        <span className="text-[11px] text-muted-foreground">
-          Optional. The assistant checks your page for this search and suggests
-          a better title and description. Left empty, it uses your page&apos;s
-          main heading.
-        </span>
+      <div
+        role="radiogroup"
+        aria-label="Task"
+        className="divide-y divide-border overflow-hidden rounded-2xl border border-border"
+      >
+        {TASKS.map((task) => {
+          const selected = missionType === task.mode;
+          return (
+            <button
+              key={task.mode}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => setMissionType(task.mode)}
+              className={cn(
+                "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-foreground/5",
+                selected && "bg-primary/6",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-medium">
+                  {task.label}
+                </span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">
+                  {task.text}
+                </span>
+              </span>
+              <Check
+                aria-hidden
+                className={cn(
+                  "size-6 shrink-0 text-primary",
+                  !selected && "invisible",
+                )}
+                strokeWidth={2.5}
+              />
+            </button>
+          );
+        })}
       </div>
 
-      {/* Mission Mode Selector */}
-      <div className="flex flex-col gap-2">
-        <span className="text-xs font-medium text-muted-foreground">Task</span>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {/* 1. autonomous_full */}
-          <button
-            type="button"
-            onClick={() => setMissionType("autonomous_full")}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
-              missionType === "autonomous_full"
-                ? "border-foreground/30 bg-secondary text-foreground"
-                : "border-border text-muted-foreground hover:bg-secondary/50"
-            }`}
-          >
-            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
-              {missionType === "autonomous_full" && (
-                <div className="size-2 rounded-full bg-primary" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
-                <span>Do everything</span>
-                <Badge variant="outline" size="sm">
-                  All-in-one
-                </Badge>
-              </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                Checks your page for your search and suggests a better title and
-                description.
-              </div>
-            </div>
-          </button>
-
-          {/* 2. blog_generation */}
-          <button
-            type="button"
-            onClick={() => setMissionType("blog_generation")}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
-              missionType === "blog_generation"
-                ? "border-foreground/30 bg-secondary text-foreground"
-                : "border-border text-muted-foreground hover:bg-secondary/50"
-            }`}
-          >
-            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
-              {missionType === "blog_generation" && (
-                <div className="size-2 rounded-full bg-primary" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 font-medium text-sm text-foreground">
-                <span>Write a blog post</span>
-              </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                Drafts a blog post about your search for you to review before
-                anything goes live.
-              </div>
-            </div>
-          </button>
-
-          {/* 2. competitor_gap */}
-          <button
-            type="button"
-            onClick={() => setMissionType("competitor_gap")}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
-              missionType === "competitor_gap"
-                ? "border-foreground/30 bg-secondary text-foreground"
-                : "border-border text-muted-foreground hover:bg-secondary/50"
-            }`}
-          >
-            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
-              {missionType === "competitor_gap" && (
-                <div className="size-2 rounded-full bg-primary" />
-              )}
-            </div>
-            <div>
-              <div className="font-medium text-sm text-foreground">
-                Check my page
-              </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                Checks your title, description, headings and structured data
-                against what Google needs.
-              </div>
-            </div>
-          </button>
-
-          {/* 3. ctr_striking_distance */}
-          <button
-            type="button"
-            onClick={() => setMissionType("ctr_striking_distance")}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
-              missionType === "ctr_striking_distance"
-                ? "border-foreground/30 bg-secondary text-foreground"
-                : "border-border text-muted-foreground hover:bg-secondary/50"
-            }`}
-          >
-            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
-              {missionType === "ctr_striking_distance" && (
-                <div className="size-2 rounded-full bg-primary" />
-              )}
-            </div>
-            <div>
-              <div className="font-medium text-sm text-foreground">
-                Almost on page one
-              </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                Finds searches where you&apos;re just off the top spots and
-                rewrites titles and descriptions to win more clicks.
-              </div>
-            </div>
-          </button>
-
-          {/* 4. audit */}
-          <button
-            type="button"
-            onClick={() => setMissionType("audit")}
-            className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ${
-              missionType === "audit"
-                ? "border-foreground/30 bg-secondary text-foreground"
-                : "border-border text-muted-foreground hover:bg-secondary/50"
-            }`}
-          >
-            <div className="mt-0.5 flex size-4 items-center justify-center rounded-full border border-primary">
-              {missionType === "audit" && (
-                <div className="size-2 rounded-full bg-primary" />
-              )}
-            </div>
-            <div>
-              <div className="font-medium text-sm text-foreground">
-                Site health check
-              </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                Checks every page for broken links, errors and other problems
-                that hold it back on Google.
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Target URL and Controls */}
-      <div className="flex flex-wrap items-end gap-3 pt-1">
-        <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
-          <span className="font-medium text-xs">Your website</span>
+      {missionType === "audit" ? null : (
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium" htmlFor="agency-goal">
+            What do people type into Google to find you?{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
+          </label>
           <Input
-            value={value}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com"
+            id="agency-goal"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder="e.g. wedding photographer in Dublin"
+          />
+        </div>
+      )}
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">Your website</span>
+        <Input
+          value={value}
+          inputMode="url"
+          autoCapitalize="none"
+          onChange={(event) => setUrl(event.target.value)}
+          placeholder="yourwebsite.com"
+        />
+      </label>
+      {missionType === "audit" ? (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">How many pages at most?</span>
+          <Input
+            type="number"
+            min={10}
+            max={200}
+            value={maxPages}
+            onChange={(event) =>
+              setMaxPages(
+                Math.min(200, Math.max(10, Number(event.target.value) || 10)),
+              )
+            }
           />
         </label>
-        {missionType === "audit" || missionType === "autonomous_full" ? (
-          <label className="flex w-32 flex-col gap-1 text-sm">
-            <span className="font-medium text-xs">Max pages</span>
-            <Input
-              type="number"
-              min={10}
-              max={200}
-              value={maxPages}
-              onChange={(event) =>
-                setMaxPages(
-                  Math.min(200, Math.max(10, Number(event.target.value) || 10)),
-                )
-              }
-            />
-          </label>
-        ) : null}
-        <Button
-          type="submit"
-          size="lg"
-          className="h-10 px-5 font-semibold shadow-xs"
-          disabled={start.isPending || !value.trim()}
-        >
-          {start.isPending ? "Starting…" : "Start task"}
-        </Button>
-      </div>
+      ) : null}
+      <Button
+        type="submit"
+        size="lg"
+        className="sm:self-start"
+        disabled={start.isPending || !value.trim()}
+      >
+        {start.isPending ? "Starting…" : "Start"}
+      </Button>
     </form>
   );
 }
@@ -377,21 +256,30 @@ function RunRow({
   onToggle: () => void;
 }) {
   const status = runStatusLabel(run);
-  const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <li className="rounded-lg border border-border bg-card">
+    <li className="rounded-2xl border border-border bg-card max-md:border-0">
       <button
         type="button"
-        className="flex w-full flex-wrap items-center gap-3 p-4 text-left"
+        className="flex w-full items-center gap-3 p-4 text-left"
         onClick={onToggle}
         aria-expanded={open}
       >
-        <Chevron className="size-4 text-muted-foreground" />
-        <span className="font-medium">{run.targetUrl}</span>
-        <Badge variant={status.variant}>{status.label}</Badge>
-        <span className="ml-auto text-xs text-muted-foreground">
-          {formatRelativeTime(run.createdAt)}
+        <span className="min-w-0 flex-1 space-y-1">
+          <span className="block truncate font-medium">
+            {run.targetUrl.replace(/^https?:\/\/|\/$/g, "")}
+          </span>
+          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Badge variant={status.variant}>{status.label}</Badge>
+            {formatRelativeTime(run.createdAt)}
+          </span>
         </span>
+        <ChevronDown
+          className={cn(
+            "size-5 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
       </button>
       {open ? (
         <div className="border-t border-border p-4">

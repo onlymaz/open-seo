@@ -1,8 +1,5 @@
-import {
-  plainHeadline,
-  plainIssue,
-  type CheckupIssueGroup,
-} from "@/shared/checkup";
+import { plainIssue, type CheckupIssueGroup } from "@/shared/checkup";
+import { plainHeadline } from "@/shared/checkup-headline";
 
 // Building blocks for the HTML reports the app writes itself (the check-up
 // download and the saved site report). Agents write their own documents.

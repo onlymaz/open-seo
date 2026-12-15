@@ -138,7 +138,7 @@ export function DashboardKeywords({
         >
           <TabsTrigger value="new">New keywords</TabsTrigger>
           <TabsTrigger value="top">Top keywords</TabsTrigger>
-          <TabsTrigger value="striking">Striking distance</TabsTrigger>
+          <TabsTrigger value="striking">Almost on page one</TabsTrigger>
         </DataTableTabs>
       }
     />

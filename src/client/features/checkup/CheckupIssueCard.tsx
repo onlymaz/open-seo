@@ -1,51 +1,36 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  Bot,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  UserRound,
-  Wrench,
-} from "lucide-react";
+import { Bot, ChevronDown } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
-import { plainHeadline, plainIssue } from "@/shared/checkup";
+import { plainIssue } from "@/shared/checkup";
+import { plainHeadline } from "@/shared/checkup-headline";
 import type { CheckupIssueView } from "@/serverFunctions/checkup";
 
-const TONE: Record<
-  string,
-  {
-    card: string;
-    badge: string;
-    text: string;
-    label: string;
-    borderAccent: string;
-  }
-> = {
+const TONE: Record<string, { card: string; badge: string; label: string }> = {
   critical: {
-    card: "bg-destructive/8 border-destructive/30 hover:border-destructive/50",
-    badge: "bg-destructive/15 text-destructive border border-destructive/30",
-    text: "text-destructive",
+    card: "border-destructive/25 bg-destructive/6",
+    badge: "bg-destructive/15 text-destructive",
     label: "Fix first",
-    borderAccent: "border-l-4 border-l-destructive",
   },
   warning: {
-    card: "bg-warning/8 border-warning/25 hover:border-warning/45",
-    badge:
-      "bg-warning/15 text-warning-foreground dark:text-warning border border-warning/30",
-    text: "text-warning-foreground dark:text-warning",
+    card: "border-warning/25 bg-warning/8",
+    badge: "bg-warning/20 text-warning-foreground dark:text-warning",
     label: "Worth fixing",
-    borderAccent: "border-l-4 border-l-warning",
   },
   info: {
-    card: "bg-info/8 border-info/20 hover:border-info/40",
-    badge: "bg-info/15 text-info border border-info/30",
-    text: "text-info",
+    card: "border-info/20 bg-info/6",
+    badge: "bg-info/15 text-info",
     label: "Nice to have",
-    borderAccent: "border-l-4 border-l-info",
   },
 };
 
+/** The assistant writes page titles and descriptions, and nothing else. */
+export function aiCanHelp(issueType: string) {
+  return /title|meta-description/.test(issueType);
+}
+
+/** One problem: what it is, why it matters, and the steps when asked for. */
 export function CheckupIssueCard({
   issue,
   projectId,
@@ -56,75 +41,60 @@ export function CheckupIssueCard({
   const [open, setOpen] = useState(false);
   const plain = plainIssue(issue.issueType);
   const tone = TONE[issue.severity] ?? TONE.info;
-  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
-    <li
-      className={`rounded-xl border p-4 transition-colors duration-150 ${tone.card} ${tone.borderAccent}`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <span
-            className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${tone.badge}`}
-          >
-            {tone.label}
-          </span>
-          <h3 className="text-base font-medium text-foreground">
-            {plainHeadline(issue.issueType, issue.count)}
-          </h3>
-        </div>
-        {plain ? (
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-medium rounded-md bg-accent/40 px-2 py-0.5 border border-border/50">
-              <Clock className="size-3 text-primary" />
-              {plain.minutes <= 1 ? "1 min" : `~${plain.minutes} min fix`}
-            </span>
-            <span className="inline-flex items-center gap-1 font-medium rounded-md bg-accent/40 px-2 py-0.5 border border-border/50">
-              <UserRound className="size-3 text-primary" />
-              {plain.owner === "web-developer"
-                ? "Developer required"
-                : "No-code fix"}
-            </span>
-          </div>
-        ) : null}
-      </div>
-
+    <li className={cn("rounded-2xl border p-5", tone.card)}>
+      <span
+        className={cn(
+          "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
+          tone.badge,
+        )}
+      >
+        {tone.label}
+      </span>
+      <h3 className="mt-2 text-lg leading-snug font-semibold text-foreground">
+        {plainHeadline(issue.issueType, issue.count)}
+      </h3>
       {plain ? (
-        <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
-          {plain.why}
-        </p>
+        <>
+          <p className="mt-1 text-[15px] leading-relaxed text-foreground/80">
+            {plain.why}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            About {plain.minutes} {plain.minutes === 1 ? "minute" : "minutes"} ·{" "}
+            {plain.owner === "web-developer"
+              ? "Ask your web developer"
+              : "You can do this yourself"}
+          </p>
+        </>
       ) : null}
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-        {projectId ? (
-          <Link to="/p/$projectId/agency" params={{ projectId }}>
-            <Button
-              size="sm"
-              className="rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90"
-            >
-              <Bot className="size-3.5 mr-1.5" />
-              Fix with AI
-            </Button>
-          </Link>
-        ) : null}
-
+      <div className="mt-4 flex flex-wrap gap-2 max-sm:*:w-full">
         <Button
           variant="outline"
-          size="sm"
-          className="rounded-lg bg-background/80 border-border/80 text-xs hover:bg-accent/60"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <Wrench className="size-3.5 mr-1" />
-          {open ? "Hide manual steps" : "View manual steps"}
-          <Chevron className="size-3.5 ml-1" />
+          {open ? "Hide the steps" : "Show me how to fix it"}
+          <ChevronDown
+            className={cn("transition-transform", open && "rotate-180")}
+          />
         </Button>
+        {projectId && aiCanHelp(issue.issueType) ? (
+          <Button
+            nativeButton={false}
+            render={<Link to="/p/$projectId/agency" params={{ projectId }} />}
+          >
+            <Bot />
+            Let AI write it
+          </Button>
+        ) : null}
       </div>
 
       {open ? (
-        <div className="mt-3 space-y-3 rounded-xl bg-background p-4 text-sm">
+        <div className="mt-3 space-y-3 rounded-xl bg-card p-4 text-[15px]">
           {plain ? (
-            <ol className="list-decimal space-y-1 pl-5">
+            <ol className="list-decimal space-y-2 pl-5">
               {plain.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
@@ -153,8 +123,8 @@ export function CheckupIssueCard({
               </ul>
             </div>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            Done? Click Check again at the top to confirm it&apos;s fixed.
+          <p className="text-muted-foreground">
+            Done? Tap “Check again” at the top to make sure it&apos;s fixed.
           </p>
         </div>
       ) : null}

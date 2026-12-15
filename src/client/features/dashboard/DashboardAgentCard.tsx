@@ -20,7 +20,7 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
       projectId={projectId}
       icons={ONE_CLICK_INSTALLS.map(({ Icon }) => Icon)}
       title="Connect SEO Tracker to ChatGPT or Claude"
-      description="Query keywords and audit your site directly from your chat client"
+      description="Ask about your website right inside your AI chat"
     >
       {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
         <Button

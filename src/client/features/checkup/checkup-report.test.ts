@@ -42,7 +42,7 @@ describe("check-up report", () => {
   it("holds the score, the plain headline, the steps and the pages", () => {
     const html = buildCheckupReportHtml(checkup())!;
     expect(html).toContain(">99<");
-    expect(html).toContain("1 page title(s) are too long");
+    expect(html).toContain("1 page title is too long");
     expect(html).toContain("How to fix it");
     expect(html).toContain("1 thing(s) to fix");
   });

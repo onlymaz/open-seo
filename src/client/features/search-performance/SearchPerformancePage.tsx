@@ -31,9 +31,9 @@ import {
   exportDimensionRows,
   exportStriking,
   StrikingDistanceTable,
-  TotalsTable,
   type ExportTarget,
 } from "@/client/features/search-performance/SearchPerformanceParts";
+import { TotalsTable } from "@/client/features/search-performance/SearchPerformanceTotals";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   exportSearchPerformanceTable,
@@ -248,10 +248,9 @@ export function SearchPerformancePage({
       <div className="mx-auto max-w-7xl space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">Search Performance</h1>
-            <p className="text-sm text-muted-foreground">
-              See your site&apos;s clicks, impressions, CTR, and position from
-              Google Search Console.
+            <h1 className="text-2xl font-semibold">Google keywords</h1>
+            <p className="text-sm text-muted-foreground max-md:text-[15px]">
+              What people type into Google before they find your website.
             </p>
           </div>
           {report?.connected ? (
@@ -260,7 +259,7 @@ export function SearchPerformancePage({
               params={{ projectId }}
               className="shrink-0 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:mt-1"
             >
-              Change property
+              Change website
             </Link>
           ) : null}
         </div>
@@ -316,10 +315,10 @@ export function SearchPerformancePage({
                   <>
                     <TabsTrigger value="striking">
                       {reportQuery.isPlaceholderData
-                        ? "Striking distance"
-                        : `Striking distance (${report.strikingDistance.length})`}
+                        ? "Almost on page one"
+                        : `Almost on page one (${report.strikingDistance.length})`}
                     </TabsTrigger>
-                    <TabsTrigger value="queries">Queries</TabsTrigger>
+                    <TabsTrigger value="queries">Searches</TabsTrigger>
                   </>
                 ) : null}
                 <TabsTrigger value="pages">Pages</TabsTrigger>
@@ -374,7 +373,7 @@ export function SearchPerformancePage({
                 <DimensionSection
                   projectId={projectId}
                   tableQuery={tableQuery}
-                  keyLabel={tab === "queries" ? "Query" : "Page"}
+                  keyLabel={tab === "queries" ? "Search" : "Page"}
                   showPosition={isWeb}
                   page={page}
                   pageSize={pageSize}

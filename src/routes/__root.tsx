@@ -60,13 +60,16 @@ export const Route = createRootRoute({
         name: "google",
         content: "notranslate",
       },
+      // The name under the icon after "Add to Home Screen".
+      { name: "apple-mobile-web-app-title", content: BRAND_NAME },
       {
         name: "apple-mobile-web-app-capable",
         content: "yes",
       },
       {
         name: "apple-mobile-web-app-status-bar-style",
-        content: "black-translucent",
+        // Dark text on our light title bar; the translucent style is white.
+        content: "default",
       },
     ],
     links: [

@@ -17,9 +17,16 @@ export function ProjectPageHeader({
   return (
     <PageHeader
       title={title}
-      description={project?.name ?? " "}
+      description={
+        // The phone's title bar already names the website.
+        <span className="max-md:hidden">{project?.name ?? " "}</span>
+      }
       backLink={
-        showBackLink ? <BackLink to="/projects">Projects</BackLink> : undefined
+        showBackLink ? (
+          <BackLink to="/projects" className="max-md:hidden">
+            Projects
+          </BackLink>
+        ) : undefined
       }
     />
   );

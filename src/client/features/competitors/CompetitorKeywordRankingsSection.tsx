@@ -301,8 +301,8 @@ export function CompetitorKeywordRankingsSection({
   return (
     <section className="space-y-4">
       <SectionHeader
-        title="Where My Website Ranks vs Competitors"
-        hint="Compares keyword positions from your Rank Tracker, Google Search Console, Ranked Keywords, and live SERP snapshots."
+        title="Who is higher on Google?"
+        hint="Your place on Google next to theirs, for the same searches."
       />
 
       {summary?.providerNotice ? (

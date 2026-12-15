@@ -49,6 +49,7 @@ function ReportsPage() {
             <>
               <Button
                 variant="ghost"
+                className="max-md:hidden"
                 nativeButton={false}
                 render={
                   <Link

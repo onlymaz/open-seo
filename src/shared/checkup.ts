@@ -332,12 +332,6 @@ export function plainIssue(issueType: string): PlainIssue | null {
   return (PLAIN_ISSUES as Record<string, PlainIssue>)[issueType] ?? null;
 }
 
-export function plainHeadline(issueType: string, count: number): string {
-  const plain = plainIssue(issueType);
-  if (!plain) return issueType;
-  return plain.headline.replaceAll("{n}", String(count));
-}
-
 /** Notes about the check itself (it stopped early), not problems with the site. */
 export function isCheckNote(issueType: string): boolean {
   return CRAWL_STOP.has(issueType);

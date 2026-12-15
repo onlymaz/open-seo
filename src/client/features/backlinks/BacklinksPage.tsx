@@ -116,7 +116,7 @@ export function BacklinksPage({
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
           title="Backlinks"
-          description="Understand who links to a site, what changed recently, and which pages attract links."
+          description="See which websites link to you. More good links help you rise on Google."
           backLink={
             searchState.target ? (
               <BackLink

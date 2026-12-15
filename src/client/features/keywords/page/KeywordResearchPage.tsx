@@ -206,7 +206,7 @@ export function KeywordResearchPage(input: Props) {
           description={
             controller.hasSearched
               ? undefined
-              : "Discover keyword ideas, search demand, and ranking opportunities."
+              : "See what people type into Google, and how often."
           }
           backLink={
             controller.hasSearched ? (

@@ -2,6 +2,7 @@ import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { shortPage } from "@/shared/google-results";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
@@ -39,6 +40,12 @@ const rightAligned = {
   cellClassName: "text-right tabular-nums",
 } as const;
 
+// Left off phones, where only a few columns fit without sideways scrolling.
+const wideOnly = {
+  headerClassName: "text-right max-md:hidden",
+  cellClassName: "text-right tabular-nums max-md:hidden",
+} as const;
+
 const dimensionHelper = createColumnHelper<DimensionRow>();
 
 export function buildDimensionColumns(
@@ -50,7 +57,10 @@ export function buildDimensionColumns(
       enableSorting: false,
       header: () => keyLabel,
       cell: ({ getValue }) => (
-        <span className="block max-w-xl truncate" title={getValue()}>
+        <span
+          className="block max-w-xl truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere]"
+          title={getValue()}
+        >
           {getValue()}
         </span>
       ),
@@ -64,17 +74,17 @@ export function buildDimensionColumns(
     }),
     dimensionHelper.accessor("impressions", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Impressions" align="right" />
+        <SortableHeader column={column} label="Shown" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideOnly,
     }),
     dimensionHelper.accessor("ctr", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="CTR" align="right" />
+        <SortableHeader column={column} label="Click rate" align="right" />
       ),
       cell: ({ getValue }) => formatCtr(getValue()),
-      meta: rightAligned,
+      meta: wideOnly,
     }),
   ];
   if (!showPosition) return columns;
@@ -99,16 +109,29 @@ export function buildStrikingColumns(
     makeSelectionColumn<StrikingRow>(anchorRef),
     strikingHelper.accessor("query", {
       enableSorting: false,
-      header: () => "Query",
-      cell: ({ getValue }) => (
-        <span className="block max-w-xs truncate" title={getValue()}>
-          {getValue()}
-        </span>
+      header: () => "Search",
+      cell: ({ getValue, row }) => (
+        <>
+          <span
+            className="block max-w-xs truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere]"
+            title={getValue()}
+          >
+            {getValue()}
+          </span>
+          {/* Phones have no room for the Page column. */}
+          <span className="text-xs text-muted-foreground [overflow-wrap:anywhere] whitespace-normal md:hidden">
+            {shortPage(row.original.page)}
+          </span>
+        </>
       ),
     }),
     strikingHelper.accessor("page", {
       enableSorting: false,
       header: () => "Page",
+      meta: {
+        headerClassName: "max-md:hidden",
+        cellClassName: "max-md:hidden",
+      },
       // GSC page keys are canonical http(s) URLs of the verified property;
       // the scheme check is defense-in-depth before rendering an href.
       cell: ({ getValue }) => (
@@ -125,7 +148,7 @@ export function buildStrikingColumns(
     }),
     strikingHelper.accessor("impressions", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Impressions" align="right" />
+        <SortableHeader column={column} label="Shown" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
       meta: rightAligned,
@@ -135,7 +158,7 @@ export function buildStrikingColumns(
         <SortableHeader column={column} label="Clicks" align="right" />
       ),
       cell: ({ getValue }) => formatCount(getValue()),
-      meta: rightAligned,
+      meta: wideOnly,
     }),
     strikingHelper.accessor("position", {
       header: ({ column }) => (

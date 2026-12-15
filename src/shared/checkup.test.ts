@@ -6,10 +6,10 @@ import {
   checkupScore,
   compareChecks,
   isCheckNote,
-  plainHeadline,
   scoreVerdict,
   sortForAction,
 } from "./checkup";
+import { plainHeadline } from "./checkup-headline";
 
 const byName = (a: string, b: string) => a.localeCompare(b);
 
@@ -29,7 +29,8 @@ describe("check-up plain-language copy", () => {
   });
 
   it("fills in the page count", () => {
-    expect(plainHeadline("missing-title", 3)).toBe("3 page(s) have no title");
+    expect(plainHeadline("missing-title", 3)).toBe("3 pages have no title");
+    expect(plainHeadline("missing-title", 1)).toBe("1 page has no title");
   });
 });
 

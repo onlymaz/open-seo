@@ -55,57 +55,86 @@ export function ReportsList({
 
   return (
     <div className="space-y-3">
-      <TableCard>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Created by</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reports.map((report) => (
-              <TableRow key={report.id}>
-                <TableCell className="max-w-[420px]">
-                  <Link
-                    to="/p/$projectId/reports/$reportId"
-                    params={{ projectId, reportId: report.id }}
-                    className="font-medium hover:underline"
-                  >
-                    {report.title}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {formatCreatedBy(report)}
-                </TableCell>
-                {/* The template the report was written from, else the skill
+      <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-card md:hidden">
+        {reports.map((report) => (
+          <li key={report.id} className="flex items-center pr-1">
+            <Link
+              to="/p/$projectId/reports/$reportId"
+              params={{ projectId, reportId: report.id }}
+              className="min-w-0 flex-1 px-4 py-3 active:bg-foreground/5"
+            >
+              <span className="block text-[17px] leading-snug">
+                {report.title}
+              </span>
+              <span className="text-[13px] text-muted-foreground">
+                {formatRelativeTime(report.updatedAt)}
+              </span>
+            </Link>
+            <RowActionsMenu label={`Actions for ${report.title}`}>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => onDelete(report)}
+              >
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </RowActionsMenu>
+          </li>
+        ))}
+      </ul>
+      <div className="max-md:hidden">
+        <TableCard>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Created by</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {reports.map((report) => (
+                <TableRow key={report.id}>
+                  <TableCell className="max-w-[420px]">
+                    <Link
+                      to="/p/$projectId/reports/$reportId"
+                      params={{ projectId, reportId: report.id }}
+                      className="font-medium hover:underline"
+                    >
+                      {report.title}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {formatCreatedBy(report)}
+                  </TableCell>
+                  {/* The template the report was written from, else the skill
                     that produced it: what a reader needs to tell two reports
                     on the same site apart. */}
-                <TableCell className="text-muted-foreground">
-                  {report.templateName ?? report.skill ?? "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {formatRelativeTime(report.updatedAt)}
-                </TableCell>
-                <TableCell className="w-10 text-right">
-                  <RowActionsMenu label={`Actions for ${report.title}`}>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => onDelete(report)}
-                    >
-                      <Trash2 />
-                      Delete
-                    </DropdownMenuItem>
-                  </RowActionsMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableCard>
+                  <TableCell className="text-muted-foreground">
+                    {report.templateName ?? report.skill ?? "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {formatRelativeTime(report.updatedAt)}
+                  </TableCell>
+                  <TableCell className="w-10 text-right">
+                    <RowActionsMenu label={`Actions for ${report.title}`}>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onDelete(report)}
+                      >
+                        <Trash2 />
+                        Delete
+                      </DropdownMenuItem>
+                    </RowActionsMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableCard>
+      </div>
       {reports.length === REPORT_APP_LIST_LIMIT ? (
         <p className="text-xs text-muted-foreground">
           Showing the {REPORT_APP_LIST_LIMIT} most recent reports.

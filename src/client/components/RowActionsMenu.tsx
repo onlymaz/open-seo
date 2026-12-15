@@ -19,7 +19,14 @@ export function RowActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-xs" aria-label={label} />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="max-md:size-11"
+            aria-label={label}
+          />
+        }
       >
         <MoreHorizontal />
       </DropdownMenuTrigger>
