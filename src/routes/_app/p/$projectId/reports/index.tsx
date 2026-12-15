@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ReportsList } from "@/client/features/reports/ReportsList";
 import {
+  CreateReportButton,
   DeleteReportModal,
   reportsQueryKey,
   useDeleteReport,
@@ -43,20 +44,25 @@ function ReportsPage() {
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
           title="Reports"
-          description="HTML reports your agents saved to this project."
+          description="Your website check-up, Google results and approved suggestions in one page to share or print."
           actions={
-            <Button
-              variant="ghost"
-              nativeButton={false}
-              render={
-                <Link
-                  to="/p/$projectId/reports/templates"
-                  params={{ projectId }}
-                />
-              }
-            >
-              Templates
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                nativeButton={false}
+                render={
+                  <Link
+                    to="/p/$projectId/reports/templates"
+                    params={{ projectId }}
+                  />
+                }
+              >
+                Templates
+              </Button>
+              {reportsQuery.data?.reports.length ? (
+                <CreateReportButton projectId={projectId} />
+              ) : null}
+            </>
           }
         />
 

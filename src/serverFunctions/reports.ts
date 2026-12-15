@@ -4,6 +4,9 @@ import { z } from "zod";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ReportService } from "@/server/features/reports/services/ReportService";
 import { ReportTemplateService } from "@/server/features/reports/services/ReportTemplateService";
+import { SiteReportService } from "@/server/features/reports/services/SiteReportService";
+import { runAfterResponse } from "@/server/lib/background";
+import { captureServerEvent } from "@/server/lib/posthog";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   REPORT_APP_LIST_LIMIT,
@@ -81,6 +84,37 @@ export const listReports = createServerFn({ method: "POST" })
     return {
       reports: await withDisplayNames(result.reports, context.projectId),
     };
+  });
+
+/**
+ * Writes the app's own report from the project's check-up, Google data and
+ * approved suggestions. No AI and no paid data. A null reportId means the
+ * project has nothing to report on yet.
+ */
+export const createSiteReport = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(z.object({ projectId: z.string().min(1) }))
+  .handler(async ({ context }) => {
+    const saved = await SiteReportService.createSiteReport({
+      project: { id: context.projectId, domain: context.project.domain },
+      organizationId: context.organizationId,
+      userId: context.userId,
+    });
+    if (!saved) return { reportId: null };
+    await runAfterResponse(
+      captureServerEvent({
+        distinctId: context.userId,
+        event: "report:saved",
+        organizationId: context.organizationId,
+        properties: {
+          project_id: context.projectId,
+          size_bytes: saved.htmlBytes,
+          is_update: !saved.created,
+          source: "app",
+        },
+      }),
+    );
+    return { reportId: saved.reportId, created: saved.created };
   });
 
 /** Metadata only. The document itself is served by /r/<reportId>. */

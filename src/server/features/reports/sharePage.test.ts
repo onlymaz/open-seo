@@ -15,6 +15,10 @@ vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
   ReportRepository: { getSharedReportByToken: mocks.getSharedReportByToken },
 }));
 
+vi.mock("@/server/portal/workspaceVault", () => ({
+  getPortalBrandConfig: async () => ({ brandName: "Acme SEO" }),
+}));
+
 const TOKEN = "a".repeat(32);
 const request = () => new Request(`https://app.example.com/s/${TOKEN}`);
 
@@ -47,7 +51,7 @@ describe("renderSharePage", () => {
       `<iframe src="/s/${TOKEN}/raw" sandbox="${REPORT_IFRAME_SANDBOX}"`,
     );
     expect(html).toContain(
-      "<title>badseo.dev &lt;SEO&gt; audit - OpenSEO</title>",
+      "<title>badseo.dev &lt;SEO&gt; audit - Acme SEO</title>",
     );
     expect(html).toContain(
       '<meta property="og:description" content="Fix the &quot;titles&quot; first."/>',
@@ -61,10 +65,10 @@ describe("renderSharePage", () => {
     expect($('meta[property="og:image"]').attr("content")).toBe(imageUrl);
     expect($('meta[name="twitter:image"]').attr("content")).toBe(imageUrl);
     expect($('meta[property="og:image:alt"]').attr("content")).toBe(
-      `${SHARED_REPORT.title} - OpenSEO`,
+      `${SHARED_REPORT.title} - Acme SEO`,
     );
     expect($('meta[name="twitter:image:alt"]').attr("content")).toBe(
-      `${SHARED_REPORT.title} - OpenSEO`,
+      `${SHARED_REPORT.title} - Acme SEO`,
     );
     // No app bundle: the reader has never signed in and needs none of it.
     expect(html).not.toContain("/assets/");

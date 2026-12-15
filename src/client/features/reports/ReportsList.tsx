@@ -14,7 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { formatCreatedBy } from "@/client/features/reports/shared";
+import {
+  CreateReportButton,
+  formatCreatedBy,
+} from "@/client/features/reports/shared";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
@@ -33,15 +36,18 @@ export function ReportsList({
       <EmptyState
         illustration={<ReportIllustration />}
         title="No reports yet"
-        description="Ask your AI agent for an SEO audit or a competitor analysis and its report is saved here."
+        description="Create a report from your website check-up, your Google results and the suggestions you approved. Share it with a link or print it."
         action={
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link to="/ai" />}
-          >
-            Set up your agent
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <CreateReportButton projectId={projectId} />
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link to="/ai" />}
+            >
+              Use your own AI agent
+            </Button>
+          </div>
         }
       />
     );

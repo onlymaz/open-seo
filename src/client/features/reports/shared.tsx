@@ -1,7 +1,8 @@
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import { useId } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Copy, ExternalLink, FilePlus2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { Button } from "@/client/components/ui/button";
@@ -23,6 +24,7 @@ import { Switch } from "@/client/components/ui/switch";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
+  createSiteReport,
   deleteReport,
   shareReport,
   unshareReport,
@@ -51,6 +53,41 @@ export function formatCreatedBy(report: ReportListItem): string {
   return report.createdByName
     ? `${report.createdByName} · ${report.createdBy}`
     : report.createdBy;
+}
+
+/** Writes the app's own report and opens it. Used by the page and its empty state. */
+export function CreateReportButton({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const create = useMutation({
+    mutationFn: () => createSiteReport({ data: { projectId } }),
+    onSuccess: async ({ reportId }) => {
+      if (!reportId) {
+        toast.info(
+          "Nothing to report on yet. Run a website check-up or connect Google Search Console first.",
+        );
+        return;
+      }
+      // The same day's report is replaced in place, so refresh both.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: reportsQueryKey(projectId) }),
+        queryClient.invalidateQueries({
+          queryKey: reportQueryKey(projectId, reportId),
+        }),
+      ]);
+      toast.success("Report ready");
+      await navigate({
+        to: "/p/$projectId/reports/$reportId",
+        params: { projectId, reportId },
+      });
+    },
+  });
+  return (
+    <Button disabled={create.isPending} onClick={() => create.mutate()}>
+      <FilePlus2 data-icon="inline-start" />
+      {create.isPending ? "Creating report…" : "Create report"}
+    </Button>
+  );
 }
 
 /**

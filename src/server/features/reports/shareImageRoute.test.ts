@@ -14,6 +14,9 @@ vi.mock("@/server/features/reports/shareAccess", () => ({
 vi.mock("@/server/features/reports/repositories/ReportRepository", () => ({
   ReportRepository: { getSharedReportByToken: mocks.getSharedReportByToken },
 }));
+vi.mock("@/server/portal/workspaceVault", () => ({
+  getPortalBrandConfig: async () => ({ brandName: "Acme SEO" }),
+}));
 vi.mock("@/server/features/reports/reportSocialImage", () => ({
   renderReportSocialImage: mocks.renderReportSocialImage,
 }));
@@ -36,22 +39,19 @@ describe("report social image access", () => {
     expect(mocks.getSharedReportByToken).toHaveBeenCalledWith(TOKEN);
     expect(mocks.renderReportSocialImage).toHaveBeenCalledWith(
       "Acme SEO audit",
+      "Acme SEO",
       "acme.com",
     );
     expect(await response.text()).toBe("image");
   });
 
-  it("falls back to the marketing card on rendering failure and retries next time", async () => {
+  it("answers without an image on rendering failure and retries next time", async () => {
     const error = new Error("Renderer failed");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.renderReportSocialImage.mockRejectedValueOnce(error);
     const response = await handleReportSocialImage(TOKEN);
-    expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe(
-      "https://openseo.so/social-card.jpg",
-    );
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
     expect(log).toHaveBeenCalledWith(
       "Report social image rendering failed",
       error,

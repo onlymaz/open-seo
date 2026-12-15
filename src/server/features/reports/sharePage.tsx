@@ -7,19 +7,18 @@ import {
 } from "@/server/features/reports/shareAccess";
 import { REPORT_IFRAME_SANDBOX } from "@/shared/report-sandbox";
 import { sharePath } from "@/shared/report-share";
+import { getPortalBrandConfig } from "@/server/portal/workspaceVault";
 import { domainField } from "@/types/schemas/domain";
 
 // The public face of a shared report, `/s/<token>`: a slim bar and the
 // document in the same sandboxed frame the in-app viewer uses. Rendered to a
 // static string on the server rather than served as a React route, because the
-// reader is usually someone who has never opened OpenSEO: the app's root shell
+// reader is usually someone who has never opened the app: its root shell
 // renders only on the client, so a route inside it cost them the whole app
 // bundle (~400 KB gzipped) downloaded, parsed and hydrated before the frame
 // even existed. This page puts the frame in the first response and ships no
 // JavaScript beyond the Share button's clipboard handler. JSX so every value
 // from the row is escaped by React, not by hand.
-
-const MARKETING_URL = "https://openseo.so/?utm_source=shared_report";
 
 const MAX_DESCRIPTION_CHARS = 200;
 
@@ -80,25 +79,23 @@ document.getElementById("share").addEventListener("click",async function(){
   setTimeout(function(){label.textContent="Share"},2000);
 });`;
 
-function TryButton() {
+/** To this deployment's own homepage, under its own name. */
+function TryButton({ brandName }: { brandName: string }) {
   return (
-    <a
-      className="btn primary"
-      href={MARKETING_URL}
-      target="_blank"
-      rel="noreferrer"
-    >
-      Try OpenSEO
+    <a className="btn primary" href="/home" target="_blank" rel="noreferrer">
+      Try {brandName}
     </a>
   );
 }
 
 function Document({
   title,
+  brandName,
   head,
   children,
 }: {
   title: string;
+  brandName: string;
   head?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -111,7 +108,7 @@ function Document({
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         <meta name="robots" content="noindex, nofollow" />
-        <title>{`${title} - OpenSEO`}</title>
+        <title>{`${title} - ${brandName}`}</title>
         {head}
         <link rel="icon" href="/favicon.ico" />
         <style dangerouslySetInnerHTML={{ __html: STYLES }} />
@@ -134,25 +131,30 @@ function htmlResponse(page: React.ReactElement, status: number): Response {
 }
 
 /** The two dead ends — a link that was never shared or was revoked, and an archived project. */
-function unavailable(heading: string, detail: string): Response {
+function unavailable(
+  brandName: string,
+  heading: string,
+  detail: string,
+): Response {
   // Every dead end answers 404, so a crawler, a monitor or a browser's history
   // sees a page that is not there rather than a 200 with an apology. The
   // generic title keeps the report's own title out of it: that is content the
   // link no longer grants access to.
   return htmlResponse(
-    <Document title="Report unavailable">
+    <Document title="Report unavailable" brandName={brandName}>
       <main>
         <h1>{heading}</h1>
         <p>{detail}</p>
-        <TryButton />
+        <TryButton brandName={brandName} />
       </main>
     </Document>,
     404,
   );
 }
 
-const missing = () =>
+const missing = (brandName: string) =>
   unavailable(
+    brandName,
     "This report isn't shared.",
     "The link may have been turned off, or the report may have been deleted.",
   );
@@ -166,13 +168,15 @@ export async function renderSharePage(
   token: string,
   request: Request,
 ): Promise<Response> {
-  if (!(await sharesEnabled())) return missing();
-  if (!SHARE_TOKEN_PATTERN.test(token)) return missing();
+  const { brandName } = await getPortalBrandConfig();
+  if (!(await sharesEnabled())) return missing(brandName);
+  if (!SHARE_TOKEN_PATTERN.test(token)) return missing(brandName);
 
   const report = await ReportRepository.getSharedReportByToken(token);
-  if (!report) return missing();
+  if (!report) return missing(brandName);
   if (report.archived) {
     return unavailable(
+      brandName,
       "This project has been archived.",
       "Its reports are hidden until the owner restores it.",
     );
@@ -192,10 +196,11 @@ export async function renderSharePage(
   return htmlResponse(
     <Document
       title={report.title}
+      brandName={brandName}
       head={
         <>
           <meta property="og:type" content="article" />
-          <meta property="og:site_name" content="OpenSEO" />
+          <meta property="og:site_name" content={brandName} />
           <meta property="og:title" content={report.title} />
           <meta name="twitter:title" content={report.title} />
           {description ? (
@@ -208,11 +213,14 @@ export async function renderSharePage(
           <meta property="og:image" content={imageUrl} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content={`${report.title} - OpenSEO`} />
+          <meta
+            property="og:image:alt"
+            content={`${report.title} - ${brandName}`}
+          />
           <meta name="twitter:image" content={imageUrl} />
           <meta
             name="twitter:image:alt"
-            content={`${report.title} - OpenSEO`}
+            content={`${report.title} - ${brandName}`}
           />
           <meta name="twitter:card" content="summary_large_image" />
         </>
@@ -222,7 +230,8 @@ export async function renderSharePage(
         <div className="title">
           <h1>{report.title}</h1>
           <p className="meta">
-            Made with OpenSEO · Updated {formatRelativeTime(report.updatedAt)}
+            Made with {brandName} · Updated{" "}
+            {formatRelativeTime(report.updatedAt)}
           </p>
         </div>
         <div className="actions">
@@ -244,7 +253,7 @@ export async function renderSharePage(
             </svg>
             <span>Share</span>
           </button>
-          <TryButton />
+          <TryButton brandName={brandName} />
         </div>
       </header>
       <iframe

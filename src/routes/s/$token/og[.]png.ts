@@ -4,6 +4,7 @@ import {
   SHARE_TOKEN_PATTERN,
   sharesEnabled,
 } from "@/server/features/reports/shareAccess";
+import { getPortalBrandConfig } from "@/server/portal/workspaceVault";
 import { textResponse } from "@/shared/report-sandbox";
 
 export async function handleReportSocialImage(
@@ -22,18 +23,16 @@ export async function handleReportSocialImage(
   try {
     const { renderReportSocialImage } =
       await import("@/server/features/reports/reportSocialImage");
-    return await renderReportSocialImage(report.title, report.projectDomain);
+    const { brandName } = await getPortalBrandConfig();
+    return await renderReportSocialImage(
+      report.title,
+      brandName,
+      report.projectDomain,
+    );
   } catch (error) {
     console.error("Report social image rendering failed", error);
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: "https://openseo.so/social-card.jpg",
-        "Cache-Control": "no-store",
-        "Referrer-Policy": "no-referrer",
-        "X-Robots-Tag": "noindex, nofollow",
-      },
-    });
+    // A link preview without a picture, not somebody else's picture.
+    return textResponse("The preview image isn't available.", 404);
   }
 }
 

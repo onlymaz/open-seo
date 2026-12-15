@@ -1,10 +1,10 @@
 import { ImageResponse } from "takumi-js/response";
 import { domainField } from "@/types/schemas/domain";
-import logo from "../../../public/android-chrome-192x192.png?inline";
 
 /** One template for all reports. Assets stay local; titles never go to an image service. */
 export async function renderReportSocialImage(
   title: string,
+  brandName: string,
   projectDomain?: string | null,
 ): Promise<Response> {
   // Projects normally store a bare domain. Also handle older full URLs, and
@@ -24,9 +24,34 @@ export async function renderReportSocialImage(
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <img src={logo} width={64} height={64} style={{ borderRadius: 14 }} />
+        {/* The app's default mark, drawn here: three bars on a blue tile. */}
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 16,
+            backgroundColor: "#1463ff",
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "center",
+            gap: 6,
+            paddingBottom: 17,
+          }}
+        >
+          {[12, 21, 30].map((height) => (
+            <div
+              key={height}
+              style={{
+                width: 7,
+                height,
+                borderRadius: 4,
+                backgroundColor: "#ffffff",
+              }}
+            />
+          ))}
+        </div>
         <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: -1 }}>
-          OpenSEO
+          {brandName}
         </div>
       </div>
       <div
