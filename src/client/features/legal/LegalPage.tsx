@@ -25,7 +25,8 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-background">
+    // Page scroll is locked for the app shell, so this scrolls itself.
+    <main className="h-[100dvh] overflow-y-auto bg-background">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <Link
           to="/"

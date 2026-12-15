@@ -37,7 +37,9 @@ export function MarketingLayout({ children }: { children: ReactNode }) {
   const signedIn = Boolean(session?.user?.id);
 
   return (
-    <div className="min-h-[100dvh] overflow-y-auto bg-card text-foreground">
+    // The app shell locks page scroll (html/body overflow hidden), so the
+    // public pages scroll inside a full-height container instead.
+    <div className="h-[100dvh] overflow-y-auto bg-card text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-card/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <BrandLink />

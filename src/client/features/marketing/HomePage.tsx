@@ -122,7 +122,10 @@ export function HomePage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <section
+        id="features"
+        className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6"
+      >
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight">
             Everything you need to grow on Google
