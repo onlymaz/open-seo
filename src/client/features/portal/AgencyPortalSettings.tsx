@@ -46,7 +46,7 @@ import {
 import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 import type { WorkspaceStatus } from "@/shared/portal";
 
-import { workspaceStatusSchema } from "@/shared/portal";
+import { workspaceLookupLimit, workspaceStatusSchema } from "@/shared/portal";
 type PortalOverview = Awaited<ReturnType<typeof getAgencyPortalOverview>>;
 type WorkspaceRow = PortalOverview["workspaces"][number];
 
@@ -183,10 +183,13 @@ function WorkspacePolicyRow({
               <span className="font-mono">
                 {workspace.usedCalls.toLocaleString()} /{" "}
                 {workspace.monthlyQuota !== null
-                  ? workspace.monthlyQuota.toLocaleString()
+                  ? workspaceLookupLimit(
+                      workspace.monthlyQuota,
+                      workspace.memberCount,
+                    )?.toLocaleString()
                   : "∞"}
               </span>{" "}
-              calls ({billingMonth})
+              lookups ({billingMonth})
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -238,7 +241,7 @@ function WorkspacePolicyRow({
           </div>
           <div className="space-y-1">
             <Label htmlFor={`quota-${workspace.id}`} className="text-xs">
-              Monthly Quota (blank = ∞)
+              Lookups per user / month (blank = ∞)
             </Label>
             <Input
               id={`quota-${workspace.id}`}
@@ -845,7 +848,7 @@ export function AgencyPortalSettings() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="new-client-quota">
-                  Monthly Quota (blank = ∞)
+                  Lookups per user / month (blank = ∞)
                 </Label>
                 <Input
                   id="new-client-quota"

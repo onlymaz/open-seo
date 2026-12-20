@@ -3,6 +3,7 @@ import {
   aliasedTable,
   and,
   asc,
+  count,
   desc,
   eq,
   exists,
@@ -350,6 +351,14 @@ async function setProductUpdatesOptIn(
     .where(eq(authUser.id, userId));
 }
 
+async function countOrganizationMembers(organizationId: string) {
+  const [row] = await db
+    .select({ value: count() })
+    .from(member)
+    .where(eq(member.organizationId, organizationId));
+  return row?.value ?? 0;
+}
+
 async function getFounderUserId(): Promise<string | null> {
   const [realUser] = await db
     .select({ id: authUser.id })
@@ -682,6 +691,7 @@ export const AuthRepository = {
   isAnalyticsOptedOut,
   saveSignupCampaign,
   getFounderUserId,
+  countOrganizationMembers,
   listAllOrganizationsSummary,
   createIsolatedClientWorkspaceWithInvite,
   reissueClientWorkspaceInvitation,

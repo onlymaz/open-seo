@@ -13,6 +13,7 @@ import {
   getRequiredEnvValue,
   getWorkersEnv,
 } from "@/server/lib/runtime-env";
+import { workspaceLookupLimit } from "@/shared/portal";
 import { getActiveProviderOrganizationId } from "@/server/lib/dataforseo/workspaceContext";
 import {
   getAgencySharedDataforseoKey,
@@ -110,8 +111,16 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     }
 
     if (policy.monthlyQuota !== null) {
-      const usage = await getWorkspaceMonthlyUsage(activeOrgId);
-      if (usage.usedCalls >= policy.monthlyQuota) {
+      // Loaded here, not at the top: the database module needs the Workers
+      // runtime, which this module (and the audit worker) must not load.
+      const { AuthRepository } =
+        await import("@/server/auth/repositories/AuthRepository");
+      const [usage, members] = await Promise.all([
+        getWorkspaceMonthlyUsage(activeOrgId),
+        AuthRepository.countOrganizationMembers(activeOrgId),
+      ]);
+      const limit = workspaceLookupLimit(policy.monthlyQuota, members);
+      if (limit !== null && usage.usedCalls >= limit) {
         throw new AppError(
           "INSUFFICIENT_CREDITS",
           "Monthly workspace request quota reached. Upgrade your plan or add your own DataForSEO key.",

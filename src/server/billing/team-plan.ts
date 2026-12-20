@@ -1,13 +1,10 @@
-import { count, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  billingCustomerStatus,
-  billingTrialRedemptions,
-  member,
-} from "@/db/schema";
+import { billingCustomerStatus, billingTrialRedemptions } from "@/db/schema";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import type { EnsuredUserContext } from "@/middleware/ensure-user/types";
 import { requireOrgPermission } from "@/server/auth/org-gate";
+import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { autumn } from "@/server/billing/autumn";
 import {
   customerHasPaidPlan,
@@ -84,14 +81,6 @@ export async function recordTeamTrialRedemption(
     .onConflictDoNothing();
 }
 
-async function countOrganizationMembers(organizationId: string) {
-  const [row] = await db
-    .select({ value: count() })
-    .from(member)
-    .where(eq(member.organizationId, organizationId));
-  return row?.value ?? 0;
-}
-
 /**
  * Stripe Checkout (through Autumn) for the Team plan, one seat per member.
  * The trial needs a card, so it charges automatically when it ends unless
@@ -110,7 +99,7 @@ export async function createTeamPlanCheckoutUrl(
   }
 
   const [members, trialAvailable] = await Promise.all([
-    countOrganizationMembers(caller.organizationId),
+    AuthRepository.countOrganizationMembers(caller.organizationId),
     isTeamTrialAvailable(caller.organizationId, caller.userEmail),
   ]);
 
@@ -172,7 +161,7 @@ async function syncTeamPlanSeats(organizationId: string) {
   const planId = await getPaidPlanId(organizationId);
   if (planId !== AUTUMN_TEAM_PLAN_ID) return { updated: false as const };
   const seats = teamPlanSeatCount(
-    await countOrganizationMembers(organizationId),
+    await AuthRepository.countOrganizationMembers(organizationId),
   );
   await autumn.billing.update({
     customerId: organizationId,

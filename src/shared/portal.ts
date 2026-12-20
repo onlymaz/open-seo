@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TEAM_PLAN_SEAT_PRICE_EUR } from "./billing";
+import { TEAM_PLAN_SEAT_PRICE_EUR, teamPlanSeatCount } from "./billing";
 
 export const portalBrandSchema = z.object({
   brandName: z.string().trim().min(1).max(60),
@@ -45,6 +45,7 @@ export const saasPlanTierSchema = z.object({
   description: z.string().trim().max(180).optional().default(""),
   /** Euros per workspace member per month. 0 is no paid plan. */
   pricePerUserEur: z.number().min(0).max(100_000),
+  /** SEO data lookups per user per month; null is no limit. */
   monthlyQuota: z.number().int().positive().nullable(),
   allowSharedAgencyKey: z.boolean().default(true),
   isDefaultTrial: z.boolean().optional().default(false),
@@ -55,6 +56,17 @@ export const saasPlanTierSchema = z.object({
 });
 
 export type SaasPlanTier = z.infer<typeof saasPlanTierSchema>;
+
+/** Plans set lookups per user; a workspace gets that times its members.
+ *  null means no limit. */
+export function workspaceLookupLimit(
+  lookupsPerUser: number | null,
+  memberCount: number,
+) {
+  return lookupsPerUser === null
+    ? null
+    : lookupsPerUser * teamPlanSeatCount(memberCount);
+}
 
 export const saasPlansListSchema = z.array(saasPlanTierSchema).min(1).max(6);
 

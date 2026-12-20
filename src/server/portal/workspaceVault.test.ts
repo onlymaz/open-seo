@@ -21,6 +21,9 @@ const workerEnv: Record<string, unknown> = {
 vi.mock("cloudflare:workers", () => ({
   env: workerEnv,
 }));
+vi.mock("@/server/auth/repositories/AuthRepository", () => ({
+  AuthRepository: { countOrganizationMembers: vi.fn(async () => 2) },
+}));
 
 import { AppError } from "@/server/lib/errors";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
@@ -105,13 +108,14 @@ describe("portal workspaceVault & provider isolation", () => {
     });
   });
 
-  it("enforces monthly shared quota and increments KV usage counters", async () => {
+  it("enforces the per-user monthly quota across the workspace and counts usage", async () => {
     const agencyKey = btoa("agency@seo.io:agency-secret");
     await setAgencySharedDataforseoKey(agencyKey);
     await saveWorkspacePlanPolicy({
       ...defaultWorkspacePolicy("org-quota"),
       status: "active",
-      monthlyQuota: 2,
+      // One lookup per user, two members: two lookups for the workspace.
+      monthlyQuota: 1,
       allowSharedAgencyKey: true,
     });
 

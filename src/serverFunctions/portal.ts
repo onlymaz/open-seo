@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- every portal server function */
 import { createServerFn } from "@tanstack/react-start";
 import { TEAM_PLAN_SEAT_PRICE_EUR, teamPlanSeatCount } from "@/shared/billing";
+import { workspaceLookupLimit } from "@/shared/portal";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getHostedBaseUrl } from "@/lib/auth";
@@ -225,25 +226,34 @@ export const getPortalBrand = createServerFn({ method: "GET" }).handler(
 export const getWorkspaceProviderSummary = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
-    const [isSuperAdmin, policy, usage, agency, tregToken, rawAuthMode] =
-      await Promise.all([
-        isPlatformSuperAdmin({
-          userId: context.userId,
-          userEmail: context.userEmail,
-          getFounderUserId: AuthRepository.getFounderUserId,
-        }),
-        getWorkspacePlanPolicy(context.organizationId),
-        getWorkspaceMonthlyUsage(context.organizationId),
-        getAgencySharedDataforseoKey(),
-        getOptionalEnvValue("TREG_API_TOKEN"),
-        getOptionalEnvValue("AUTH_MODE"),
-      ]);
+    const [
+      isSuperAdmin,
+      policy,
+      usage,
+      agency,
+      tregToken,
+      rawAuthMode,
+      memberCount,
+    ] = await Promise.all([
+      isPlatformSuperAdmin({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        getFounderUserId: AuthRepository.getFounderUserId,
+      }),
+      getWorkspacePlanPolicy(context.organizationId),
+      getWorkspaceMonthlyUsage(context.organizationId),
+      getAgencySharedDataforseoKey(),
+      getOptionalEnvValue("TREG_API_TOKEN"),
+      getOptionalEnvValue("AUTH_MODE"),
+      AuthRepository.countOrganizationMembers(context.organizationId),
+    ]);
 
+    const monthlyQuota = workspaceLookupLimit(policy.monthlyQuota, memberCount);
     const authMode = getAuthMode(rawAuthMode);
     const hasAgencySharedKey = Boolean(agency.apiKey) || Boolean(tregToken);
     const hasByoDataforseoKey = Boolean(policy.encryptedDataforseoKey);
     const quotaReached =
-      policy.monthlyQuota !== null && usage.usedCalls >= policy.monthlyQuota;
+      monthlyQuota !== null && usage.usedCalls >= monthlyQuota;
 
     let effectiveMode:
       | "paused"
@@ -268,7 +278,10 @@ export const getWorkspaceProviderSummary = createServerFn({ method: "GET" })
       planName: policy.planName,
       pricePerUserEur: policy.pricePerUserEur,
       status: policy.status,
-      monthlyQuota: policy.monthlyQuota,
+      /** For the whole workspace: lookups per user times its members. */
+      monthlyQuota,
+      lookupsPerUser: policy.monthlyQuota,
+      memberCount,
       usedCalls: usage.usedCalls,
       lastCallAt: usage.lastCallAt,
       allowSharedAgencyKey: policy.allowSharedAgencyKey,

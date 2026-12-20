@@ -190,6 +190,9 @@ export function CustomerPlansPage() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-muted-foreground">
                     SEO data lookups this month
+                    {summary.lookupsPerUser !== null
+                      ? ` (${summary.lookupsPerUser.toLocaleString()} per user × ${summary.memberCount})`
+                      : null}
                   </span>
                   <span className="font-mono font-semibold">
                     {lookupUsageText(summary)}
@@ -266,7 +269,7 @@ export function CustomerPlansPage() {
                       </div>
                       <p className="text-xs font-medium text-muted-foreground">
                         {plan.monthlyQuota !== null
-                          ? `${plan.monthlyQuota.toLocaleString()} SEO data lookups a month`
+                          ? `${plan.monthlyQuota.toLocaleString()} SEO data lookups per user a month`
                           : "Unlimited SEO data lookups"}
                       </p>
                       <ul className="space-y-2 text-sm">
