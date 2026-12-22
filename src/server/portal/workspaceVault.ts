@@ -26,8 +26,6 @@ const KV_PLANS_KEY = "portal:saas-plans:v1";
 const KV_AGENCY_DFSEO_KEY = "portal:agency-dataforseo-key:v1";
 const KV_FOUNDER_USER_KEY = "portal:founder-user-id:v1";
 const kvWorkspaceKey = (orgId: string) => `portal:workspace:${orgId}:v1`;
-const kvUsageKey = (orgId: string, month: string) =>
-  `portal:usage:${orgId}:${month}`;
 
 const DEV_FALLBACK_KEY_MATERIAL = "openseo-local-dev-vault-key-change-in-prod";
 
@@ -48,6 +46,7 @@ export const workspacePlanPolicySchema = z.object({
   pendingUpgradeRequestedAt: z.string().optional(),
   updatedAt: z.string(),
   encryptedDataforseoKey: z.string().optional(),
+  dataforseoKeyId: z.string().optional(),
   dataforseoKeyHint: z.string().optional(),
 });
 
@@ -100,10 +99,6 @@ const storedSecretSchema = z.object({
   encrypted: z.string().optional(),
   hint: z.string().optional(),
 });
-const storedUsageSchema = z.object({
-  usedCalls: z.number().optional(),
-  lastCallAt: z.string().nullable().optional(),
-});
 function parseStored<T>(schema: z.ZodType<T>, raw: string): T | null {
   try {
     const result = schema.safeParse(JSON.parse(raw));
@@ -114,8 +109,22 @@ function parseStored<T>(schema: z.ZodType<T>, raw: string): T | null {
 }
 
 const MIN_VAULT_SECRET_LENGTH = 32;
+const DEFAULT_VAULT_KEY_ID = "k1";
+const KEY_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
-async function getVaultAesKey(): Promise<CryptoKey> {
+function assertValidKeyId(keyId: string, envName: string): string {
+  if (!KEY_ID_PATTERN.test(keyId)) {
+    throw new Error(
+      `${envName} must match /^[A-Za-z0-9_-]{1,32}$/ (got invalid characters or length).`,
+    );
+  }
+  return keyId;
+}
+
+async function resolveVaultKeyRing(): Promise<{
+  active: { keyId: string; secret: string };
+  all: Map<string, string>;
+}> {
   const configured = (
     (await getOptionalEnvValue("STORAGE_SECRET_KEY")) ||
     (await getOptionalEnvValue("BETTER_AUTH_SECRET"))
@@ -132,8 +141,38 @@ async function getVaultAesKey(): Promise<CryptoKey> {
       `STORAGE_SECRET_KEY (or BETTER_AUTH_SECRET) of at least ${MIN_VAULT_SECRET_LENGTH} characters must be set to store API keys.`,
     );
   }
-  const secret = configured || DEV_FALLBACK_KEY_MATERIAL;
+  const activeSecret = configured || DEV_FALLBACK_KEY_MATERIAL;
+  const activeKeyId = assertValidKeyId(
+    (await getOptionalEnvValue("STORAGE_SECRET_KEY_ID"))?.trim() ||
+      DEFAULT_VAULT_KEY_ID,
+    "STORAGE_SECRET_KEY_ID",
+  );
+  const ring = new Map<string, string>([[activeKeyId, activeSecret]]);
+  const previousSecret = (
+    await getOptionalEnvValue("STORAGE_SECRET_PREVIOUS_KEY")
+  )?.trim();
+  if (previousSecret) {
+    if (previousSecret.length < MIN_VAULT_SECRET_LENGTH) {
+      throw new Error(
+        `STORAGE_SECRET_PREVIOUS_KEY must be at least ${MIN_VAULT_SECRET_LENGTH} characters when set.`,
+      );
+    }
+    const previousKeyId = assertValidKeyId(
+      (await getOptionalEnvValue("STORAGE_SECRET_PREVIOUS_KEY_ID"))?.trim() ||
+        "prev",
+      "STORAGE_SECRET_PREVIOUS_KEY_ID",
+    );
+    if (ring.has(previousKeyId)) {
+      throw new Error(
+        `STORAGE_SECRET_PREVIOUS_KEY_ID ("${previousKeyId}") must differ from STORAGE_SECRET_KEY_ID.`,
+      );
+    }
+    ring.set(previousKeyId, previousSecret);
+  }
+  return { active: { keyId: activeKeyId, secret: activeSecret }, all: ring };
+}
 
+async function deriveLegacyAesKey(secret: string): Promise<CryptoKey> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(secret),
@@ -142,6 +181,32 @@ async function getVaultAesKey(): Promise<CryptoKey> {
     "encrypt",
     "decrypt",
   ]);
+}
+
+async function deriveHkdfAesKey(
+  secret: string,
+  salt: Uint8Array<ArrayBuffer>,
+  keyId: string,
+): Promise<CryptoKey> {
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    "HKDF",
+    false,
+    ["deriveKey"],
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt,
+      info: new TextEncoder().encode(`openseo-vault-v2:${keyId}`),
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -159,35 +224,80 @@ function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** Encrypts a sensitive API secret with AES-256-GCM using the deployment secret. */
+/** Encrypts a sensitive API secret with HKDF-SHA256 + AES-256-GCM and a key rotation ID. */
 export async function encryptPortalSecret(plaintext: string): Promise<string> {
-  const key = await getVaultAesKey();
+  const { active } = await resolveVaultKeyRing();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveHkdfAesKey(active.secret, salt, active.keyId);
   const encoded = new TextEncoder().encode(plaintext);
+  const aad = new TextEncoder().encode(`v2:${active.keyId}`);
   const cipher = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded),
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: aad },
+      key,
+      encoded,
+    ),
   );
-  return `v1:${bytesToBase64(iv)}:${bytesToBase64(cipher)}`;
+  return `v2:${active.keyId}:${bytesToBase64(salt)}:${bytesToBase64(iv)}:${bytesToBase64(cipher)}`;
 }
 
-/** Decrypts a vault ciphertext created by {@link encryptPortalSecret}. */
+/** Decrypts a vault ciphertext created by {@link encryptPortalSecret} (supports v2 HKDF and legacy v1). */
 export async function decryptPortalSecret(
   ciphertext: string,
 ): Promise<string | null> {
-  if (!ciphertext.startsWith("v1:")) return null;
-  const [, ivB64, cipherB64, ...rest] = ciphertext.split(":");
-  if (!ivB64 || !cipherB64 || rest.length > 0) return null;
-  const key = await getVaultAesKey();
-  try {
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: base64ToBytes(ivB64) },
-      key,
-      base64ToBytes(cipherB64),
-    );
-    return new TextDecoder().decode(plain);
-  } catch {
-    return null;
+  const parts = ciphertext.split(":");
+  if (parts[0] === "v2") {
+    const [, keyId, saltB64, ivB64, cipherB64, ...rest] = parts;
+    if (
+      !keyId ||
+      !KEY_ID_PATTERN.test(keyId) ||
+      !saltB64 ||
+      !ivB64 ||
+      !cipherB64 ||
+      rest.length > 0
+    ) {
+      return null;
+    }
+    const { all } = await resolveVaultKeyRing();
+    const secret = all.get(keyId);
+    if (!secret) return null;
+    try {
+      const salt = base64ToBytes(saltB64);
+      const iv = base64ToBytes(ivB64);
+      if (salt.length !== 16 || iv.length !== 12) return null;
+      const key = await deriveHkdfAesKey(secret, salt, keyId);
+      const aad = new TextEncoder().encode(`v2:${keyId}`);
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv, additionalData: aad },
+        key,
+        base64ToBytes(cipherB64),
+      );
+      return new TextDecoder().decode(plain);
+    } catch {
+      return null;
+    }
   }
+  if (!ciphertext.startsWith("v1:")) return null;
+  const [, ivB64, cipherB64, ...rest] = parts;
+  if (!ivB64 || !cipherB64 || rest.length > 0) return null;
+  const { all } = await resolveVaultKeyRing();
+  for (const secret of all.values()) {
+    try {
+      const iv = base64ToBytes(ivB64);
+      if (iv.length !== 12) return null;
+      const key = await deriveLegacyAesKey(secret);
+      const plain = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        key,
+        base64ToBytes(cipherB64),
+      );
+      return new TextDecoder().decode(plain);
+    } catch {
+      // Try previous rotated secret if configured.
+    }
+  }
+  return null;
 }
 
 export function maskSecretHint(secret: string): string {
@@ -381,44 +491,6 @@ export async function getWorkspaceByoDataforseoKey(
   const policy = await getWorkspacePlanPolicy(organizationId);
   if (!policy.encryptedDataforseoKey) return null;
   return decryptPortalSecret(policy.encryptedDataforseoKey);
-}
-
-export async function getWorkspaceMonthlyUsage(
-  organizationId: string,
-  month = currentBillingMonth(),
-): Promise<{ usedCalls: number; lastCallAt: string | null }> {
-  const kv = await getKvNamespace();
-  if (!kv) return { usedCalls: 0, lastCallAt: null };
-  try {
-    const raw = await kv.get(kvUsageKey(organizationId, month));
-    if (!raw) return { usedCalls: 0, lastCallAt: null };
-    const parsed = parseStored(storedUsageSchema, raw);
-    return {
-      usedCalls: parsed?.usedCalls ?? 0,
-      lastCallAt: parsed?.lastCallAt ?? null,
-    };
-  } catch {
-    return { usedCalls: 0, lastCallAt: null };
-  }
-}
-
-export async function incrementWorkspaceMonthlyUsage(
-  organizationId: string,
-  month = currentBillingMonth(),
-): Promise<number> {
-  const kv = await getKvNamespace();
-  if (!kv) return 0;
-  const cur = await getWorkspaceMonthlyUsage(organizationId, month);
-  const nextCount = cur.usedCalls + 1;
-  await kv.put(
-    kvUsageKey(organizationId, month),
-    JSON.stringify({
-      usedCalls: nextCount,
-      lastCallAt: new Date().toISOString(),
-    }),
-    { expirationTtl: 60 * 60 * 24 * 60 },
-  );
-  return nextCount;
 }
 
 /**

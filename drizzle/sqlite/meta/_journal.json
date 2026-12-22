@@ -533,6 +533,13 @@
       "when": 1795787466991,
       "tag": "0075_flippant_vulcan",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1797976362907,
+      "tag": "0076_bored_felicia_hardy",
+      "breakpoints": true
     }
   ]
 }

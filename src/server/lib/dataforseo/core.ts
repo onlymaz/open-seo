@@ -136,7 +136,9 @@ function createAuthenticatedFetch(
   maxServerErrorRetries = DATAFORSEO_MAX_RETRIES,
 ) {
   return async (url: RequestInfo, init?: RequestInit): Promise<Response> => {
-    const providerFetch = await getDataforseoFetch();
+    const providerFetch = await getDataforseoFetch({
+      refundQuotaOn5xx: maxServerErrorRetries > 0,
+    });
     // Resolve the signal once so retries share the overall request timeout
     // rather than restarting a fresh 60s budget on each attempt.
     const signal =

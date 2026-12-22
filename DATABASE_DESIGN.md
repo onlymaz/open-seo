@@ -29,11 +29,15 @@
 
 Every new hand-authored table must be added in **both** `src/db/*.schema.ts` and `src/db/pg/*.schema.ts` with matching migrations, foreign keys, uniqueness constraints, and indexes, and pass `schema-parity.test.ts`.
 
-### Phase 1 — Governance, API Access & Tenant Policies
+### Phase 1 — Governance, API Access & Tenant Policies (Implemented)
 
-- `audit_logs`: `id`, `organization_id`, `actor_user_id`, `actor_api_key_id`, `action`, `resource_type`, `resource_id`, `metadata_json`, `request_id`, `ip_hash`, `created_at` (indexed on `(organization_id, created_at)`, `(action, created_at)`)
-- `api_key_scopes`: `api_key_id`, `scope` (composite PK; separates fine-grained REST scopes from `apikey`)
-- `tenant_policies`: replaces KV `portal:workspace:*:v1` (`organization_id`, `plan_id`, `status`, `monthly_quota`, `allow_shared_key`, `byo_key_ciphertext`, `byo_key_id`, `byo_key_hint`, `updated_at`)
+Added in `src/db/platform.schema.ts` and `src/db/pg/platform.schema.ts` (`drizzle/sqlite/0076_bored_felicia_hardy.sql`, `drizzle/pg/0054_naive_misty_knight.sql`; 70 tables total, `schema-parity.test.ts` 359/359):
+
+- `audit_logs`: `id`, `organization_id` (no cascading FK so compliance records outlive tenant deletion), `actor_user_id`, `actor_api_key_id`, `action`, `resource_type`, `resource_id`, `metadata_json`, `request_id`, `ip_hash`, `created_at` (indexed on `(organization_id, created_at)`, `(action, created_at)`, `actor_api_key_id`)
+- `api_key_scopes`: `api_key_id` (FK -> `apikey.id` cascade), `scope`, `created_at` (composite PK; empty explicit revocations persist sentinel `__explicit_empty__` so clearing scopes never reverts to legacy `mcp:access`)
+- `tenant_policies`: relational tenant plan policy & BYO encrypted key metadata (`organization_id`, `plan_id`, `status` incl. `past_due`, `monthly_quota`, `allow_shared_agency_key`, `encrypted_dataforseo_key`, `dataforseo_key_id`, `dataforseo_key_hint`, `updated_at`)
+- `tenant_monthly_usage`: atomic monthly counter (`organization_id`, `month` composite PK, `used_calls`, `last_call_at`, `updated_at`) eliminating KV read-modify-write races
+- `rate_limit_buckets`: persistent SQL-backed fixed-window rate limiter (`bucket_key`, `window_start_ms` composite PK, `count`, `expires_at_ms` indexed; purged daily in `src/server.ts`)
 
 ### Phase 2 — Unified Tasks, Provenance & Webhooks
 

@@ -21,8 +21,39 @@ const workerEnv: Record<string, unknown> = {
 vi.mock("cloudflare:workers", () => ({
   env: workerEnv,
 }));
+const quotaUsage = new Map<string, number>();
+
 vi.mock("@/server/auth/repositories/AuthRepository", () => ({
   AuthRepository: { countOrganizationMembers: vi.fn(async () => 2) },
+}));
+vi.mock("@/server/platform/governance/TenantPolicyRepository", () => ({
+  billingMonthKey: () => "2026-12",
+  TenantPolicyRepository: {
+    consumeMonthlyQuotaAtomically: vi.fn(
+      async ({
+        organizationId,
+        limit,
+      }: {
+        organizationId: string;
+        limit: number | null;
+      }) => {
+        const used = quotaUsage.get(organizationId) ?? 0;
+        if (limit !== null && used >= limit) {
+          return { allowed: false, usedCalls: used };
+        }
+        const next = used + 1;
+        quotaUsage.set(organizationId, next);
+        return { allowed: true, usedCalls: next };
+      },
+    ),
+    releaseMonthlyQuotaAtomically: vi.fn(
+      async ({ organizationId }: { organizationId: string }) => {
+        const next = Math.max(0, (quotaUsage.get(organizationId) ?? 0) - 1);
+        quotaUsage.set(organizationId, next);
+        return next;
+      },
+    ),
+  },
 }));
 
 import { AppError } from "@/server/lib/errors";
@@ -40,7 +71,6 @@ import {
   ensureNewCustomerPolicy,
   getPortalBrandConfig,
   getSaasPlansConfig,
-  getWorkspaceMonthlyUsage,
   getWorkspacePlanPolicy,
   isPlatformSuperAdmin,
   maskSecretHint,
@@ -54,26 +84,49 @@ import {
 describe("portal workspaceVault & provider isolation", () => {
   beforeEach(() => {
     kvStore.clear();
+    quotaUsage.clear();
     workerEnv.AUTH_MODE = "password";
     workerEnv.DATAFORSEO_API_KEY = "";
     workerEnv.PLATFORM_ADMIN_EMAILS = "";
+    delete workerEnv.STORAGE_SECRET_KEY_ID;
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY;
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY_ID;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("encrypts secrets with AES-256-GCM and masks hints", async () => {
+  it("encrypts secrets with versioned HKDF AES-256-GCM, supports key rotation and legacy v1 decrypt", async () => {
     const raw = btoa("client@example.com:super-secret-pass");
     const cipher = await encryptPortalSecret(raw);
 
-    expect(cipher.startsWith("v1:")).toBe(true);
+    expect(cipher.startsWith("v2:k1:")).toBe(true);
     expect(cipher).not.toContain(raw);
     expect(await decryptPortalSecret(cipher)).toBe(raw);
+    expect(await decryptPortalSecret("v2:k1:invalid:payload")).toBeNull();
     expect(await decryptPortalSecret("v1:invalid:payload")).toBeNull();
     expect(await decryptPortalSecret("plaintext")).toBeNull();
     expect(maskSecretHint(raw)).toBe(raw.slice(-4));
     expect(maskSecretHint("ab")).toBe("••••");
+
+    // Rotate active secret while keeping previous secret readable.
+    const oldSecret = String(workerEnv.STORAGE_SECRET_KEY);
+    workerEnv.STORAGE_SECRET_PREVIOUS_KEY = oldSecret;
+    workerEnv.STORAGE_SECRET_PREVIOUS_KEY_ID = "k1";
+    workerEnv.STORAGE_SECRET_KEY =
+      "rotated-storage-secret-key-minimum-32-chars!";
+    workerEnv.STORAGE_SECRET_KEY_ID = "k2";
+    const rotatedCipher = await encryptPortalSecret("new-secret");
+    expect(rotatedCipher.startsWith("v2:k2:")).toBe(true);
+    expect(await decryptPortalSecret(rotatedCipher)).toBe("new-secret");
+    expect(await decryptPortalSecret(cipher)).toBe(raw);
+
+    // Restore for subsequent tests.
+    workerEnv.STORAGE_SECRET_KEY = oldSecret;
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY;
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY_ID;
+    delete workerEnv.STORAGE_SECRET_KEY_ID;
   });
 
   it("persists and returns white-label branding config", async () => {
@@ -134,12 +187,90 @@ describe("portal workspaceVault & provider isolation", () => {
 
       const fetch2 = await getDataforseoFetch();
       await fetch2("https://api.dataforseo.com/v3/test");
-      expect((await getWorkspaceMonthlyUsage("org-quota")).usedCalls).toBe(2);
+      expect(quotaUsage.get("org-quota")).toBe(2);
 
-      await expect(getDataforseoFetch()).rejects.toMatchObject({
+      const fetch3 = await getDataforseoFetch();
+      await expect(
+        fetch3("https://api.dataforseo.com/v3/test"),
+      ).rejects.toMatchObject({
         code: "INSUFFICIENT_CREDITS",
       });
     });
+  });
+
+  it("releases shared quota only for idempotent 5xx or TypeError, never timeouts or non-idempotent 5xx", async () => {
+    const agencyKey = btoa("agency@seo.io:agency-secret");
+    await setAgencySharedDataforseoKey(agencyKey);
+    await saveWorkspacePlanPolicy({
+      ...defaultWorkspacePolicy("org-release"),
+      status: "active",
+      monthlyQuota: 1,
+      allowSharedAgencyKey: true,
+    });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("upstream error", { status: 503 }));
+    await withWorkspaceProviderContext("org-release", async () => {
+      // Idempotent 5xx releases its own 1 unit.
+      const idemp = await getDataforseoFetch({ refundQuotaOn5xx: true });
+      expect((await idemp("https://api.dataforseo.com/v3/test")).status).toBe(
+        503,
+      );
+      expect(quotaUsage.get("org-release")).toBe(0);
+
+      // Non-idempotent 5xx keeps the charge.
+      const billed = await getDataforseoFetch({ refundQuotaOn5xx: false });
+      expect((await billed("https://api.dataforseo.com/v3/test")).status).toBe(
+        503,
+      );
+      expect(quotaUsage.get("org-release")).toBe(1);
+
+      // Pre-flight abort never consumes quota.
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        idemp("https://api.dataforseo.com/v3/test", {
+          signal: controller.signal,
+        }),
+      ).rejects.toThrow();
+      expect(quotaUsage.get("org-release")).toBe(1);
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails closed when a stored BYO key cannot be decrypted instead of using shared quota", async () => {
+    await setAgencySharedDataforseoKey(btoa("agency@seo.io:agency-secret"));
+    await saveWorkspacePlanPolicy({
+      ...defaultWorkspacePolicy("org-corrupt-byo"),
+      status: "active",
+      allowSharedAgencyKey: true,
+      encryptedDataforseoKey: "v2:unknown:bad:bad:bad",
+    });
+    await withWorkspaceProviderContext("org-corrupt-byo", async () => {
+      await expect(getDataforseoFetch()).rejects.toMatchObject({
+        code: "DATAFORSEO_AUTH_FAILED",
+      });
+    });
+    expect(quotaUsage.get("org-corrupt-byo") ?? 0).toBe(0);
+  });
+
+  it("rejects invalid vault key IDs, collisions, and short previous keys", async () => {
+    workerEnv.STORAGE_SECRET_KEY_ID = "bad:id";
+    await expect(encryptPortalSecret("x")).rejects.toThrow(
+      /STORAGE_SECRET_KEY_ID/,
+    );
+    workerEnv.STORAGE_SECRET_KEY_ID = "k1";
+    workerEnv.STORAGE_SECRET_PREVIOUS_KEY = "short";
+    await expect(encryptPortalSecret("x")).rejects.toThrow(
+      /STORAGE_SECRET_PREVIOUS_KEY/,
+    );
+    workerEnv.STORAGE_SECRET_PREVIOUS_KEY =
+      "another-valid-secret-minimum-32-chars!!";
+    workerEnv.STORAGE_SECRET_PREVIOUS_KEY_ID = "k1";
+    await expect(encryptPortalSecret("x")).rejects.toThrow(/must differ/);
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY;
+    delete workerEnv.STORAGE_SECRET_PREVIOUS_KEY_ID;
+    delete workerEnv.STORAGE_SECRET_KEY_ID;
   });
 
   it("prioritizes workspace BYO DataForSEO key over agency shared key & quota", async () => {
@@ -167,10 +298,11 @@ describe("portal workspaceVault & provider isolation", () => {
       );
       expect(authHeader).toBe(`Basic ${byoKey}`);
 
-      // BYO credentials keep working even after the first call exceeds shared quota:
+      // BYO credentials keep working even after exceeding shared quota, without incrementing shared quota:
       const fetcher2 = await getDataforseoFetch();
       await fetcher2("https://api.dataforseo.com/v3/test");
       expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(quotaUsage.get("org-byo") ?? 0).toBe(0);
     });
   });
 

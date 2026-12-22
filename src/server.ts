@@ -294,6 +294,13 @@ export default {
         );
         console.log("[mcp-oauth] purged expired OAuth data", result);
       }
+      try {
+        const { RateLimitService } =
+          await import("@/server/platform/governance/RateLimitService");
+        await withPgClient(() => RateLimitService.purgeExpiredBuckets());
+      } catch (err) {
+        console.error("[cron] Rate-limit bucket purge failed:", err);
+      }
       if (isHostedAuthMode(authMode)) {
         // Daily referral-sale sweep: catches paid Autumn invoices the
         // billing.updated webhook path misses (renewals, one-time top-ups).

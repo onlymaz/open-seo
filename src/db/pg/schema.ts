@@ -13,3 +13,4 @@ export * from "./ai-visibility.schema";
 export * from "./local-seo.schema";
 export * from "./stripe-projects.schema";
 export * from "./agency.schema";
+export * from "./platform.schema";

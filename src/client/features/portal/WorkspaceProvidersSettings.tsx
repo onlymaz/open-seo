@@ -35,6 +35,8 @@ import { Label } from "@/client/components/ui/label";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
+  MODE_LABEL,
+  STATUS_BADGE,
   hasNoPlan,
   lookupUsageText,
 } from "@/client/features/portal/planSummary";
@@ -50,36 +52,6 @@ export const workspaceProviderSummaryQueryOptions = () =>
     queryFn: () => getWorkspaceProviderSummary(),
     staleTime: 30_000,
   });
-
-const STATUS_BADGE: Record<
-  "active" | "trial" | "paused",
-  { label: string; className: string }
-> = {
-  active: {
-    label: "Active",
-    className:
-      "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  },
-  trial: {
-    label: "Trial",
-    className: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  },
-  paused: {
-    label: "Paused",
-    className: "border-destructive/40 bg-destructive/10 text-destructive",
-  },
-};
-
-const MODE_LABEL: Record<
-  "paused" | "byo" | "agency_shared" | "quota_exceeded" | "free_mode",
-  string
-> = {
-  paused: "Paused (Free Mode Only)",
-  byo: "Own DataForSEO Key",
-  agency_shared: "Agency Shared Pool",
-  quota_exceeded: "Monthly Quota Reached",
-  free_mode: "Free Mode Active",
-};
 
 export function WorkspaceProvidersSettings() {
   const queryClient = useQueryClient();

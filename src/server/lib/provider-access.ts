@@ -18,9 +18,7 @@ import { getActiveProviderOrganizationId } from "@/server/lib/dataforseo/workspa
 import {
   getAgencySharedDataforseoKey,
   getWorkspaceByoDataforseoKey,
-  getWorkspaceMonthlyUsage,
   getWorkspacePlanPolicy,
-  incrementWorkspaceMonthlyUsage,
 } from "@/server/portal/workspaceVault";
 
 // How OpenSEO reaches the APIs it calls with a key (DataForSEO, Context.dev).
@@ -69,7 +67,10 @@ async function gatewayFetch(provider: OpenSeoProvider) {
 }
 
 /** A fetch that reaches DataForSEO authenticated, for this deployment / workspace. */
-export async function getDataforseoFetch(): Promise<typeof fetch> {
+export async function getDataforseoFetch(options?: {
+  /** Only set true for idempotent reads where a 5xx proves nothing was billed. */
+  refundQuotaOn5xx?: boolean;
+}): Promise<typeof fetch> {
   if (await isBehindEveryAppGateway()) {
     const providerFetch = await gatewayFetch("dataforseo");
     if (!providerFetch) {
@@ -97,10 +98,24 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
       );
     }
 
-    const byoKey = await getWorkspaceByoDataforseoKey(activeOrgId);
-    if (byoKey) {
-      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
+    if (policy.encryptedDataforseoKey) {
+      const byoKey = await getWorkspaceByoDataforseoKey(activeOrgId);
+      if (!byoKey) {
+        // Fail closed instead of silently falling back to shared agency quota.
+        throw new AppError(
+          "DATAFORSEO_AUTH_FAILED",
+          "Stored BYO DataForSEO key could not be decrypted. Re-save or remove it in Settings → Data & Keys.",
+        );
+      }
+      // BYO credentials bill the customer's own provider account, not shared quota.
       return withAuthorization(`Basic ${byoKey}`);
+    }
+
+    if (policy.status === "past_due") {
+      throw new AppError(
+        "PAYMENT_REQUIRED",
+        "Workspace subscription is past due. Update billing to resume shared data lookups.",
+      );
     }
 
     if (!policy.allowSharedAgencyKey) {
@@ -110,38 +125,72 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
       );
     }
 
-    if (policy.monthlyQuota !== null) {
-      // Loaded here, not at the top: the database module needs the Workers
-      // runtime, which this module (and the audit worker) must not load.
-      const { AuthRepository } =
-        await import("@/server/auth/repositories/AuthRepository");
-      const [usage, members] = await Promise.all([
-        getWorkspaceMonthlyUsage(activeOrgId),
-        AuthRepository.countOrganizationMembers(activeOrgId),
+    const agency = await getAgencySharedDataforseoKey();
+    const tregKey = agency.apiKey
+      ? undefined
+      : await getOptionalEnvValue("TREG_API_TOKEN");
+    if (!agency.apiKey && !tregKey) {
+      throw new AppError(
+        "DATAFORSEO_AUTH_FAILED",
+        "Missing DATAFORSEO_API_KEY or TREG_API_TOKEN.",
+      );
+    }
+
+    // Loaded lazily so workers that never touch the database avoid importing @/db.
+    const [{ AuthRepository }, { TenantPolicyRepository, billingMonthKey }] =
+      await Promise.all([
+        import("@/server/auth/repositories/AuthRepository"),
+        import("@/server/platform/governance/TenantPolicyRepository"),
       ]);
-      const limit = workspaceLookupLimit(policy.monthlyQuota, members);
-      if (limit !== null && usage.usedCalls >= limit) {
+    const limit =
+      policy.monthlyQuota !== null
+        ? workspaceLookupLimit(
+            policy.monthlyQuota,
+            await AuthRepository.countOrganizationMembers(activeOrgId),
+          )
+        : null;
+    const innerFetch = agency.apiKey
+      ? withAuthorization(`Basic ${agency.apiKey}`)
+      : createTregDataforseoFetch(tregKey!);
+    const refundQuotaOn5xx = options?.refundQuotaOn5xx === true;
+
+    // Consume 1 unit right when each HTTP attempt begins (never before a
+    // pre-flight abort), and refund at most that 1 unit on non-abort network
+    // failures or idempotent 5xx responses so retries are never free and never
+    // over-refund prior calls.
+    return async (input, init) => {
+      init?.signal?.throwIfAborted();
+      const month = billingMonthKey();
+      const quota = await TenantPolicyRepository.consumeMonthlyQuotaAtomically({
+        organizationId: activeOrgId,
+        limit,
+        month,
+      });
+      if (!quota.allowed) {
         throw new AppError(
           "INSUFFICIENT_CREDITS",
           "Monthly workspace request quota reached. Upgrade your plan or add your own DataForSEO key.",
         );
       }
-    }
-
-    const agency = await getAgencySharedDataforseoKey();
-    if (agency.apiKey) {
-      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
-      return withAuthorization(`Basic ${agency.apiKey}`);
-    }
-    const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
-    if (tregKey) {
-      await incrementWorkspaceMonthlyUsage(activeOrgId).catch(() => undefined);
-      return createTregDataforseoFetch(tregKey);
-    }
-    throw new AppError(
-      "DATAFORSEO_AUTH_FAILED",
-      "Missing DATAFORSEO_API_KEY or TREG_API_TOKEN.",
-    );
+      try {
+        const response = await innerFetch(input, init);
+        if (refundQuotaOn5xx && response.status >= 500) {
+          await TenantPolicyRepository.releaseMonthlyQuotaAtomically({
+            organizationId: activeOrgId,
+            month,
+          }).catch(() => undefined);
+        }
+        return response;
+      } catch (error) {
+        if (error instanceof TypeError) {
+          await TenantPolicyRepository.releaseMonthlyQuotaAtomically({
+            organizationId: activeOrgId,
+            month,
+          }).catch(() => undefined);
+        }
+        throw error;
+      }
+    };
   }
 
   // A key saved in the portal settings wins; otherwise the deployment's own.

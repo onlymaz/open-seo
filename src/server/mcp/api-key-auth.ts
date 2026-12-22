@@ -5,6 +5,8 @@ import { MCP_OAUTH_SCOPES } from "@/lib/oauth-resource";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { recordMcpAuthorized } from "@/server/features/activation/mcpActivation";
 import { createWorkersOAuthMcpProps, MCP_ROUTE } from "@/server/mcp/context";
+import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeService";
+import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 
 // Stamped server-side at creation by the /api-key/create before hook in
 // lib/auth.ts (and backfilled for older keys by migration), never by the
@@ -108,36 +110,20 @@ export async function handleMcpApiKeyRequest(
     }
 
     const userId = result.key.referenceId;
-
-    // Per-user request throttle. The binding is declared in deploy/alchemy/alchemy.run.ts
-    // (hosted prod only); local dev and self-host run without it and skip
-    // limiting, which is fine single-user. This replaces the better-auth
-    // plugin limiter, whose broken idle-gap window hard-blocked active MCP
-    // clients (see lib/auth-api-key.ts). Cloudflare's counter is per-colo
-    // best-effort, which is all this needs to be: credits bound spend, this
-    // bounds runaway request volume.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as a rate limiter in deploy/alchemy/alchemy.run.ts; absent outside hosted prod
-    const rateLimit = (env as { MCP_RATE_LIMIT?: RateLimit }).MCP_RATE_LIMIT;
-    if (rateLimit) {
-      const { success } = await rateLimit.limit({ key: userId });
-      if (!success) {
-        return apiKeyErrorResponse({
-          code: "RATE_LIMITED",
-          message: "Rate limit exceeded: 5000 requests per minute",
-          details: { tryAgainIn: 60_000 },
-        });
-      }
+    const keyId = result.key.id;
+    if (!keyId) {
+      return apiKeyErrorResponse({
+        code: "FORBIDDEN",
+        message: "This API key is missing a valid identifier.",
+      });
     }
 
     const user = await AuthRepository.getHostedUser(userId);
     if (!user?.email) return apiKeyErrorResponse(null);
 
-    // A key is bound to the organization that was active when it was created
-    // and bills that org. The member row is the authorization fact, re-read
-    // per request so removing a member kills their keys immediately; the role
-    // is never stored on the key. A key with no organization predates the
-    // binding and was not backfilled, so it fails the same way rather than
-    // being rebound to some other org.
+    // Authorize org binding, live membership, and mcp:access scope BEFORE
+    // consuming the shared per-user rate-limit bucket so revoked or REST-only
+    // keys cannot exhaust quota for the user's valid keys.
     const organizationId = apiKeyMetadataSchema.safeParse(result.key.metadata)
       .data?.organizationId;
     const membership = organizationId
@@ -149,6 +135,45 @@ export async function handleMcpApiKeyRequest(
         message:
           "This API key's organization access was revoked. Create a new key in Settings.",
       });
+    }
+
+    const hasMcpScope = await ApiKeyScopeService.hasScope(keyId, "mcp:access", {
+      allowLegacyMcpAccess: true,
+    });
+    if (!hasMcpScope) {
+      return apiKeyErrorResponse({
+        code: "FORBIDDEN",
+        message: "This API key does not have the mcp:access scope.",
+      });
+    }
+
+    // Per-user request throttle. Hosted prod uses Cloudflare's edge binding;
+    // all other auth modes fall back to the persistent SQL-backed bucket so
+    // rate limiting is never silently disabled outside hosted prod.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding is declared as a rate limiter in deploy/alchemy/alchemy.run.ts; absent outside hosted prod
+    const rateLimit = (env as { MCP_RATE_LIMIT?: RateLimit }).MCP_RATE_LIMIT;
+    if (rateLimit) {
+      const { success } = await rateLimit.limit({ key: userId });
+      if (!success) {
+        return apiKeyErrorResponse({
+          code: "RATE_LIMITED",
+          message: "Rate limit exceeded: 5000 requests per minute",
+          details: { tryAgainIn: 60_000 },
+        });
+      }
+    } else {
+      const dbLimit = await RateLimitService.check({
+        bucketKey: `mcp:user:${userId}`,
+        limit: 5000,
+        windowMs: 60_000,
+      });
+      if (!dbLimit.allowed) {
+        return apiKeyErrorResponse({
+          code: "RATE_LIMITED",
+          message: "Rate limit exceeded: 5000 requests per minute",
+          details: { tryAgainIn: dbLimit.retryAfterSeconds * 1000 },
+        });
+      }
     }
 
     // clientId "api_key" satisfies the hosted transport's fail-closed props

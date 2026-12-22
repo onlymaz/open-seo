@@ -16,7 +16,6 @@ import {
   getPortalBrandConfig,
   getSaasPlansConfig,
   getWorkspaceByoDataforseoKey,
-  getWorkspaceMonthlyUsage,
   getWorkspacePlanPolicy,
   isPlatformSuperAdmin,
   portalBrandSchema,
@@ -30,6 +29,7 @@ import {
   type PortalBrandConfig,
   type WorkspacePlanPolicy,
 } from "@/server/portal/workspaceVault";
+import { TenantPolicyRepository } from "@/server/platform/governance/TenantPolicyRepository";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
 // DataForSEO's /appendix/user_data reply, the fields the key check reads.
@@ -241,7 +241,7 @@ export const getWorkspaceProviderSummary = createServerFn({ method: "GET" })
         getFounderUserId: AuthRepository.getFounderUserId,
       }),
       getWorkspacePlanPolicy(context.organizationId),
-      getWorkspaceMonthlyUsage(context.organizationId),
+      TenantPolicyRepository.getMonthlyUsage(context.organizationId),
       getAgencySharedDataforseoKey(),
       getOptionalEnvValue("TREG_API_TOKEN"),
       getOptionalEnvValue("AUTH_MODE"),
@@ -256,11 +256,8 @@ export const getWorkspaceProviderSummary = createServerFn({ method: "GET" })
       monthlyQuota !== null && usage.usedCalls >= monthlyQuota;
 
     let effectiveMode:
-      | "paused"
-      | "byo"
-      | "agency_shared"
-      | "quota_exceeded"
-      | "free_mode" = "free_mode";
+      "paused" | "byo" | "agency_shared" | "quota_exceeded" | "free_mode" =
+      "free_mode";
     if (policy.status === "paused") {
       effectiveMode = "paused";
     } else if (hasByoDataforseoKey) {
@@ -385,7 +382,7 @@ export const getAgencyPortalOverview = createServerFn({ method: "GET" })
       orgs.map(async (org) => {
         const [policy, usage] = await Promise.all([
           getWorkspacePlanPolicy(org.id),
-          getWorkspaceMonthlyUsage(org.id, billingMonth),
+          TenantPolicyRepository.getMonthlyUsage(org.id, billingMonth),
         ]);
         const pendingInviteUrl = org.pendingInvitationId
           ? `${baseUrl}/accept-invitation/${org.pendingInvitationId}`

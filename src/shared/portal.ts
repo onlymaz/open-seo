@@ -36,7 +36,12 @@ export const DEFAULT_PORTAL_BRAND: PortalBrandConfig = {
   allowSelfServeSignup: false,
 };
 
-export const workspaceStatusSchema = z.enum(["active", "trial", "paused"]);
+export const workspaceStatusSchema = z.enum([
+  "active",
+  "trial",
+  "past_due",
+  "paused",
+]);
 export type WorkspaceStatus = z.infer<typeof workspaceStatusSchema>;
 
 export const saasPlanTierSchema = z.object({

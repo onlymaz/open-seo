@@ -51,6 +51,14 @@ import {
   requestPrivacyChoices,
 } from "@/shared/privacy-choices";
 import { markMcpConnected } from "@/server/features/activation/mcpActivation";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { apikey as apikeyTable } from "@/db/schema";
+import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeService";
+import {
+  AuditLogService,
+  extractClientIp,
+} from "@/server/platform/governance/AuditLogService";
 import { assertNotScheduledForDeletion } from "@/server/account-deletion/signInBlock";
 import { claimGuestFromCookie } from "@/server/auth/guest-accounts";
 import { RETURNING_BROWSER_COOKIE } from "@/server/auth/guest-cookies";
@@ -76,10 +84,100 @@ const hostedBaseUrlSchema = z
   }, "BETTER_AUTH_URL must use https or a loopback host");
 
 const createdApiKeySchema = z.object({
+  id: z.string().optional(),
   referenceId: z.string(),
   // Bound by the api-key/create before hook.
   metadata: z.looseObject({ organizationId: z.string().min(1) }),
 });
+
+const pendingApiKeyDeletes = new WeakMap<
+  Request,
+  { keyId: string; userId: string; organizationId: string | null }
+>();
+
+const apiKeyDeleteSuccessSchema = z.object({ success: z.literal(true) });
+const apiKeyOrgMetadataSchema = z.looseObject({
+  organizationId: z.string().min(1),
+});
+
+function parseStoredApiKeyOrgId(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = apiKeyOrgMetadataSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data.organizationId : null;
+  } catch {
+    return null;
+  }
+}
+
+async function capturePendingApiKeyDelete(
+  request: Request | undefined,
+  body: unknown,
+  resolveSession: () => Promise<{ user: { id: string } } | null>,
+) {
+  const parsedBody = z.object({ keyId: z.string().min(1) }).safeParse(body);
+  if (!request || !parsedBody.success) return;
+  const session = await resolveSession();
+  if (!session) return;
+  const [target] = await db
+    .select({
+      referenceId: apikeyTable.referenceId,
+      metadata: apikeyTable.metadata,
+    })
+    .from(apikeyTable)
+    .where(eq(apikeyTable.id, parsedBody.data.keyId))
+    .limit(1);
+  if (target && target.referenceId === session.user.id) {
+    pendingApiKeyDeletes.set(request, {
+      keyId: parsedBody.data.keyId,
+      userId: session.user.id,
+      organizationId: parseStoredApiKeyOrgId(target.metadata),
+    });
+  }
+}
+
+async function recordApiKeyDeleteAudit(
+  request: Request | undefined,
+  returned: unknown,
+) {
+  const deleted = apiKeyDeleteSuccessSchema.safeParse(returned);
+  const pending = request ? pendingApiKeyDeletes.get(request) : undefined;
+  if (request) pendingApiKeyDeletes.delete(request);
+  if (!deleted.success || !pending) return;
+  await AuditLogService.record({
+    organizationId: pending.organizationId,
+    actorUserId: pending.userId,
+    action: "api_key.revoked",
+    resourceType: "api_key",
+    resourceId: pending.keyId,
+    ip: extractClientIp(request),
+  }).catch((error: unknown) => {
+    console.error("[audit-log] api_key.revoked failed:", error);
+  });
+}
+
+async function recordApiKeyCreateAudit(
+  request: Request | undefined,
+  created: z.infer<typeof createdApiKeySchema>,
+) {
+  if (created.id) {
+    await ApiKeyScopeService.setScopesForKey(created.id, ["mcp:access"]).catch(
+      (error: unknown) => {
+        console.error("[api-key-scopes] default stamp failed:", error);
+      },
+    );
+  }
+  await AuditLogService.record({
+    organizationId: created.metadata.organizationId,
+    actorUserId: created.referenceId,
+    action: "api_key.created",
+    resourceType: "api_key",
+    resourceId: created.id ?? null,
+    ip: extractClientIp(request),
+  }).catch((error: unknown) => {
+    console.error("[audit-log] api_key.created failed:", error);
+  });
+}
 
 // The member row /organization/leave returns once it has been deleted.
 const leftMemberSchema = z.object({
@@ -331,6 +429,12 @@ function createAuth() {
         // of OAuth's authorize step. Not on each /mcp request: isolates share
         // no memory, so every one would re-send it and hit Loops' team-wide
         // rate limit.
+        if (ctx.path === "/api-key/delete") {
+          await capturePendingApiKeyDelete(ctx.request, ctx.body, () =>
+            getSessionFromCtx(ctx, { disableCookieCache: true }),
+          );
+          return;
+        }
         if (ctx.path !== "/api-key/create") return;
         // A server-side auth.api.createApiKey call (no request, no headers) is
         // trusted code that names the user and stamps metadata itself: the
@@ -377,9 +481,23 @@ function createAuth() {
               left.data.userId,
               left.data.organizationId,
             );
+            await AuditLogService.record({
+              organizationId: left.data.organizationId,
+              actorUserId: left.data.userId,
+              action: "organization.member_left",
+              resourceType: "organization",
+              resourceId: left.data.organizationId,
+              ip: extractClientIp(ctx.request),
+            }).catch((error: unknown) => {
+              console.error("[audit-log] member_left failed:", error);
+            });
             if (isHostedAuthMode(env.AUTH_MODE))
               await scheduleTeamPlanSeatSync(left.data.organizationId);
           }
+          return;
+        }
+        if (ctx.path === "/api-key/delete") {
+          await recordApiKeyDeleteAudit(ctx.request, ctx.context.returned);
           return;
         }
         // Marked when the user creates an MCP API key, the API-key counterpart
@@ -390,6 +508,7 @@ function createAuth() {
         const created = createdApiKeySchema.safeParse(ctx.context.returned);
         if (!created.success) return;
         const { referenceId, metadata } = created.data;
+        await recordApiKeyCreateAudit(ctx.request, created.data);
         const user = await AuthRepository.getHostedUser(referenceId);
         if (!user) return;
         await markMcpConnected({

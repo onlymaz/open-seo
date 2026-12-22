@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   getHostedUser: vi.fn(),
   getMembership: vi.fn(),
   recordMcpAuthorized: vi.fn(),
+  hasScope: vi.fn(),
+  checkRateLimit: vi.fn(),
   handleAuthenticatedOpenSeoMcpRequest:
     vi.fn<typeof handleAuthenticatedOpenSeoMcpRequest>(),
 }));
@@ -38,6 +40,14 @@ vi.mock("@/server/mcp/transport", () => ({
     mocks.handleAuthenticatedOpenSeoMcpRequest,
 }));
 
+vi.mock("@/server/platform/governance/ApiKeyScopeService", () => ({
+  ApiKeyScopeService: { hasScope: mocks.hasScope },
+}));
+
+vi.mock("@/server/platform/governance/RateLimitService", () => ({
+  RateLimitService: { check: mocks.checkRateLimit },
+}));
+
 import { handleMcpApiKeyRequest } from "@/server/mcp/api-key-auth";
 
 const env = {};
@@ -55,7 +65,11 @@ function request(headers?: HeadersInit, method = "POST") {
 const boundKey = {
   valid: true,
   error: null,
-  key: { referenceId: "user-1", metadata: { organizationId: "org-1" } },
+  key: {
+    id: "key-1",
+    referenceId: "user-1",
+    metadata: { organizationId: "org-1" },
+  },
 };
 
 describe("handleMcpApiKeyRequest", () => {
@@ -66,6 +80,14 @@ describe("handleMcpApiKeyRequest", () => {
     });
     mocks.getMembership.mockResolvedValue({ role: "owner" });
     mocks.recordMcpAuthorized.mockResolvedValue(undefined);
+    mocks.hasScope.mockResolvedValue(true);
+    mocks.checkRateLimit.mockResolvedValue({
+      allowed: true,
+      limit: 5000,
+      remaining: 4999,
+      resetAtMs: Date.now() + 60_000,
+      retryAfterSeconds: 60,
+    });
     mocks.handleAuthenticatedOpenSeoMcpRequest.mockResolvedValue(
       new Response("mcp response"),
     );
@@ -190,6 +212,63 @@ describe("handleMcpApiKeyRequest", () => {
     await expect(response?.json()).resolves.toMatchObject({
       error: "rate_limited",
     });
+    expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when persistent SQL rate limiter denies outside hosted prod", async () => {
+    mocks.verifyApiKey.mockResolvedValue(boundKey);
+    mocks.checkRateLimit.mockResolvedValue({
+      allowed: false,
+      limit: 5000,
+      remaining: 0,
+      resetAtMs: Date.now() + 12_000,
+      retryAfterSeconds: 12,
+    });
+
+    const response = await handleMcpApiKeyRequest(
+      request({ "x-api-key": "oseo_limited" }),
+      env,
+      ctx,
+    );
+
+    expect(response?.status).toBe(429);
+    expect(response?.headers.get("Retry-After")).toBe("12");
+    expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when an explicitly scoped key lacks mcp:access", async () => {
+    mocks.verifyApiKey.mockResolvedValue(boundKey);
+    mocks.hasScope.mockResolvedValue(false);
+
+    const response = await handleMcpApiKeyRequest(
+      request({ "x-api-key": "oseo_rest_only" }),
+      env,
+      ctx,
+    );
+
+    expect(response?.status).toBe(403);
+    expect(mocks.hasScope).toHaveBeenCalledWith("key-1", "mcp:access", {
+      allowLegacyMcpAccess: true,
+    });
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when verifyApiKey returns a key without an id", async () => {
+    mocks.verifyApiKey.mockResolvedValue({
+      valid: true,
+      error: null,
+      key: { referenceId: "user-1", metadata: { organizationId: "org-1" } },
+    });
+
+    const response = await handleMcpApiKeyRequest(
+      request({ "x-api-key": "oseo_no_id" }),
+      env,
+      ctx,
+    );
+
+    expect(response?.status).toBe(403);
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
     expect(mocks.handleAuthenticatedOpenSeoMcpRequest).not.toHaveBeenCalled();
   });
 
