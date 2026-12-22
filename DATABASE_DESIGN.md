@@ -39,13 +39,15 @@ Added in `src/db/platform.schema.ts` and `src/db/pg/platform.schema.ts` (`drizzl
 - `tenant_monthly_usage`: atomic monthly counter (`organization_id`, `month` composite PK, `used_calls`, `last_call_at`, `updated_at`) eliminating KV read-modify-write races
 - `rate_limit_buckets`: persistent SQL-backed fixed-window rate limiter (`bucket_key`, `window_start_ms` composite PK, `count`, `expires_at_ms` indexed; purged daily in `src/server.ts`)
 
-### Phase 2 — Unified Tasks, Provenance & Webhooks
+### Phase 2 — Unified Tasks, Provenance & Webhooks (Implemented)
 
-- `tasks`: `id`, `organization_id`, `product`, `input_schema_version`, `status`, `idempotency_key`, `retry_count`, `cost_estimate_credits`, `actual_cost_credits`, `provider_cost_usd`, `result_reference`, `error_code`, `created_at`, `started_at`, `completed_at` (unique `(organization_id, idempotency_key)`)
-- `task_events`: append-only state transitions (`task_id`, `from_status`, `to_status`, `reason`, `actor`, `created_at`)
-- `task_attempts`: per-attempt provider/worker execution log (`task_id`, `attempt_no`, `provider_id`, `http_status`, `error_code`, `latency_ms`, `provider_cost_usd`, `started_at`, `ended_at`)
-- `datasets` (provenance metadata linked to results/observations): `id`, `source_id`, `collection_method`, `observed_at`, `retrieved_at`, `geography`, `language`, `freshness_ttl_seconds`, `confidence`, `license_class`, `retention_policy`, `transformation_version`, `raw_r2_key`
-- `webhook_endpoints` & `webhook_deliveries`: outbound signed webhooks, delivery status, retry count, DLQ flag
+Added in `src/db/tasks.schema.ts` and `src/db/pg/tasks.schema.ts` (`drizzle/sqlite/0077_silky_domino.sql`, `drizzle/pg/0055_nostalgic_king_cobra.sql`; 76 tables total, `schema-parity.test.ts` 389/389):
+
+- `tasks`: `id`, `organization_id`, `project_id`, `product`, `input_schema_version`, `status`, `idempotency_key`, `input_json`, `retry_count`, `max_retries`, `cost_estimate_credits`, `actual_cost_credits`, `provider_id`, `provider_cost_usd_micros`, `result_reference`, `dataset_id`, `error_code`, `error_message`, `created_at`, `started_at`, `completed_at`, `updated_at` (partial unique `(organization_id, idempotency_key)`)
+- `task_events`: append-only state transitions (`task_id`, `from_status`, `to_status`, `reason`, `actor`, `metadata_json`, `created_at`)
+- `task_attempts`: per-attempt provider/worker telemetry (`task_id`, `attempt_no`, `provider_id`, `http_status`, `error_code`, `latency_ms`, `provider_cost_usd_micros`, `started_at`, `ended_at`)
+- `datasets` (provenance metadata): `id`, `organization_id`, `source_id`, `collection_method`, `observed_at`, `retrieved_at`, `geography`, `language`, `freshness_ttl_seconds`, `confidence`, `license_class`, `retention_policy`, `transformation_version`, `raw_r2_key`, `created_at`
+- `webhook_endpoints` & `webhook_deliveries`: encrypted HMAC secrets with 24h overlap rotation, atomic claim leases, exponential backoff + jitter retries, and DLQ status
 
 ### Phase 4 — Ledger-First Billing & Unit Economics
 

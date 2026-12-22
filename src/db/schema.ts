@@ -15,6 +15,7 @@ import * as sqliteLocalSeo from "./local-seo.schema";
 import * as sqliteStripeProjects from "./stripe-projects.schema";
 import * as sqliteAgency from "./agency.schema";
 import * as sqlitePlatform from "./platform.schema";
+import * as sqliteTasks from "./tasks.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -31,6 +32,7 @@ import * as pgLocalSeo from "./pg/local-seo.schema";
 import * as pgStripeProjects from "./pg/stripe-projects.schema";
 import * as pgAgency from "./pg/agency.schema";
 import * as pgPlatform from "./pg/platform.schema";
+import * as pgTasks from "./pg/tasks.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -57,7 +59,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteLocalSeo &
   typeof sqliteStripeProjects &
   typeof sqliteAgency &
-  typeof sqlitePlatform;
+  typeof sqlitePlatform &
+  typeof sqliteTasks;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -78,6 +81,7 @@ const runtimeSchema =
         ...pgStripeProjects,
         ...pgAgency,
         ...pgPlatform,
+        ...pgTasks,
       }
     : {
         ...sqliteApp,
@@ -96,6 +100,7 @@ const runtimeSchema =
         ...sqliteStripeProjects,
         ...sqliteAgency,
         ...sqlitePlatform,
+        ...sqliteTasks,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -172,4 +177,10 @@ export const {
   tenantPolicies,
   tenantMonthlyUsage,
   rateLimitBuckets,
+  tasks,
+  taskEvents,
+  taskAttempts,
+  datasets,
+  webhookEndpoints,
+  webhookDeliveries,
 } = schema;

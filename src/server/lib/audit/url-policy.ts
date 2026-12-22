@@ -124,6 +124,7 @@ function ipv6Cidr(base: string, prefix: number): [bigint, bigint] {
 
 const BLOCKED_IPV6_CIDRS: ReadonlyArray<[bigint, bigint]> = [
   ipv6Cidr("::", 96),
+  ipv6Cidr("::ffff:0:0", 96),
   ipv6Cidr("::ffff:0:0:0", 96),
   ipv6Cidr("64:ff9b::", 96),
   ipv6Cidr("64:ff9b:1::", 48),

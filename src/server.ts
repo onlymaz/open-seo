@@ -220,6 +220,34 @@ async function handleAppRequest(
     }
   }
 
+  if (pathname === "/v1" || pathname.startsWith("/v1/")) {
+    return import("@/server/api/v1/router").then(
+      async ({ handlePublicApiV1Request }) => {
+        const response = await handlePublicApiV1Request(publicRequest);
+        return (
+          response ??
+          new Response(
+            JSON.stringify({
+              error: {
+                code: "TASK_NOT_FOUND",
+                message: "Unknown API route.",
+                retryable: false,
+                request_id: `req_${crypto.randomUUID()}`,
+              },
+            }),
+            {
+              status: 404,
+              headers: {
+                "content-type": "application/json; charset=utf-8",
+                "x-content-type-options": "nosniff",
+              },
+            },
+          )
+        );
+      },
+    );
+  }
+
   if (pathname === "/api/ai-visibility/download") {
     return import("@/server/features/ai-visibility/services/aiVisibilityExport").then(
       ({ handleAiVisibilityDownload }) =>
@@ -364,6 +392,20 @@ export default {
     // the organization that owns the tracker, which every gateway call the
     // run makes names (gateway-attribution.ts).
     const checks = await Promise.allSettled([
+      withPgClient(async () => {
+        const { WebhookService } =
+          await import("@/server/platform/webhooks/WebhookService");
+        const dispatched = await WebhookService.dispatchDueDeliveries({
+          limit: 20,
+        });
+        if (
+          dispatched.delivered > 0 ||
+          dispatched.retried > 0 ||
+          dispatched.dlq > 0
+        ) {
+          console.log("[webhooks] dispatch tick", dispatched);
+        }
+      }),
       withPgClient(() => runScheduledRankChecks(env)),
       withPgClient(async () => {
         const { runScheduledAiVisibility } =

@@ -1,7 +1,7 @@
 # Public API Specification (`API_SPECIFICATION.md`)
 
 **Date:** 2026-12-22  
-**Status:** Design contract for Phase 2 (no `/v1/*` REST routes are implemented yet; existing surfaces are TanStack Start RPC and `/mcp`).
+**Status:** First-party Phase 2 routes implemented under `src/server/api/v1/` (mounted at `/v1/*` in `src/server.ts`, with live OpenAPI 3.1.0 at `GET /v1/openapi.json`). Third-party vendor routes remain fail-closed (`403 PERMISSION_DENIED`) pending Gate F.
 
 ## 1. Conventions
 

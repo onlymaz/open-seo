@@ -505,6 +505,10 @@ function createAuth() {
         // no memory, so every one would re-send it and hit Loops' team-wide
         // rate limit.
         if (ctx.path !== "/api-key/create") return;
+        // Skip default MCP stamping, audit rows, and telemetry for trusted
+        // server-side createApiKey() calls (e.g., /v1/auth/api-keys, Stripe Projects),
+        // which manage their own scopes and audit records explicitly.
+        if (!ctx.request && !ctx.headers) return;
         const created = createdApiKeySchema.safeParse(ctx.context.returned);
         if (!created.success) return;
         const { referenceId, metadata } = created.data;

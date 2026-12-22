@@ -66,19 +66,49 @@ export async function resolveTarget(value, resolver = lookup) {
     throw new Error("Target resolves to a non-public address");
   return { url, address: addresses[0] };
 }
-// Forward only crawler headers. Never leak gateway credentials, cookies, or
-// authorization headers to the target. Caller matches signatures to each host.
-export function upstreamHeaders(incoming, url) {
+const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+
+// Forward only explicitly allowlisted headers. Never leak gateway credentials,
+// cookies, or authorization headers to the target.
+export function upstreamHeaders(incoming, url, method = "GET") {
   const headers = {
     "user-agent": incoming["user-agent"] ?? "OpenSEO-Audit/1.0",
     accept: incoming.accept ?? "*/*",
     "accept-encoding": "identity",
   };
+  if (method === "POST") {
+    for (const name of [
+      "content-type",
+      "x-webhook-id",
+      "x-timestamp",
+      "x-signature",
+    ]) {
+      if (incoming[name]) headers[name] = incoming[name];
+    }
+  }
   if (url.protocol === "https:") {
     for (const name of ["signature", "signature-input", "signature-agent"])
       if (incoming[name]) headers[name] = incoming[name];
   }
   return headers;
+}
+
+function readBoundedBody(incoming, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let bytes = 0;
+    incoming.on("data", (chunk) => {
+      bytes += chunk.length;
+      if (bytes > limit) {
+        reject(new Error("Request body too large"));
+        incoming.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    incoming.on("end", () => resolve(Buffer.concat(chunks)));
+    incoming.on("error", reject);
+  });
 }
 
 export function createGateway(secret) {
@@ -97,7 +127,7 @@ export function createGateway(secret) {
       response.writeHead(404).end();
       return;
     }
-    if (!["GET", "HEAD"].includes(incoming.method)) {
+    if (!["GET", "HEAD", "POST"].includes(incoming.method)) {
       response.writeHead(405).end();
       return;
     }
@@ -118,6 +148,12 @@ export function createGateway(secret) {
       const { url, address } = await resolveTarget(
         incoming.headers["x-crawl-url"],
       );
+      const body =
+        incoming.method === "POST"
+          ? await readBoundedBody(incoming, MAX_REQUEST_BODY_BYTES)
+          : null;
+      const headers = upstreamHeaders(incoming.headers, url, incoming.method);
+      if (body) headers["content-length"] = String(body.length);
       const upstream = (url.protocol === "https:" ? httpsRequest : httpRequest)(
         url,
         {
@@ -126,7 +162,7 @@ export function createGateway(secret) {
           autoSelectFamily: false,
           lookup: (_hostname, _options, callback) =>
             callback(null, address.address, address.family),
-          headers: upstreamHeaders(incoming.headers, url),
+          headers,
           signal: AbortSignal.timeout(30_000),
         },
         (result) => {
@@ -164,7 +200,8 @@ export function createGateway(secret) {
           response.writeHead(502).end("Crawl fetch failed");
         else response.destroy();
       });
-      upstream.end();
+      if (body && body.length > 0) upstream.end(body);
+      else upstream.end();
     } catch {
       response.writeHead(403).end("Crawl target is not allowed");
     }
