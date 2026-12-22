@@ -6,20 +6,10 @@ import { encryptPortalSecret } from "@/server/portal/workspaceVault";
 import { assertAllowedWebhookUrl } from "./webhookCrypto";
 import { dispatchDueDeliveries } from "./webhookDispatcher";
 
+import { WEBHOOK_EVENT_TYPES, type WebhookEventType } from "@/shared/webhooks";
+
 export { signWebhookPayload } from "./webhookCrypto";
-
-export const WEBHOOK_EVENT_TYPES = [
-  "task.queued",
-  "task.running",
-  "task.succeeded",
-  "task.partially_succeeded",
-  "task.failed",
-  "task.cancelled",
-  "site_audit.completed",
-  "site_audit.failed",
-] as const;
-
-export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+export { WEBHOOK_EVENT_TYPES, type WebhookEventType };
 
 const MAX_ENDPOINTS_PER_ORG = 25;
 

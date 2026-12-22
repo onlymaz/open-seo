@@ -24,14 +24,14 @@
 
 ## 2. Platform & Commercial Capabilities
 
-| Capability                                       | Current Status            | Notes                                                                                                                           |
-| ------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Auth & multi-tenant orgs                         | **Implemented & Tested**  | Better Auth (`hosted`/`password`), `everyapp`, `cloudflare_access`, `local_noauth`; org roles & negative MCP isolation E2E test |
-| Public REST API (`/v1/*`) & OpenAPI 3.1          | **Missing**               | Only TanStack RPC and `/mcp` exist today                                                                                        |
-| Scoped API keys (beyond `/mcp`)                  | **Partial**               | Better Auth `oseo_` keys exist for `/mcp` with fixed full scopes                                                                |
-| Persistent API rate limiting (all modes)         | **Partial**               | Cloudflare `MCP_RATE_LIMIT` exists for hosted prod `/mcp` only                                                                  |
-| Async `Task` contract API                        | **Partial**               | Internal Workflows exist; no public `tasks` / `task_events` / `idempotency_records` tables or API                               |
-| Outbound customer webhooks                       | **Missing**               | Only inbound Autumn/Svix webhooks exist                                                                                         |
-| Append-only `credit_ledger` & reconciliation     | **Missing / Partial**     | Hosted billing uses external Autumn + `billing_customer_status`; non-hosted uses KV counter                                     |
-| Customer dashboard & `/admin`                    | **Implemented / Partial** | Dashboard, billing, settings, `/admin` exist; missing API key scope UI, developer portal, sandbox, gross-margin ops view        |
-| `audit_logs` table (sensitive admin/API actions) | **Missing**               | Needed in Phase 1                                                                                                               |
+| Capability                                       | Current Status            | Notes                                                                                                                                                                  |
+| ------------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth & multi-tenant orgs                         | **Implemented & Tested**  | Better Auth (`hosted`/`password`), `everyapp`, `cloudflare_access`, `local_noauth`; org roles & negative MCP isolation E2E test                                        |
+| Public REST API (`/v1/*`) & OpenAPI 3.1          | **Implemented & Tested**  | Phase 2 ships `/v1/account*`, `/v1/auth/api-keys`, `/v1/site-audits*`, `/v1/tasks/*`, `/v1/webhooks*`, `/v1/openapi.json`; vendor endpoints fail-closed pending Gate F |
+| Scoped API keys (beyond `/mcp`)                  | **Implemented & Tested**  | `api_key_scopes` with `__explicit_empty__` sentinel, subset attenuation on `/v1/auth/api-keys`, and interactive scope editor in `/developers`                          |
+| Persistent API rate limiting (all modes)         | **Implemented & Tested**  | SQL `rate_limit_buckets` across all auth modes + daily cron expiry purge (`src/server.ts`)                                                                             |
+| Async `Task` contract API                        | **Implemented & Tested**  | `tasks`, `task_events`, `task_attempts`, `datasets` provenance + idempotency payload matching (`v1.test.ts`)                                                           |
+| Outbound customer webhooks                       | **Implemented & Tested**  | HMAC-SHA256 signing, 24h overlap rotation, atomic claim lease, SSRF-safe `crawl-gateway.mjs` POST support, DLQ + `/admin` retry (`WebhookService.test.ts`)             |
+| Append-only `credit_ledger` & reconciliation     | **Missing / Partial**     | Hosted billing uses external Autumn + `billing_customer_status`; Phase 4 implements local `credit_ledger`                                                              |
+| Customer dashboard & `/admin`                    | **Implemented / Partial** | Phase 3 added `/developers` portal (live OpenAPI 3.1 viewer, scope editor, webhooks, tasks) and `/admin` `Platform Ops` tab (providers, DLQ retry, audit logs)         |
+| `audit_logs` table (sensitive admin/API actions) | **Implemented & Tested**  | Append-only `audit_logs` with HMAC IP hashing, secret/value redaction, and `/admin` viewer                                                                             |

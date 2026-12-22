@@ -376,4 +376,12 @@ export const TaskService = {
       .where(eq(taskEvents.taskId, taskId))
       .orderBy(desc(taskEvents.createdAt), desc(taskEvents.id));
   },
+
+  async listAllTasks(limit = 100): Promise<TaskRow[]> {
+    return db
+      .select()
+      .from(tasks)
+      .orderBy(desc(tasks.createdAt), desc(tasks.id))
+      .limit(Math.min(Math.max(limit, 1), 250));
+  },
 };

@@ -48,7 +48,12 @@ New and updated regression tests added on `feat/platform-gate-a`:
 - Independent Phase 2 security review (`88427a8e-816b-4f42-8e08-58c780034d63`) findings fixed: standalone `crawl-gateway.mjs` POST webhook support (bounded 256 KiB body + allowlisted headers), subset scope attenuation on `POST /v1/auth/api-keys`, server-side `hooks.after` guard in `auth.ts`, atomic webhook claim lease + rotation CAS + fresh signing timestamp + `lastHttpStatus`, atomic `transitionTask` returning `{ task, transitioned }`, cancel-before-remove protecting completed audits, idempotency payload-mismatch `409` + length cap, pre-auth IP rate limit, tenant policy enforcement on mutations, public DTO sanitization, exact Gate F base-path matching, security headers on `/v1/*`, and `private, no-store` OpenAPI cache header.
 - `pnpm run test:standalone:gateway` (4/4), `v1.test.ts` (7/7), `url-policy.test.ts`, `chatgpt-sign-in.test.ts`, `schema-parity.test.ts`: **429/429 passed**.
 
-## 6. Not Run Yet / Required Test Layers Before Production
+## 6. Phase 3 Developer Portal & Admin Ops Verification
+
+- Implemented `/developers` (`DeveloperPortal`, `OpenApiReference`, `WebhooksPanel`), `/settings` tab link, `src/serverFunctions/platform.ts`, and `/admin` `Platform Ops` tab (`AdminOpsPanel`).
+- Verified `types:check`, `oxlint . --type-aware`, `knip`, and `pnpm run build` (all 4 bundles including regenerated `routeTree.gen.ts`).
+
+## 7. Not Run Yet / Required Test Layers Before Production
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

@@ -25,6 +25,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAiRouteImport } from './routes/_app/ai'
 import { Route as AppBillingRouteImport } from './routes/_app/billing'
+import { Route as AppDevelopersRouteImport } from './routes/_app/developers'
 import { Route as AppPlansRouteImport } from './routes/_app/plans'
 import { Route as AppProjectsRouteImport } from './routes/_app/projects'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -172,6 +173,11 @@ const AppAiRoute = AppAiRouteImport.update({
 const AppBillingRoute = AppBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppDevelopersRoute = AppDevelopersRouteImport.update({
+  id: '/developers',
+  path: '/developers',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppPlansRoute = AppPlansRouteImport.update({
@@ -557,6 +563,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/ai': typeof AppAiRoute
   '/billing': typeof AppBillingRoute
+  '/developers': typeof AppDevelopersRoute
   '/plans': typeof AppPlansRoute
   '/projects': typeof AppProjectsRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -641,6 +648,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/ai': typeof AppAiRoute
   '/billing': typeof AppBillingRoute
+  '/developers': typeof AppDevelopersRoute
   '/plans': typeof AppPlansRoute
   '/projects': typeof AppProjectsRoute
   '/support': typeof AppSupportRoute
@@ -722,6 +730,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/ai': typeof AppAiRoute
   '/_app/billing': typeof AppBillingRoute
+  '/_app/developers': typeof AppDevelopersRoute
   '/_app/plans': typeof AppPlansRoute
   '/_app/projects': typeof AppProjectsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
@@ -809,6 +818,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/billing'
+    | '/developers'
     | '/plans'
     | '/projects'
     | '/settings'
@@ -893,6 +903,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/billing'
+    | '/developers'
     | '/plans'
     | '/projects'
     | '/support'
@@ -973,6 +984,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/ai'
     | '/_app/billing'
+    | '/_app/developers'
     | '/_app/plans'
     | '/_app/projects'
     | '/_app/settings'
@@ -1191,6 +1203,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/billing'
       preLoaderRoute: typeof AppBillingRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/developers': {
+      id: '/_app/developers'
+      path: '/developers'
+      fullPath: '/developers'
+      preLoaderRoute: typeof AppDevelopersRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/plans': {
@@ -1826,6 +1845,7 @@ interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAiRoute: typeof AppAiRoute
   AppBillingRoute: typeof AppBillingRoute
+  AppDevelopersRoute: typeof AppDevelopersRoute
   AppPlansRoute: typeof AppPlansRoute
   AppProjectsRoute: typeof AppProjectsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -1841,6 +1861,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAiRoute: AppAiRoute,
   AppBillingRoute: AppBillingRoute,
+  AppDevelopersRoute: AppDevelopersRoute,
   AppPlansRoute: AppPlansRoute,
   AppProjectsRoute: AppProjectsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,

@@ -60,6 +60,7 @@ import {
 import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 import type { SaasPlanTier, WorkspaceStatus } from "@/shared/portal";
 
+import { AdminOpsPanel } from "@/client/features/portal/AdminOpsPanel";
 import { workspaceLookupLimit, workspaceStatusSchema } from "@/shared/portal";
 type PortalOverview = Awaited<ReturnType<typeof getAgencyPortalOverview>>;
 type WorkspaceRow = PortalOverview["workspaces"][number];
@@ -711,6 +712,7 @@ export function SaasAdminDashboard() {
             <TabsTrigger value="plans">Pricing Plans</TabsTrigger>
             <TabsTrigger value="brand">Branding &amp; Sign-Up</TabsTrigger>
             <TabsTrigger value="api">Agency API Pool</TabsTrigger>
+            <TabsTrigger value="ops">Platform Ops</TabsTrigger>
           </TabsList>
 
           <TabsContent value="customers" className="space-y-6">
@@ -1178,6 +1180,10 @@ export function SaasAdminDashboard() {
                 ) : null}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="ops">
+            <AdminOpsPanel />
           </TabsContent>
         </Tabs>
       </div>

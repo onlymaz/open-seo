@@ -21,6 +21,7 @@ function SettingsLayout() {
   const tabs = [
     { to: "/settings" as const, label: "Personal", exact: true },
     { to: "/settings/providers" as const, label: "Data & Keys" },
+    { to: "/developers" as const, label: "Developers" },
     ...(portalSummary?.isSuperAdmin
       ? [{ to: "/settings/portal" as const, label: "Agency Portal" }]
       : []),
