@@ -290,9 +290,37 @@ export async function handleAutoReloadWebhook(payload: unknown) {
   }
   const { type, data } = parsed.data;
   const organizationId = data.customer_id;
-  const at = parsed.data.occurred_at ?? Date.now();
+  // Normalize seconds vs milliseconds (1e11 ms is year 1973; 1e11 s is year 5138).
+  const rawOccurredAt = parsed.data.occurred_at;
+  const occurredAt =
+    rawOccurredAt === undefined
+      ? undefined
+      : rawOccurredAt < 1e11
+        ? rawOccurredAt * 1000
+        : rawOccurredAt;
+  const at = occurredAt ?? Date.now();
+
+  // Read metadata directly so ordering still holds even if autoTopups control
+  // is absent. Full failed-after-succeeded watermarking waits for Phase 4's
+  // payment_events ledger.
+  const isOlderThanCurrentFailure = async () => {
+    if (occurredAt === undefined) return false;
+    const customer = await autumn.customers.get({ customerId: organizationId });
+    const rawFailure: unknown =
+      customer.metadata?.[AUTO_RELOAD_FAILURE_METADATA_KEY];
+    if (
+      typeof rawFailure !== "object" ||
+      rawFailure === null ||
+      !("at" in rawFailure) ||
+      typeof rawFailure.at !== "number"
+    ) {
+      return false;
+    }
+    return occurredAt < rawFailure.at;
+  };
 
   if (type === "billing.auto_topup_succeeded") {
+    if (await isOlderThanCurrentFailure()) return;
     // The card works again: a notice from before this reload is stale.
     await autumn.customers.update({
       customerId: organizationId,
@@ -308,14 +336,22 @@ export async function handleAutoReloadWebhook(payload: unknown) {
   }
 
   const reason = data.reason ?? "unknown";
-  await captureServerEvent({
-    distinctId: organizationId,
-    event: "billing:auto_reload_failed",
-    organizationId,
-    properties: { reason, decline_code: data.error?.decline_code },
-  });
-  if (WAIT_REASONS.has(reason)) return;
+  if (WAIT_REASONS.has(reason)) {
+    await captureServerEvent({
+      distinctId: organizationId,
+      event: "billing:auto_reload_failed",
+      organizationId,
+      properties: { reason, decline_code: data.error?.decline_code },
+    });
+    return;
+  }
   if (reason === "purchase_limit_reached") {
+    await captureServerEvent({
+      distinctId: organizationId,
+      event: "billing:auto_reload_failed",
+      organizationId,
+      properties: { reason, decline_code: data.error?.decline_code },
+    });
     // The backstop on reload count, which the budget keeps out of reach.
     // Reportable, but nothing the customer can fix.
     console.error("[billing] auto-reload hit its purchase backstop", {
@@ -324,11 +360,18 @@ export async function handleAutoReloadWebhook(payload: unknown) {
     return;
   }
 
+  if (await isOlderThanCurrentFailure()) return;
   // Every other reason stops the credits, so every other reason is shown;
   // only card problems are the customer's to fix.
   await autumn.customers.update({
     customerId: organizationId,
     metadata: { [AUTO_RELOAD_FAILURE_METADATA_KEY]: { reason, at } },
+  });
+  await captureServerEvent({
+    distinctId: organizationId,
+    event: "billing:auto_reload_failed",
+    organizationId,
+    properties: { reason, decline_code: data.error?.decline_code },
   });
   if (!AUTO_RELOAD_CARD_FAILURE_REASONS.has(reason)) {
     console.error("[billing] auto-reload failed", {

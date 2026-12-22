@@ -48,9 +48,10 @@ vi.mock("@/server/lib/r2-cache", () => ({
   }),
 }));
 
-const publicFetchMock = vi.fn<(url: string) => Promise<Response>>();
+const publicFetchMock =
+  vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 vi.mock("@/server/lib/public-fetch", () => ({
-  publicFetch: (url: string) => publicFetchMock(url),
+  publicFetch: (url: string, init?: RequestInit) => publicFetchMock(url, init),
 }));
 
 vi.mock("@/server/lib/ahrefsDr", () => ({
@@ -85,7 +86,14 @@ beforeEach(() => {
   publicFetchMock.mockReset();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })),
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input instanceof Request ? input.url : input).includes("dns-query")
+        ? Response.json({
+            Status: 0,
+            Answer: [{ type: 1, data: "93.184.216.34" }],
+          })
+        : Response.json({}),
+    ),
   );
 });
 
@@ -309,43 +317,26 @@ describe("freeBacklinksProvider", () => {
       expiresAt: new Date(Date.now() - 60_000).toISOString(),
       value: {
         rows: [
-          {
-            domainFrom: "meetnewai.com",
-            urlFrom: "https://meetnewai.com/p/1",
-            urlTo: "https://text-humanize.com/",
-            anchor: "Home",
-            itemType: "anchor",
-            isDofollow: false,
-            relAttributes: ["nofollow"],
-            rank: 0,
-            domainFromRank: 50,
-            pageFromRank: 0,
-            spamScore: 0,
-            firstSeen: "2026-11-19",
-            lastSeen: "2026-11-19",
-            isLost: false,
-            isBroken: false,
-            linksCount: 1,
-          },
-          {
-            domainFrom: "meetnewai.com",
-            urlFrom: "https://meetnewai.com/p/1",
-            urlTo: "https://text-humanize.com/ai-detector",
-            anchor: "Detector",
-            itemType: "anchor",
-            isDofollow: false,
-            relAttributes: ["nofollow"],
-            rank: 0,
-            domainFromRank: 50,
-            pageFromRank: 0,
-            spamScore: 0,
-            firstSeen: "2026-11-19",
-            lastSeen: "2026-11-19",
-            isLost: false,
-            isBroken: false,
-            linksCount: 1,
-          },
-        ],
+          ["https://text-humanize.com/", "Home"],
+          ["https://text-humanize.com/ai-detector", "Detector"],
+        ].map(([urlTo, anchor]) => ({
+          domainFrom: "meetnewai.com",
+          urlFrom: "https://meetnewai.com/p/1",
+          urlTo,
+          anchor,
+          itemType: "anchor",
+          isDofollow: false,
+          relAttributes: ["nofollow"],
+          rank: 0,
+          domainFromRank: 50,
+          pageFromRank: 0,
+          spamScore: 0,
+          firstSeen: "2026-11-19",
+          lastSeen: "2026-11-19",
+          isLost: false,
+          isBroken: false,
+          linksCount: 1,
+        })),
         totalCount: 2,
         hasMore: false,
         page: 1,

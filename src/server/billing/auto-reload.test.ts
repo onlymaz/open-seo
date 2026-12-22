@@ -373,9 +373,17 @@ describe("handleAutoReloadWebhook", () => {
     expect(console.error).toHaveBeenCalledTimes(1);
   });
 
-  it("clears the flag once a reload goes through", async () => {
+  it("clears the flag once a newer reload goes through", async () => {
+    getMock.mockResolvedValue(
+      customer({
+        metadata: {
+          autoReloadFailure: { reason: "charge_failed", at: 1_700_000_000_000 },
+        },
+      }),
+    );
     await handleAutoReloadWebhook({
       type: "billing.auto_topup_succeeded",
+      occurred_at: 1_700_000_010_000,
       data: { customer_id: "org_1", quantity_granted: 20000 },
     });
 
@@ -383,5 +391,26 @@ describe("handleAutoReloadWebhook", () => {
       customerId: "org_1",
       metadata: { autoReloadFailure: null },
     });
+  });
+
+  it("ignores out-of-order events (including seconds timestamps) older than the active failure notice", async () => {
+    getMock.mockResolvedValue(
+      customer({
+        metadata: {
+          autoReloadFailure: { reason: "charge_failed", at: 1_700_000_005_000 },
+        },
+      }),
+    );
+
+    await handleAutoReloadWebhook(failed("missing_payment_method"));
+    await handleAutoReloadWebhook({
+      type: "billing.auto_topup_succeeded",
+      // Seconds equivalent of 1_700_000_000_000 ms.
+      occurred_at: 1_700_000_000,
+      data: { customer_id: "org_1", quantity_granted: 20000 },
+    });
+
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(sendLoopsEventMock).not.toHaveBeenCalled();
   });
 });

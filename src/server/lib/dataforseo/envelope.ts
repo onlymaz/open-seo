@@ -55,7 +55,6 @@ export class DataforseoChargedTaskError extends AppError {
 const billingMetadataSchema = z.object({
   path: z.array(z.string()),
   cost: z.number(),
-  result_count: z.number().nullable().optional(),
 });
 
 export interface DataforseoTaskLike {
@@ -339,6 +338,7 @@ export function parseTaskItems<T extends z.ZodTypeAny>(
   endpoint: string,
   task: DataforseoTaskLike,
   itemSchema: T,
+  options: { preserveBillingError?: boolean } = {},
 ): Array<z.infer<T>> {
   const first = task.result?.[0];
   const items = isRecord(first) ? first.items : [];
@@ -348,10 +348,14 @@ export function parseTaskItems<T extends z.ZodTypeAny>(
       `dataforseo.${endpoint}.invalid-payload`,
       parsed.error.issues.slice(0, 5),
     );
-    throw new AppError(
-      "INTERNAL_ERROR",
-      `DataForSEO ${endpoint} returned an invalid response shape`,
-    );
+    const message = `DataForSEO ${endpoint} returned an invalid response shape`;
+    if (options.preserveBillingError !== false) {
+      const billing = tryBuildTaskBilling(task);
+      if (billing) {
+        throw new DataforseoChargedTaskError(message, billing);
+      }
+    }
+    throw new AppError("INTERNAL_ERROR", message);
   }
   return parsed.data;
 }

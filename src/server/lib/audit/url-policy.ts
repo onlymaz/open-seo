@@ -30,85 +30,123 @@ function normalizeHost(hostname: string): string {
     host = host.split("%", 1)[0];
   }
   if (host.endsWith(".")) {
-    host = host.slice(0, -1);
+    host = host.replace(/\.+$/, "");
   }
   return host;
 }
 
-function isPrivateIpv4(host: string): boolean {
-  const parts = normalizeHost(host)
-    .split(".")
-    .map((x) => Number(x));
-  if (
-    parts.length !== 4 ||
-    parts.some((x) => !Number.isInteger(x) || x < 0 || x > 255)
-  ) {
-    return false;
+function parseIpv4Int(host: string): number | null {
+  const parts = normalizeHost(host).split(".");
+  if (parts.length !== 4) return null;
+  let value = 0;
+  for (const part of parts) {
+    if (!/^(?:0|[1-9]\d{0,2})$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet > 255) return null;
+    value = (value << 8) | octet;
   }
-
-  const [a, b] = parts;
-  if (a === 10) return true;
-  if (a === 127) return true;
-  if (a === 0) return true;
-  if (a === 169 && b === 254) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true;
-  if (a === 198 && (b === 18 || b === 19)) return true;
-  if (a >= 224) return true;
-  return false;
+  return value >>> 0;
 }
 
-function parseMappedIpv4FromIpv6(host: string): string | null {
-  const normalized = normalizeHost(host);
-  if (!normalized.startsWith("::ffff:")) return null;
-
-  const mapped = normalized.slice("::ffff:".length);
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(mapped)) {
-    return mapped;
-  }
-
-  const segments = mapped.split(":").filter(Boolean);
-  if (segments.length !== 2) return null;
-
-  const high = Number.parseInt(segments[0], 16);
-  const low = Number.parseInt(segments[1], 16);
-  if (
-    !Number.isFinite(high) ||
-    !Number.isFinite(low) ||
-    high < 0 ||
-    high > 0xffff ||
-    low < 0 ||
-    low > 0xffff
-  ) {
-    return null;
-  }
-
-  const a = (high >> 8) & 0xff;
-  const b = high & 0xff;
-  const c = (low >> 8) & 0xff;
-  const d = low & 0xff;
-  return `${a}.${b}.${c}.${d}`;
+function ipv4Cidr(base: string, prefix: number): [number, number] {
+  const baseInt = parseIpv4Int(base);
+  if (baseInt === null) throw new Error(`Invalid IPv4 CIDR base: ${base}`);
+  const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
+  return [(baseInt & mask) >>> 0, mask];
 }
+
+// Matches scripts/celld/runtime/crawl-gateway.mjs so Workers and standalone
+// enforce the exact same non-public address policy.
+const BLOCKED_IPV4_CIDRS: ReadonlyArray<[number, number]> = [
+  ipv4Cidr("0.0.0.0", 8),
+  ipv4Cidr("10.0.0.0", 8),
+  ipv4Cidr("100.64.0.0", 10),
+  ipv4Cidr("127.0.0.0", 8),
+  ipv4Cidr("169.254.0.0", 16),
+  ipv4Cidr("172.16.0.0", 12),
+  ipv4Cidr("192.0.0.0", 24),
+  ipv4Cidr("192.0.2.0", 24),
+  ipv4Cidr("192.168.0.0", 16),
+  ipv4Cidr("198.18.0.0", 15),
+  ipv4Cidr("198.51.100.0", 24),
+  ipv4Cidr("203.0.113.0", 24),
+  ipv4Cidr("224.0.0.0", 3),
+];
+
+function isBlockedIpv4Int(ip: number): boolean {
+  return BLOCKED_IPV4_CIDRS.some(([base, mask]) => (ip & mask) >>> 0 === base);
+}
+
+function parseIpv6BigInt(host: string): bigint | null {
+  let value = normalizeHost(host);
+  if (!value.includes(":")) return null;
+
+  // Convert trailing dotted-quad IPv4 (e.g. ::ffff:127.0.0.1) into two hextets.
+  const lastColon = value.lastIndexOf(":");
+  const tail = value.slice(lastColon + 1);
+  if (tail.includes(".")) {
+    const v4 = parseIpv4Int(tail);
+    if (v4 === null) return null;
+    const high = ((v4 >>> 16) & 0xffff).toString(16);
+    const low = (v4 & 0xffff).toString(16);
+    value = `${value.slice(0, lastColon + 1)}${high}:${low}`;
+  }
+
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing =
+    halves.length === 2 ? 8 - (left.length + right.length) : 8 - left.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
+
+  const groups = [
+    ...left,
+    ...Array.from({ length: missing }, () => "0"),
+    ...right,
+  ];
+  if (groups.length !== 8) return null;
+
+  let result = 0n;
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+    result = (result << 16n) | BigInt(Number.parseInt(group, 16));
+  }
+  return result;
+}
+
+function ipv6Cidr(base: string, prefix: number): [bigint, bigint] {
+  const baseInt = parseIpv6BigInt(base);
+  if (baseInt === null) throw new Error(`Invalid IPv6 CIDR base: ${base}`);
+  const shift = BigInt(128 - prefix);
+  return [baseInt >> shift, shift];
+}
+
+const BLOCKED_IPV6_CIDRS: ReadonlyArray<[bigint, bigint]> = [
+  ipv6Cidr("::", 96),
+  ipv6Cidr("::ffff:0:0:0", 96),
+  ipv6Cidr("64:ff9b::", 96),
+  ipv6Cidr("64:ff9b:1::", 48),
+  ipv6Cidr("100::", 64),
+  ipv6Cidr("2001::", 23),
+  ipv6Cidr("2001:db8::", 32),
+  ipv6Cidr("2002::", 16),
+  ipv6Cidr("fc00::", 7),
+  ipv6Cidr("fe80::", 10),
+  ipv6Cidr("fec0::", 10),
+  ipv6Cidr("ff00::", 8),
+];
+const V4_MAPPED_IPV6_PREFIX = ipv6Cidr("::ffff:0:0", 96);
 
 function isPrivateIpv6(host: string): boolean {
-  const value = normalizeHost(host);
-  if (value === "::1" || value === "::") return true;
-  if (value.startsWith("fc") || value.startsWith("fd")) return true;
-  if (
-    value.startsWith("fe8") ||
-    value.startsWith("fe9") ||
-    value.startsWith("fea") ||
-    value.startsWith("feb")
-  ) {
+  const ip = parseIpv6BigInt(host);
+  if (ip === null) return false;
+  if (BLOCKED_IPV6_CIDRS.some(([base, shift]) => ip >> shift === base)) {
     return true;
   }
-
-  const mappedIpv4 = parseMappedIpv4FromIpv6(value);
-  if (mappedIpv4 && isPrivateIpv4(mappedIpv4)) {
-    return true;
+  if (ip >> V4_MAPPED_IPV6_PREFIX[1] === V4_MAPPED_IPV6_PREFIX[0]) {
+    return isBlockedIpv4Int(Number(ip & 0xffffffffn));
   }
-
   return false;
 }
 
@@ -126,7 +164,12 @@ function isBlockedHost(hostname: string): boolean {
   }
 
   if (isIpLiteral(host)) {
-    return isPrivateIpv4(host) || isPrivateIpv6(host);
+    const v4 = parseIpv4Int(host);
+    if (v4 !== null) return isBlockedIpv4Int(v4);
+    const v6 = parseIpv6BigInt(host);
+    if (v6 !== null) return isPrivateIpv6(host);
+    // Unparseable IP-like literal fails closed.
+    return true;
   }
 
   return false;
@@ -145,7 +188,7 @@ type DnsJsonResponse = {
 async function resolveAddressRecords(
   hostname: string,
   type: "A" | "AAAA",
-): Promise<string[]> {
+): Promise<string[] | null> {
   const response = await fetch(
     `${DOH_ENDPOINT}?name=${encodeURIComponent(hostname)}&type=${type}`,
     {
@@ -154,15 +197,22 @@ async function resolveAddressRecords(
     },
   );
 
-  if (!response.ok) return [];
+  if (!response.ok) {
+    await response.body?.cancel();
+    return null;
+  }
 
   const body: DnsJsonResponse = await response.json();
-  if (body.Status !== 0 || !Array.isArray(body.Answer)) return [];
+  if (body.Status !== 0) return null;
+  if (!Array.isArray(body.Answer)) return [];
 
   const expectedType = type === "A" ? 1 : 28;
+  // Also surface CNAME targets (type 5) so callers can block aliases pointing
+  // at internal hostnames (e.g. localhost, metadata.google.internal).
   return body.Answer.filter(
     (answer): answer is Required<Pick<DnsJsonAnswer, "data" | "type">> =>
-      answer.type === expectedType && typeof answer.data === "string",
+      (answer.type === expectedType || answer.type === 5) &&
+      typeof answer.data === "string",
   ).map((answer) => normalizeHost(answer.data));
 }
 
@@ -177,15 +227,20 @@ async function hostnameResolvesToBlockedAddress(
       resolveAddressRecords(host, "A"),
       resolveAddressRecords(host, "AAAA"),
     ]);
+    // Fail closed when DNS-over-HTTPS cannot confirm the target is public.
+    if (v4 === null || v6 === null) return true;
 
-    const addresses = [...v4, ...v6];
-    if (addresses.length === 0) return false;
-
-    return addresses.some(
-      (address) => isPrivateIpv4(address) || isPrivateIpv6(address),
-    );
+    const answers = [...v4, ...v6];
+    if (answers.some((answer) => isBlockedHost(answer))) return true;
+    const hasPublicIp = answers.some((answer) => {
+      const v4Int = parseIpv4Int(answer);
+      if (v4Int !== null) return !isBlockedIpv4Int(v4Int);
+      return parseIpv6BigInt(answer) !== null && !isPrivateIpv6(answer);
+    });
+    // Fail closed on NODATA or CNAME-only answers with no confirmed public IP.
+    return !hasPublicIp;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -197,7 +252,9 @@ async function hostnameResolvesToBlockedAddress(
 export async function isShopifyHost(hostname: string): Promise<boolean> {
   try {
     const addresses = await resolveAddressRecords(normalizeHost(hostname), "A");
-    return addresses.some((address) => address.startsWith("23.227.38."));
+    return (
+      addresses?.some((address) => address.startsWith("23.227.38.")) ?? false
+    );
   } catch {
     return false;
   }
@@ -220,6 +277,12 @@ export function isCrawlableUrl(url: string): boolean {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return false;
   }
+  if (parsed.username || parsed.password) {
+    return false;
+  }
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    return false;
+  }
   return !isBlockedHost(parsed.hostname);
 }
 
@@ -229,7 +292,7 @@ export async function normalizeAndValidateStartUrl(
   let raw = input.trim();
   if (!raw) throw new AppError("VALIDATION_ERROR");
 
-  if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
+  if (!/^https?:\/\//i.test(raw)) {
     raw = `https://${raw}`;
   }
 
@@ -242,6 +305,14 @@ export async function normalizeAndValidateStartUrl(
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new AppError("VALIDATION_ERROR");
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new AppError("CRAWL_TARGET_BLOCKED");
+  }
+
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    throw new AppError("CRAWL_TARGET_BLOCKED");
   }
 
   if (isBlockedHost(parsed.hostname)) {

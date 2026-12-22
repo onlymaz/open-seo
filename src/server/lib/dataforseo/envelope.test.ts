@@ -16,6 +16,39 @@ describe("parseTaskItems", () => {
   ])("returns [] for a task without items (%o)", (task) => {
     expect(parseTaskItems("x", task, itemSchema)).toEqual([]);
   });
+
+  it("preserves billing metadata even when result_count is malformed and respects preserveBillingError=false", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const task = {
+      status_code: 20000,
+      path: ["v3", "backlinks", "backlinks", "live"],
+      cost: 0.025,
+      result: [{ items: [{ keyword: 123 }] }],
+    };
+    Object.assign(task, { result_count: "bad" });
+    try {
+      parseTaskItems("backlinks-live", task, itemSchema);
+      throw new Error("expected parseTaskItems to throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(DataforseoChargedTaskError);
+      if (error instanceof DataforseoChargedTaskError) {
+        expect(error.billing).toEqual({
+          path: task.path,
+          costUsd: 0.025,
+        });
+      }
+    }
+
+    try {
+      parseTaskItems("serp-task-get", task, itemSchema, {
+        preserveBillingError: false,
+      });
+      throw new Error("expected parseTaskItems to throw");
+    } catch (error) {
+      expect(error).not.toBeInstanceOf(DataforseoChargedTaskError);
+      expect(error).toMatchObject({ code: "INTERNAL_ERROR" });
+    }
+  });
 });
 
 describe("assertOk", () => {

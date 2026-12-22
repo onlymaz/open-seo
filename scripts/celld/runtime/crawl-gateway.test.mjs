@@ -16,6 +16,8 @@ test("blocks loopback, private, metadata, mapped IPv4 and special ranges", () =>
     "100.64.0.1",
     "::1",
     "::ffff:127.0.0.1",
+    "::ffff:0:127.0.0.1",
+    "::ffff:0:7f00:1",
     "::ffff:a00:1",
     "fc00::1",
     "fe80::1",

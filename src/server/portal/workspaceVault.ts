@@ -113,18 +113,23 @@ function parseStored<T>(schema: z.ZodType<T>, raw: string): T | null {
   }
 }
 
+const MIN_VAULT_SECRET_LENGTH = 32;
+
 async function getVaultAesKey(): Promise<CryptoKey> {
-  const configured =
+  const configured = (
     (await getOptionalEnvValue("STORAGE_SECRET_KEY")) ||
-    (await getOptionalEnvValue("BETTER_AUTH_SECRET"));
-  // A public deployment must never encrypt customer API keys with a key
-  // that is printed in this source file.
+    (await getOptionalEnvValue("BETTER_AUTH_SECRET"))
+  )?.trim();
+  // Never encrypt customer API keys with the source-printed dev key outside
+  // explicit local_noauth development mode (unset/typo AUTH_MODE defaults to
+  // cloudflare_access and therefore fails closed here too).
+  const authMode = getAuthMode(await getOptionalEnvValue("AUTH_MODE"));
   if (
-    !configured &&
-    getAuthMode(await getOptionalEnvValue("AUTH_MODE")) === "hosted"
+    authMode !== "local_noauth" &&
+    (!configured || configured.length < MIN_VAULT_SECRET_LENGTH)
   ) {
     throw new Error(
-      "STORAGE_SECRET_KEY (or BETTER_AUTH_SECRET) must be set to store API keys.",
+      `STORAGE_SECRET_KEY (or BETTER_AUTH_SECRET) of at least ${MIN_VAULT_SECRET_LENGTH} characters must be set to store API keys.`,
     );
   }
   const secret = configured || DEV_FALLBACK_KEY_MATERIAL;
@@ -172,8 +177,8 @@ export async function decryptPortalSecret(
   if (!ciphertext.startsWith("v1:")) return null;
   const [, ivB64, cipherB64, ...rest] = ciphertext.split(":");
   if (!ivB64 || !cipherB64 || rest.length > 0) return null;
+  const key = await getVaultAesKey();
   try {
-    const key = await getVaultAesKey();
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: base64ToBytes(ivB64) },
       key,

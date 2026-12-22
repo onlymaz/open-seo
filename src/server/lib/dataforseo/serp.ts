@@ -335,6 +335,7 @@ export async function fetchSerpTaskResult(
       "google-organic-task-get-advanced",
       task,
       serpSnapshotItemSchema,
+      { preserveBillingError: false },
     ),
   };
 }

@@ -5,6 +5,8 @@ import { normalizeBacklinksTarget } from "@/server/lib/dataforseo";
 import { resolveAhrefsDomainRating } from "@/server/lib/ahrefsDr";
 import { normalizeDomainInput } from "@/server/lib/domainUtils";
 import { AppError } from "@/server/lib/errors";
+import { readTextUpTo } from "@/server/lib/audit/html-response";
+import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { publicFetch } from "@/server/lib/public-fetch";
 import { getCached, getStaleCached, setCached } from "@/server/lib/r2-cache";
 import {
@@ -46,6 +48,8 @@ import { sort } from "remeda";
 const DISCOVERY_TTL_SECONDS = 60 * 60; // 1 hour
 const FREE_STORE_TTL_SECONDS = 10 * 365 * 24 * 60 * 60; // persistent
 const FETCH_TIMEOUT_MS = 7_000;
+const MAX_VERIFY_REDIRECT_HOPS = 5;
+const MAX_VERIFY_BODY_BYTES = 500_000;
 const REVERIFY_BATCH_LIMIT = 10;
 
 const REPUTABLE_SOURCE_HOSTS = new Set([
@@ -194,6 +198,8 @@ async function readStoredRows(
 }
 
 const syncLocks = new Map<string, Promise<BacklinkRow[]>>();
+const rejectedQueueUrls = new Set<string>();
+const MAX_REJECTED_QUEUE_URLS = 500;
 
 /**
  * In local dev/standalone environments, syncs any newly built live URLs from
@@ -227,7 +233,11 @@ async function readAndSyncStoredRows(
 
       const candidates: string[] = [];
       for (const h of parsed.history ?? []) {
-        if (h.backlink_url && !existingUrls.has(h.backlink_url)) {
+        if (
+          h.backlink_url &&
+          !existingUrls.has(h.backlink_url) &&
+          !rejectedQueueUrls.has(h.backlink_url)
+        ) {
           candidates.push(h.backlink_url);
         }
       }
@@ -235,18 +245,30 @@ async function readAndSyncStoredRows(
         if (
           d.status === "live" &&
           d.live_url &&
-          !existingUrls.has(d.live_url)
+          !existingUrls.has(d.live_url) &&
+          !rejectedQueueUrls.has(d.live_url)
         ) {
           candidates.push(d.live_url);
         }
       }
 
       for (const url of candidates.slice(0, 4)) {
-        await verifyAndSaveFreeBacklink({
-          organizationId,
-          target: domain,
-          sourceUrl: url,
-        }).catch(() => undefined);
+        try {
+          await verifyAndSaveFreeBacklink({
+            organizationId,
+            target: domain,
+            sourceUrl: url,
+          });
+        } catch (error) {
+          console.warn("free-backlinks.queue-sync.skipped", {
+            url,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          if (rejectedQueueUrls.size >= MAX_REJECTED_QUEUE_URLS) {
+            rejectedQueueUrls.clear();
+          }
+          rejectedQueueUrls.add(url);
+        }
       }
       if (candidates.length > 0) {
         rows = await readStoredRows(organizationId, domain);
@@ -277,7 +299,7 @@ async function writeStoredRows(
   );
 }
 
-function assertSafeHttpUrl(rawUrl: string): URL {
+async function assertSafeHttpUrl(rawUrl: string): Promise<URL> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -290,21 +312,50 @@ function assertSafeHttpUrl(rawUrl: string): URL {
       "Only http:// and https:// URLs are supported.",
     );
   }
-  const host = parsed.hostname.toLowerCase();
-  if (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "::1" ||
-    host.endsWith(".local") ||
-    host.startsWith("10.") ||
-    host.startsWith("192.168.")
-  ) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Private/local URLs cannot be checked.",
-    );
+  const validated = await normalizeAndValidateStartUrl(parsed.href);
+  return new URL(validated);
+}
+
+async function fetchVerifiedSourcePage(startUrl: URL): Promise<{
+  response: Response;
+  finalUrl: string;
+}> {
+  const deadline = Date.now() + FETCH_TIMEOUT_MS;
+  let current = startUrl.href;
+  for (let hop = 0; hop <= MAX_VERIFY_REDIRECT_HOPS; hop += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
+      throw new AppError("UPSTREAM_UNAVAILABLE", "Request timed out.");
+    }
+    const response = await publicFetch(current, {
+      redirect: "manual",
+      headers: {
+        "User-Agent": "SEOTracker-FreeBacklinkChecker/1.0",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      signal: AbortSignal.timeout(remainingMs),
+    });
+    if (response.status < 300 || response.status >= 400) {
+      return { response, finalUrl: current };
+    }
+    const location = response.headers.get("location");
+    if (!location) {
+      return { response, finalUrl: current };
+    }
+    await response.body?.cancel();
+    let nextHref: string;
+    try {
+      nextHref = new URL(location, current).href;
+    } catch {
+      throw new AppError("CRAWL_TARGET_BLOCKED", "Invalid redirect target.");
+    }
+    if (deadline - Date.now() <= 0) {
+      throw new AppError("UPSTREAM_UNAVAILABLE", "Request timed out.");
+    }
+    const validatedNext = await assertSafeHttpUrl(nextHref);
+    current = validatedNext.href;
   }
-  return parsed;
+  throw new AppError("VALIDATION_ERROR", "Too many redirects.");
 }
 
 function matchesTargetDomain(hrefUrl: URL, targetApex: string): boolean {
@@ -384,32 +435,37 @@ export async function verifyAndSaveFreeBacklink(args: {
   target: string;
   sourceUrl: string;
 }): Promise<{ row: BacklinkRow; verifiedLive: boolean; httpStatus: number }> {
-  const parsedSource = assertSafeHttpUrl(args.sourceUrl);
+  const parsedSource = await assertSafeHttpUrl(args.sourceUrl);
   const targetApex = resolveTargetApexDomain(args.target);
   const sourceDomain = normalizeDomainInput(parsedSource.hostname, true);
   const nowIso = new Date().toISOString();
 
   let httpStatus = 0;
   let html = "";
+  let baseHref = parsedSource.href;
   try {
-    const response = await publicFetch(parsedSource.href, {
-      headers: {
-        "User-Agent": "SEOTracker-FreeBacklinkChecker/1.0",
-        Accept: "text/html,application/xhtml+xml",
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    httpStatus = response.status;
-    if (response.ok) {
-      html = (await response.text()).slice(0, 500_000);
+    const fetched = await fetchVerifiedSourcePage(parsedSource);
+    httpStatus = fetched.response.status;
+    baseHref = fetched.finalUrl;
+    if (fetched.response.ok) {
+      html = await readTextUpTo(fetched.response, MAX_VERIFY_BODY_BYTES);
+    } else {
+      await fetched.response.body?.cancel();
     }
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof AppError &&
+      (error.code === "CRAWL_TARGET_BLOCKED" ||
+        error.code === "VALIDATION_ERROR")
+    ) {
+      throw error;
+    }
     httpStatus = 0;
   }
 
   const { matchedHref, anchor, relAttributes, matchesCount } = findTargetLinks(
     html,
-    parsedSource.href,
+    baseHref,
     targetApex,
   );
 
@@ -491,13 +547,29 @@ export async function reverifyStoredFreeBacklinks(args: {
   let liveCount = 0;
   let brokenOrLostCount = 0;
   for (const item of targets) {
-    const res = await verifyAndSaveFreeBacklink({
-      organizationId: args.organizationId,
-      target: args.target,
-      sourceUrl: item.urlFrom,
-    });
-    if (res.verifiedLive) liveCount += 1;
-    else brokenOrLostCount += 1;
+    try {
+      const res = await verifyAndSaveFreeBacklink({
+        organizationId: args.organizationId,
+        target: args.target,
+        sourceUrl: item.urlFrom,
+      });
+      if (res.verifiedLive) liveCount += 1;
+      else brokenOrLostCount += 1;
+    } catch (error) {
+      if (
+        error instanceof AppError &&
+        (error.code === "CRAWL_TARGET_BLOCKED" ||
+          error.code === "VALIDATION_ERROR")
+      ) {
+        console.warn("free-backlinks.reverify.skipped", {
+          url: item.urlFrom,
+          code: error.code,
+        });
+        brokenOrLostCount += 1;
+        continue;
+      }
+      throw error;
+    }
   }
 
   return { checkedCount: targets.length, liveCount, brokenOrLostCount };

@@ -239,23 +239,36 @@ describe("portal workspaceVault & provider isolation", () => {
     ).toBe(false);
   });
 
-  it("refuses to encrypt with the built-in key on a hosted deployment", async () => {
-    workerEnv.AUTH_MODE = "hosted";
-    const saved = {
-      auth: workerEnv.BETTER_AUTH_SECRET,
-      storage: workerEnv.STORAGE_SECRET_KEY,
-    };
-    workerEnv.BETTER_AUTH_SECRET = "";
-    workerEnv.STORAGE_SECRET_KEY = "";
-    try {
-      await expect(encryptPortalSecret("dfs-key")).rejects.toThrow(
-        /STORAGE_SECRET_KEY/,
-      );
-    } finally {
-      workerEnv.BETTER_AUTH_SECRET = saved.auth;
-      workerEnv.STORAGE_SECRET_KEY = saved.storage;
-    }
-  });
+  it.each(["hosted", "password", "cloudflare_access", "everyapp"] as const)(
+    "refuses to encrypt with the built-in key or short secret on a %s deployment",
+    async (mode) => {
+      workerEnv.AUTH_MODE = mode;
+      const savedEnv = {
+        auth: workerEnv.BETTER_AUTH_SECRET,
+        storage: workerEnv.STORAGE_SECRET_KEY,
+        procAuth: process.env.BETTER_AUTH_SECRET,
+        procStorage: process.env.STORAGE_SECRET_KEY,
+      };
+      workerEnv.BETTER_AUTH_SECRET = "too-short";
+      workerEnv.STORAGE_SECRET_KEY = "";
+      delete process.env.BETTER_AUTH_SECRET;
+      delete process.env.STORAGE_SECRET_KEY;
+      try {
+        await expect(encryptPortalSecret("dfs-key")).rejects.toThrow(
+          /STORAGE_SECRET_KEY/,
+        );
+      } finally {
+        workerEnv.BETTER_AUTH_SECRET = savedEnv.auth;
+        workerEnv.STORAGE_SECRET_KEY = savedEnv.storage;
+        if (savedEnv.procAuth !== undefined) {
+          process.env.BETTER_AUTH_SECRET = savedEnv.procAuth;
+        }
+        if (savedEnv.procStorage !== undefined) {
+          process.env.STORAGE_SECRET_KEY = savedEnv.procStorage;
+        }
+      }
+    },
+  );
 
   it("stores editable SaaS plan tiers and starts new customers without paid data", async () => {
     expect(await getSaasPlansConfig()).toEqual(DEFAULT_SAAS_PLANS);
