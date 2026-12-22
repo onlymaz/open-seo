@@ -114,7 +114,10 @@ describe("run_site_audit page budget", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        Response.json({ Status: 0, Answer: [] }, { status: 200 }),
+        Response.json(
+          { Status: 0, Answer: [{ type: 1, data: "93.184.216.34" }] },
+          { status: 200 },
+        ),
       ),
     );
   });

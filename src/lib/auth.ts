@@ -419,7 +419,7 @@ function createAuth() {
                 message: "Please sign up with a non-disposable email address.",
               });
             }
-            assertChatGptSignUpEmailVerified(user, ctx?.path);
+            assertChatGptSignUpEmailVerified(user, ctx?.path, ctx?.params);
             // Start new accounts with the analytics choice that applies to
             // this browser, so server-side analytics doesn't run for a
             // visitor who hasn't opted in where opt-in is required.

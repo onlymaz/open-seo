@@ -62,7 +62,8 @@ describe("captureSignUpCompleted", () => {
 
   it("names ChatGPT as the method of a sign-up from its callback", async () => {
     await captureSignUpCompleted(user, {
-      path: "/oauth2/callback/:providerId",
+      path: "/callback/:id",
+      params: { id: "chatgpt" },
     });
 
     expect(mocks.captureServerEvent).toHaveBeenCalledWith(

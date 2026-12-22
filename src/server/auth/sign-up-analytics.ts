@@ -16,6 +16,7 @@ type SignUpContext =
   | {
       path?: string;
       body?: unknown;
+      params?: unknown;
       headers?: Headers;
       request?: Request;
     }
@@ -89,8 +90,14 @@ export async function saveSignUpSource(userId: string, ctx: SignUpContext) {
 
 function signUpMethod(ctx: SignUpContext) {
   if (ctx?.path === "/sign-up/email") return "email";
-  // ChatGPT is the only provider on the generic OAuth callback.
-  return ctx?.path === "/oauth2/callback/:providerId" ? "chatgpt" : "google";
+  return ctx?.path === "/callback/:id" &&
+    "params" in ctx &&
+    typeof ctx.params === "object" &&
+    ctx.params !== null &&
+    "id" in ctx.params &&
+    ctx.params.id === "chatgpt"
+    ? "chatgpt"
+    : "google";
 }
 
 /** Where the new user goes after sign-up. */

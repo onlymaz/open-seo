@@ -88,11 +88,14 @@ export async function linkAccount(input: {
   const user =
     existing?.user ??
     (await internalAdapter
-      .createUser({
-        email,
-        name: input.name?.trim() || email.split("@")[0] || "OpenSEO",
-        emailVerified: true,
-      })
+      .createUser(
+        {
+          email,
+          name: input.name?.trim() || email.split("@")[0] || "OpenSEO",
+          emailVerified: true,
+        },
+        { method: "oauth", oauth: { providerId: "stripe-projects" } },
+      )
       .catch((error: unknown) => {
         // The hosted user-create hook rejects disposable inboxes.
         throw new StripeProjectsError(

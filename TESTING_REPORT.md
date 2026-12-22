@@ -27,9 +27,15 @@ New and updated regression tests added on `feat/platform-gate-a`:
 - `src/server/billing/auto-reload.test.ts`: verifies out-of-order `failed`/`succeeded` events older than `autoReloadFailure.at` are ignored.
 - `src/server/portal/workspaceVault.test.ts`: verifies both `hosted` and `password` modes refuse `DEV_FALLBACK_KEY_MATERIAL`.
 - `src/db/schema-parity.test.ts`: now includes `stripe-projects.schema.ts` (334/334 passing).
-- `src/server/lib/scrape.test.ts` & `src/server/features/audit/services/AuditService.crawlerAccess.test.ts`: updated DoH stubs to return `{ Status: 0, Answer: [] }` instead of relying on fail-open 404/429 handling.
+- `src/server/lib/scrape.test.ts`, `src/server/features/audit/services/AuditService.crawlerAccess.test.ts`, and `src/server/mcp/tools/site-audit-tools.test.ts`: updated DoH stubs to return `{ Status: 0, Answer: [{ type: 1, data: "93.184.216.34" }] }` instead of relying on fail-open 404/429/NODATA handling.
 
-## 3. Not Run Yet / Required Test Layers Before Production
+## 3. Phase 0b Dependency Upgrade & Regression Results
+
+- `pnpm audit --prod --audit-level=high`: **0 CRITICAL, 2 HIGH** (`htmlparser2 > domutils` unreachable), **21 MODERATE, 6 LOW** (down from 6 Critical / 24 High / 31 Moderate / 13 Low).
+- Targeted Vitest (`src/server/auth/`, `src/server/mcp/`, `src/server/stripe-projects/`, `page-analyzer.test.ts`, `src/lib/auth-*.test.ts`): **53/54 passed** initially; the 1 failing file (`site-audit-tools.test.ts`, stale NODATA DoH mock from Gate A) was fixed and re-ran **6/6 passed**.
+- Post-cleanup `chatgpt-sign-in.test.ts` + `stripe-projects/handler.test.ts` (**20/20 passed**), `pnpm run types:check` (exit 0), `oxlint . --type-aware` (0 errors/warnings), `knip` (exit 0), and `pnpm run build` (exit 0).
+
+## 4. Not Run Yet / Required Test Layers Before Production
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

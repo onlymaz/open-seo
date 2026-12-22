@@ -46,7 +46,7 @@ const auth = betterAuth({
     user: {
       create: {
         before: async (user, ctx) => {
-          assertChatGptSignUpEmailVerified(user, ctx?.path);
+          assertChatGptSignUpEmailVerified(user, ctx?.path, ctx?.params);
           return { data: user };
         },
       },
@@ -83,10 +83,10 @@ async function signIn(
   options: { issuer?: string; audience?: string; key?: CryptoKey } = {},
 ) {
   const started = await auth.handler(
-    new Request("http://localhost/api/auth/sign-in/oauth2", {
+    new Request("http://localhost/api/auth/sign-in/social", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "chatgpt", callbackURL: "/app" }),
+      body: JSON.stringify({ provider: "chatgpt", callbackURL: "/app" }),
     }),
   );
   if (!started.ok) throw new Error(`start refused: ${started.status}`);
@@ -110,7 +110,7 @@ async function signIn(
 
   const callback = await auth.handler(
     new Request(
-      `http://localhost/api/auth/oauth2/callback/chatgpt?code=c&state=${authorization.get("state")}`,
+      `http://localhost/api/auth/callback/chatgpt?code=c&state=${authorization.get("state")}`,
       {
         headers: {
           cookie: started.headers
@@ -169,9 +169,7 @@ it.each([
 ])("refuses an ID token with a %s", async (_name, claims, options) => {
   const { location } = await signIn(claims, options);
 
-  expect(location.searchParams.get("error")).toBe(
-    "oauth_code_verification_failed",
-  );
+  expect(location.searchParams.get("error")).toBe("invalid_code");
   expect(db.user).toEqual([]);
 });
 

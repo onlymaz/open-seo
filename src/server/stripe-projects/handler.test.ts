@@ -192,6 +192,7 @@ describe("handleStripeProjectsRequest", () => {
     // Stripe's "Dev@Example.com" must match a later Google sign-in.
     expect(mocks.createUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: "dev@example.com" }),
+      { method: "oauth", oauth: { providerId: "stripe-projects" } },
     );
     const first = await exchange({ grant_type: "authorization_code", code });
     expect(first.status).toBe(200);
