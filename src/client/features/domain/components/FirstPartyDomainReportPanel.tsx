@@ -43,12 +43,11 @@ export function FirstPartyDomainReportPanel({
       <Alert variant="info">
         <Info className="size-4" />
         <AlertDescription className="text-foreground">
-          <strong>Free Mode active (DataForSEO credits empty):</strong> showing
-          live first-party on-page SEO, <code>robots.txt</code>, and{" "}
-          <code>sitemap.xml</code> data fetched directly from{" "}
-          <code>{report.origin}</code>. Global search traffic and ranked
-          keywords are shown as <strong>N/A</strong> until DataForSEO credits
-          are added or Google Search Console is connected.
+          <strong>First-Party Live Check:</strong> showing live on-page SEO,{" "}
+          <code>robots.txt</code>, and <code>sitemap.xml</code> data fetched
+          directly from <code>{report.origin}</code>. Global search traffic and
+          ranked keywords show <strong>N/A</strong> until Google Search Console
+          is connected or your search index is populated.
         </AlertDescription>
       </Alert>
 
@@ -157,7 +156,7 @@ export function FirstPartyDomainReportPanel({
               N/A
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Requires DataForSEO credits or GSC
+              Connect GSC or populate index
             </p>
           </div>
 
@@ -172,7 +171,7 @@ export function FirstPartyDomainReportPanel({
               N/A
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Requires DataForSEO credits or GSC
+              Connect GSC or populate index
             </p>
           </div>
 

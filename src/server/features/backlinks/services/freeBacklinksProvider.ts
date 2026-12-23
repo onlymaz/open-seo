@@ -1172,8 +1172,8 @@ export async function getFreeFallbackOverview(
       sourceMode: "stale_cache",
       dataSourceNote:
         extraCount > 0
-          ? `Showing saved DataForSEO snapshot + ${extraCount} live verified/discovered links (DataForSEO credits empty).`
-          : "Showing saved DataForSEO snapshot because DataForSEO credits are currently empty.",
+          ? `Showing saved index snapshot + ${extraCount} live verified/discovered links.`
+          : "Showing saved index snapshot.",
     };
   }
 
@@ -1217,7 +1217,7 @@ export async function getFreeFallbackOverview(
     fetchedAt: new Date().toISOString(),
     sourceMode: "free",
     dataSourceNote:
-      "Free Mode active (DataForSEO credits empty): using live link checks, public indexes (GitHub, Wikipedia, HN), Ahrefs Free DR, and your imported CSV/URLs.",
+      "First-party live mode: using live HTTP link checks, public indexes (GitHub, Wikipedia, HN), and your imported CSV/URLs.",
   };
 }
 
