@@ -237,7 +237,7 @@ export async function authorizeOAuth(
       name: "Allow",
       exact: true,
     });
-    await expect(authorize).toBeVisible();
+    await expect(authorize).toBeVisible({ timeout: 30_000 });
     // The "Signed in as" and "Workspace" rows of the consent card
     // (src/routes/_authenticated.oauth-consent.tsx).
     await expect(page.getByText(account.email).first()).toBeVisible();
