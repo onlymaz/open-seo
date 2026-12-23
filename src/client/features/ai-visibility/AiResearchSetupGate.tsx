@@ -195,7 +195,7 @@ export function AiResearchSetupGate({
                       : !start.isError && data.failure === "subrequest_limit"
                         ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
                         : isEveryAppClientAuthMode()
-                          ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY. Then try again."
+                          ? "We couldn’t finish setting up AI visibility. Check that your search data and OpenRouter keys are configured on your Every App gateway, then try again."
                           : "We couldn’t finish setting up AI visibility. Try again."}
                   </AlertDescription>
                 </Alert>
@@ -233,7 +233,7 @@ export function AiResearchSetupGate({
               </Button>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {isEveryAppClientAuthMode()
-                  ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
+                  ? "Research and a first run of your prompts use the search data and OpenRouter keys on your Every App gateway."
                   : "Research and a first run of your prompts use a small amount of usage credits."}
               </p>
             </div>

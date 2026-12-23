@@ -30,10 +30,9 @@ function SeoApiStatusBanners({
         <AppBanner variant="warning" icon={icon}>
           {isEveryAppClientAuthMode() ? (
             <>
-              DataForSEO isn&apos;t set up on your Every App gateway yet. An
-              owner or admin sets it with{" "}
-              <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>. Steps on
-              the {helpLink}.
+              Live search data isn&apos;t set up on your Every App gateway yet.
+              An owner or admin can configure the provider secret on the
+              gateway. Steps on the {helpLink}.
             </>
           ) : needsPlan ? (
             <>
@@ -57,7 +56,7 @@ function SeoApiStatusBanners({
 
       {seoApiKeyStatusError ? (
         <AppBanner variant="info" icon={icon}>
-          We could not verify your DataForSEO setup. If features are not
+          We could not verify your live search data setup. If features are not
           working, check the setup steps on the {helpLink}.
         </AppBanner>
       ) : null}

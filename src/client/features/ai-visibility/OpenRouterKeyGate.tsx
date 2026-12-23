@@ -45,7 +45,7 @@ export function OpenRouterKeyGate({
               AI visibility uses OpenRouter to research your brand and suggest
               the prompts worth tracking, so you don&apos;t have to write them
               yourself. The tracking results, what ChatGPT and other AI engines
-              actually answer, come from your DataForSEO account.
+              actually answer, come from your configured search data provider.
             </p>
             <p>
               Create a key on OpenRouter, set it as{" "}

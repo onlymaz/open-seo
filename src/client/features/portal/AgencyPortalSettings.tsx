@@ -303,7 +303,7 @@ function WorkspacePolicyRow({
               htmlFor={`shared-${workspace.id}`}
               className="text-xs font-medium"
             >
-              Allow Shared Agency DataForSEO Pool
+              Allow Shared Agency Search Data Pool
             </Label>
           </div>
           <Button
@@ -471,8 +471,8 @@ export function AgencyPortalSettings() {
       await invalidatePortal();
       toast.success(
         action === "clear"
-          ? "Cleared shared Agency DataForSEO override."
-          : "Shared Agency DataForSEO key encrypted and saved.",
+          ? "Cleared shared agency search data key override."
+          : "Shared agency search data key encrypted and saved.",
       );
     },
     onError: (err) => {
@@ -668,7 +668,7 @@ export function AgencyPortalSettings() {
 
       <section className="space-y-3">
         <SectionHeader
-          title="Shared Agency DataForSEO Key"
+          title="Shared Agency Search Data Key"
           hint="Shared credential used by active paying workspaces without a BYO key (within their monthly quota)."
         />
         <Card>
@@ -676,7 +676,7 @@ export function AgencyPortalSettings() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <KeyRound className="size-4 text-muted-foreground" />
-                Agency DataForSEO Pool
+                Agency Search Data Pool
               </CardTitle>
               {data.hasAgencyKey ? (
                 <Badge
@@ -709,7 +709,7 @@ export function AgencyPortalSettings() {
               }}
             >
               <div className="space-y-1.5">
-                <Label htmlFor="agency-dfseo-login">DataForSEO Login</Label>
+                <Label htmlFor="agency-dfseo-login">Provider API Login</Label>
                 <Input
                   id="agency-dfseo-login"
                   type="email"
@@ -728,7 +728,7 @@ export function AgencyPortalSettings() {
                   autoComplete="new-password"
                   value={agencyPassword}
                   onChange={(e) => setAgencyPassword(e.target.value)}
-                  placeholder="Enter DataForSEO API password"
+                  placeholder="Enter provider API password"
                   required
                 />
               </div>
@@ -887,7 +887,7 @@ export function AgencyPortalSettings() {
                     onCheckedChange={setNewAllowShared}
                   />
                   <Label htmlFor="new-client-shared" className="text-sm">
-                    Allow Shared Agency DataForSEO Pool
+                    Allow Shared Agency Search Data Pool
                   </Label>
                 </div>
                 <Button

@@ -10,7 +10,7 @@ import { BRAND_NAME } from "@/shared/brand";
 const DATAFORSEO_API_ACCESS_URL = "https://app.dataforseo.com/api-access";
 
 export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
-  head: () => pageHead("DataForSEO API key"),
+  head: () => pageHead("Live search data key"),
   component: DataforseoApiKeyHelpPage,
 });
 
@@ -24,27 +24,29 @@ function DataforseoApiKeyHelpPage() {
         target="_blank"
         rel="noreferrer"
       >
-        DataForSEO API Access
+        your search data provider&apos;s API access page
       </a>{" "}
       and request API credentials by email.
     </li>
   );
   const encodeStep = (
     <li>
-      Base64 encode your DataForSEO login and API password in this format:
+      Base64 encode your provider login and API password in this format:
       <CommandBlock command="printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64" />
     </li>
   );
   return (
     <SecretHelpPage
-      title="Set up your DataForSEO API key"
+      title="Set up an optional search data provider key"
       intro={
         <>
-          {BRAND_NAME} needs the <code>DATAFORSEO_API_KEY</code> secret before
-          keyword, domain, and SEO data workflows can run.
+          First-party site checks, Search Console, Bing imports, and local graph
+          data work without this key. Set the optional{" "}
+          <code>DATAFORSEO_API_KEY</code> secret only if you also want external
+          global search lookups.
         </>
       }
-      everyAppIntro={`${BRAND_NAME}'s keyword, domain, backlink and rank data comes from DataForSEO. On Every App the gateway holds the key once, for every app.`}
+      everyAppIntro={`First-party features work standalone. Optional external keyword, domain, backlink, and rank lookups use a search data provider key held once on the Every App gateway.`}
       secretName="DATAFORSEO_API_KEY"
       steps={
         <>

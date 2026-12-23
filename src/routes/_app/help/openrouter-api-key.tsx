@@ -26,7 +26,7 @@ function OpenrouterApiKeyHelpPage() {
       >
         openrouter.ai
       </a>{" "}
-      and add credits (pay-as-you-go, like DataForSEO).
+      and add credits (pay-as-you-go).
     </li>
   );
   const keyStep = (

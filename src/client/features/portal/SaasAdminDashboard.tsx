@@ -356,7 +356,7 @@ function TenantWorkspaceCard({
               onCheckedChange={setAllowSharedAgencyKey}
             />
             <span className="text-xs font-medium">
-              Allow Shared SaaS DataForSEO Pool
+              Allow Shared SaaS Search Data Pool
             </span>
           </div>
           <Button
@@ -538,7 +538,7 @@ export function SaasAdminDashboard() {
       setAgencyPassword("");
       setAgencyCheck(null);
       await invalidateAll();
-      toast.success("Updated shared DataForSEO key.");
+      toast.success("Updated shared search data key.");
     },
     onError: (err) => {
       toast.error(getStandardErrorMessage(err, "Could not update key."));
@@ -1097,7 +1097,7 @@ export function SaasAdminDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <KeyRound className="size-4 text-muted-foreground" />
-                    Shared Agency DataForSEO Pool
+                    Shared Agency Search Data Pool
                   </CardTitle>
                   <Badge variant="outline">
                     {data.hasAgencyKey
@@ -1119,7 +1119,7 @@ export function SaasAdminDashboard() {
                   }}
                 >
                   <div className="space-y-1.5">
-                    <Label>DataForSEO Login</Label>
+                    <Label>Provider API Login</Label>
                     <Input
                       type="email"
                       value={agencyLogin}

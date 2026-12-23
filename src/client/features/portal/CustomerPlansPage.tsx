@@ -140,7 +140,7 @@ export function CustomerPlansPage() {
                   </Badge>
                 )}
                 {summary.hasByoDataforseoKey ? (
-                  <Badge variant="outline">BYO DataForSEO Key Active</Badge>
+                  <Badge variant="outline">BYO Search Data Key Active</Badge>
                 ) : null}
               </div>
             </div>
@@ -152,8 +152,8 @@ export function CustomerPlansPage() {
                 <AlertTitle>Subscription Paused</AlertTitle>
                 <AlertDescription>
                   Paid lookups are currently paused. Choose an upgrade plan
-                  below or connect your own DataForSEO key to restore full
-                  lookup volume.
+                  below or connect your own search data provider key to restore
+                  full lookup volume.
                 </AlertDescription>
               </Alert>
             ) : null}

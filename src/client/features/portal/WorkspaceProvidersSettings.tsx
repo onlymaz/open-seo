@@ -53,6 +53,124 @@ export const workspaceProviderSummaryQueryOptions = () =>
     staleTime: 30_000,
   });
 
+type ProviderSummary = NonNullable<
+  Awaited<ReturnType<typeof getWorkspaceProviderSummary>>
+>;
+
+function WorkspacePlanUsageSection({ summary }: { summary: ProviderSummary }) {
+  const quotaPct =
+    summary.monthlyQuota && summary.monthlyQuota > 0
+      ? Math.min(
+          100,
+          Math.round((summary.usedCalls / summary.monthlyQuota) * 100),
+        )
+      : 0;
+  const statusStyle = STATUS_BADGE[summary.status];
+
+  return (
+    <section className="space-y-3">
+      <SectionHeader
+        title="Plan & Monthly Usage"
+        hint="Current workspace subscription status, billing portal link, and live API usage."
+      />
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CreditCard className="size-4 text-muted-foreground" />
+                {summary.planName}
+              </CardTitle>
+              <CardDescription className="mt-1">
+                {summary.pricePerUserEur > 0
+                  ? `€${summary.pricePerUserEur} per user / month`
+                  : "Included in portal"}{" "}
+                · Billing cycle {summary.currentBillingMonth}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {hasNoPlan(summary) ? null : (
+                <Badge variant="outline" className={statusStyle.className}>
+                  {statusStyle.label}
+                </Badge>
+              )}
+              <Badge variant="secondary">
+                {MODE_LABEL[summary.effectiveMode]}
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {summary.status === "paused" ? (
+            <Alert variant="destructive">
+              <ShieldAlert className="size-4" />
+              <AlertTitle>Workspace Subscription Paused</AlertTitle>
+              <AlertDescription>
+                External search data lookups are paused for this workspace. Free
+                Mode backlink checks, crawl diagnostics, and Search Console data
+                remain accessible.
+              </AlertDescription>
+            </Alert>
+          ) : summary.effectiveMode === "quota_exceeded" ? (
+            <Alert>
+              <ShieldAlert className="size-4" />
+              <AlertTitle>Monthly Shared Quota Reached</AlertTitle>
+              <AlertDescription>
+                This workspace used all {summary.monthlyQuota} included monthly
+                API requests. Add your own search data provider key below or
+                upgrade your plan to resume full paid lookups immediately.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-muted-foreground flex items-center gap-1.5">
+                <Activity className="size-3.5" />
+                Search Data Requests ({summary.currentBillingMonth})
+              </span>
+              <span className="font-mono font-semibold text-foreground">
+                {lookupUsageText(summary)}
+              </span>
+            </div>
+            {summary.monthlyQuota !== null ? (
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className={
+                    quotaPct >= 100
+                      ? "h-full bg-destructive transition-all"
+                      : quotaPct >= 80
+                        ? "h-full bg-amber-500 transition-all"
+                        : "h-full bg-primary transition-all"
+                  }
+                  style={{ width: `${quotaPct}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {summary.paymentLinkUrl ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-muted-foreground">
+                Manage billing or renew your workspace subscription:
+              </span>
+              <a
+                href={summary.paymentLinkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
+              >
+                Open Billing Link
+                <ExternalLink className="size-3.5" />
+              </a>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
 export function WorkspaceProvidersSettings() {
   const queryClient = useQueryClient();
   const { data: summary, isLoading } = useQuery(
@@ -86,11 +204,11 @@ export function WorkspaceProvidersSettings() {
       setApiPassword("");
       setConnectionCheck(null);
       await invalidateSummary();
-      toast.success("Workspace DataForSEO key encrypted and saved.");
+      toast.success("Workspace search data key encrypted and saved.");
     },
     onError: (err) => {
       toast.error(
-        getStandardErrorMessage(err, "Could not save DataForSEO key."),
+        getStandardErrorMessage(err, "Could not save search data key."),
       );
     },
   });
@@ -103,7 +221,7 @@ export function WorkspaceProvidersSettings() {
     onSuccess: async () => {
       setConnectionCheck(null);
       await invalidateSummary();
-      toast.success("Workspace DataForSEO key removed.");
+      toast.success("Workspace search data key removed.");
     },
     onError: (err) => {
       toast.error(getStandardErrorMessage(err, "Could not remove key."));
@@ -125,7 +243,10 @@ export function WorkspaceProvidersSettings() {
     },
     onError: (err) => {
       toast.error(
-        getStandardErrorMessage(err, "Could not verify DataForSEO connection."),
+        getStandardErrorMessage(
+          err,
+          "Could not verify search data provider connection.",
+        ),
       );
     },
   });
@@ -139,121 +260,13 @@ export function WorkspaceProvidersSettings() {
     );
   }
 
-  const quotaPct =
-    summary.monthlyQuota && summary.monthlyQuota > 0
-      ? Math.min(
-          100,
-          Math.round((summary.usedCalls / summary.monthlyQuota) * 100),
-        )
-      : 0;
-  const statusStyle = STATUS_BADGE[summary.status];
-
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
-        <SectionHeader
-          title="Plan & Monthly Usage"
-          hint="Current workspace subscription status, billing portal link, and live API usage."
-        />
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <CreditCard className="size-4 text-muted-foreground" />
-                  {summary.planName}
-                </CardTitle>
-                <CardDescription className="mt-1">
-                  {summary.pricePerUserEur > 0
-                    ? `€${summary.pricePerUserEur} per user / month`
-                    : "Included in portal"}{" "}
-                  · Billing cycle {summary.currentBillingMonth}
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {hasNoPlan(summary) ? null : (
-                  <Badge variant="outline" className={statusStyle.className}>
-                    {statusStyle.label}
-                  </Badge>
-                )}
-                <Badge variant="secondary">
-                  {MODE_LABEL[summary.effectiveMode]}
-                </Badge>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {summary.status === "paused" ? (
-              <Alert variant="destructive">
-                <ShieldAlert className="size-4" />
-                <AlertTitle>Workspace Subscription Paused</AlertTitle>
-                <AlertDescription>
-                  Paid DataForSEO lookups are paused for this workspace. Free
-                  Mode backlink checks, crawl diagnostics, and Search Console
-                  data remain accessible.
-                </AlertDescription>
-              </Alert>
-            ) : summary.effectiveMode === "quota_exceeded" ? (
-              <Alert>
-                <ShieldAlert className="size-4" />
-                <AlertTitle>Monthly Shared Quota Reached</AlertTitle>
-                <AlertDescription>
-                  This workspace used all {summary.monthlyQuota} included
-                  monthly API requests. Add your own DataForSEO key below or
-                  upgrade your plan to resume full paid lookups immediately.
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-muted-foreground flex items-center gap-1.5">
-                  <Activity className="size-3.5" />
-                  DataForSEO Requests ({summary.currentBillingMonth})
-                </span>
-                <span className="font-mono font-semibold text-foreground">
-                  {lookupUsageText(summary)}
-                </span>
-              </div>
-              {summary.monthlyQuota !== null ? (
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={
-                      quotaPct >= 100
-                        ? "h-full bg-destructive transition-all"
-                        : quotaPct >= 80
-                          ? "h-full bg-amber-500 transition-all"
-                          : "h-full bg-primary transition-all"
-                    }
-                    style={{ width: `${quotaPct}%` }}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            {summary.paymentLinkUrl ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-muted-foreground">
-                  Manage billing or renew your workspace subscription:
-                </span>
-                <a
-                  href={summary.paymentLinkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
-                >
-                  Open Billing Link
-                  <ExternalLink className="size-3.5" />
-                </a>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      </section>
+      <WorkspacePlanUsageSection summary={summary} />
 
       <section className="space-y-3">
         <SectionHeader
-          title="Bring Your Own DataForSEO Key"
+          title="Bring Your Own Search Data Key"
           hint="Optional per-workspace credentials. Encrypted with AES-256-GCM at rest and never exposed in client responses."
         />
         <Card>
@@ -261,7 +274,7 @@ export function WorkspaceProvidersSettings() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
                 <KeyRound className="size-4 text-muted-foreground" />
-                Workspace DataForSEO Credentials
+                Workspace Search Data Credentials
               </CardTitle>
               {summary.hasByoDataforseoKey ? (
                 <Badge
@@ -279,14 +292,14 @@ export function WorkspaceProvidersSettings() {
               )}
             </div>
             <CardDescription>
-              Use your own DataForSEO login and API password from{" "}
+              Use your own provider login and API password from the{" "}
               <a
                 href="https://app.dataforseo.com/api-access"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline underline-offset-2 hover:text-foreground"
               >
-                app.dataforseo.com/api-access
+                provider API access page
               </a>{" "}
               to bypass shared workspace quotas.
             </CardDescription>
@@ -301,7 +314,7 @@ export function WorkspaceProvidersSettings() {
             >
               <div className="space-y-1.5">
                 <Label htmlFor="byo-dfseo-login">
-                  DataForSEO Login (Email)
+                  Provider API Login (Email)
                 </Label>
                 <Input
                   id="byo-dfseo-login"
@@ -319,7 +332,7 @@ export function WorkspaceProvidersSettings() {
                   id="byo-dfseo-password"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="Enter DataForSEO API password"
+                  placeholder="Enter provider API password"
                   value={apiPassword}
                   onChange={(e) => setApiPassword(e.target.value)}
                   required

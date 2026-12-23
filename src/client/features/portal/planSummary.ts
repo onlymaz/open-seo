@@ -56,7 +56,7 @@ export const MODE_LABEL: Record<
   string
 > = {
   paused: "Paused (Free Mode Only)",
-  byo: "Own DataForSEO Key",
+  byo: "Own Search Data Key",
   agency_shared: "Agency Shared Pool",
   quota_exceeded: "Monthly Quota Reached",
   free_mode: "Free Mode Active",

@@ -69,8 +69,8 @@ export function PrivacyPolicy() {
         <li>Cloudflare: hosting, database and file storage.</li>
         <li>Stripe and Autumn: payments and subscription management.</li>
         <li>
-          DataForSEO: SEO data lookups. We send the domains and keywords you
-          search for, not your personal details.
+          External SEO data providers (only when configured): we send the
+          domains and keywords you search for, not your personal details.
         </li>
         <li>
           Google: only when you connect Search Console or Analytics yourself.

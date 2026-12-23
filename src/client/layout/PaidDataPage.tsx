@@ -8,9 +8,9 @@ import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 
 /**
- * Stands in for a page whose data all comes from DataForSEO when no key is
- * set: it says what the page needs in plain words and points to the features
- * that work right now, instead of an empty page or a red error.
+ * Stands in for a page whose data comes from an external search data provider
+ * when no key is set: it says what the page needs in plain words and points to
+ * the features that work right now, instead of an empty page or a red error.
  */
 export function PaidDataPage({
   title,
@@ -103,8 +103,8 @@ export function PaidDataPage({
         </div>
         {hosted || needsPlan ? null : (
           <p className="mt-3 text-xs text-muted-foreground">
-            An admin adds a DataForSEO key once in Settings → Data &amp; Keys,
-            and it works for everyone in the workspace.
+            An admin adds an optional search data provider key once in Settings
+            → Data &amp; Keys, and it works for everyone in the workspace.
           </p>
         )}
       </div>

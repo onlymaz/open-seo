@@ -42,16 +42,16 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "We couldn't find that city, county, or region. Pick a location from the list, or clear the field to search the whole country.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
   BACKLINKS_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "The configured search data provider has a billing or balance issue.",
   AI_SEARCH_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
+    "The configured search data provider has a billing or balance issue.",
   DATAFORSEO_BILLING_ISSUE:
-    "This SEO data can't load right now: the connected DataForSEO account is out of credit. Top it up, or ask your administrator to.",
+    "This SEO data can't load right now: the configured search data provider is out of credit. Top it up, or ask your administrator to.",
   AI_VISIBILITY_ERROR:
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
-    ? "DataForSEO isn't set up on your Every App gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY."
-    : "Live search data isn't switched on for this workspace. Start a plan in Plans & Billing, or check the key in Settings → Data & Keys. If you run this server, check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
+    ? "Live search data isn't set up on your Every App gateway yet, or the configured provider key was rejected. An owner or admin can configure the provider secret on the gateway."
+    : "Live search data isn't switched on for this workspace. Start a plan in Plans & Billing, or check the key in Settings → Data & Keys. If you run this server, verify the configured search data provider credentials in Settings → Data & Keys or your server environment.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",
   UPSTREAM_UNAVAILABLE:
     "The data provider is temporarily unavailable. Please retry in a moment.",
