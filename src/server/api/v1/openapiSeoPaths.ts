@@ -1,0 +1,265 @@
+import { toJsonSchema } from "./schemas";
+import {
+  aiResponseRequestSchema,
+  backlinksOverviewRequestSchema,
+  backlinksRowsRequestSchema,
+  domainOverviewRequestSchema,
+  domainPagedRequestSchema,
+  googleAdsDirectRequestSchema,
+  keywordsResearchRequestSchema,
+  localSeoSearchRequestSchema,
+  onPageAnalyzeRequestSchema,
+  referringDomainsRequestSchema,
+  serpLiveRequestSchema,
+  verifyBacklinkRequestSchema,
+} from "./seoSchemas";
+
+export function buildSeoComponentSchemas(): Record<string, unknown> {
+  return {
+    OnPageAnalyzeRequest: toJsonSchema(onPageAnalyzeRequestSchema),
+    VerifyBacklinkRequest: toJsonSchema(verifyBacklinkRequestSchema),
+    GoogleAdsDirectRequest: toJsonSchema(googleAdsDirectRequestSchema),
+    KeywordsResearchRequest: toJsonSchema(keywordsResearchRequestSchema),
+    SerpLiveRequest: toJsonSchema(serpLiveRequestSchema),
+    BacklinksOverviewRequest: toJsonSchema(backlinksOverviewRequestSchema),
+    BacklinksRowsRequest: toJsonSchema(backlinksRowsRequestSchema),
+    ReferringDomainsRequest: toJsonSchema(referringDomainsRequestSchema),
+    DomainOverviewRequest: toJsonSchema(domainOverviewRequestSchema),
+    DomainPagedRequest: toJsonSchema(domainPagedRequestSchema),
+    LocalSeoSearchRequest: toJsonSchema(localSeoSearchRequestSchema),
+    AiResponseRequest: toJsonSchema(aiResponseRequestSchema),
+  };
+}
+
+export function buildSeoPaths(
+  op: (
+    summary: string,
+    tag: string,
+    okStatus: string,
+    okDesc: string,
+    extra?: Record<string, unknown>,
+  ) => Record<string, unknown>,
+  jsonBody: (ref: string) => Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    "/on-page/analyze": {
+      post: op(
+        "Analyze one live public URL (first-party HTML parser)",
+        "On-Page",
+        "200",
+        "On-page SEO analysis",
+        jsonBody("#/components/schemas/OnPageAnalyzeRequest"),
+      ),
+    },
+    "/backlinks/verify": {
+      post: op(
+        "Verify a live HTTP backlink and save to relational graph (first-party)",
+        "Backlinks",
+        "200",
+        "Verification result",
+        jsonBody("#/components/schemas/VerifyBacklinkRequest"),
+      ),
+    },
+    "/backlinks/graph": {
+      get: op(
+        "Query tenant relational backlink graph (first-party)",
+        "Backlinks",
+        "200",
+        "Backlink edges",
+        {
+          parameters: [
+            {
+              name: "target_domain",
+              in: "query",
+              required: true,
+              schema: { type: "string" },
+            },
+            { name: "limit", in: "query", schema: { type: "integer" } },
+          ],
+        },
+      ),
+    },
+    "/keywords/google-ads/direct": {
+      post: op(
+        "Direct customer-authorized Google Ads Keyword Plan API query",
+        "Keywords",
+        "200",
+        "Normalized metrics (preserves null vs 0)",
+        jsonBody("#/components/schemas/GoogleAdsDirectRequest"),
+      ),
+    },
+    "/keywords/overview": {
+      post: op(
+        "Keyword research metrics & volume (ENABLE_VENDOR_V1_API)",
+        "Keywords",
+        "200",
+        "Keyword research rows",
+        jsonBody("#/components/schemas/KeywordsResearchRequest"),
+      ),
+    },
+    "/keywords/suggestions": {
+      post: op(
+        "Keyword suggestions (ENABLE_VENDOR_V1_API)",
+        "Keywords",
+        "200",
+        "Keyword suggestion rows",
+        jsonBody("#/components/schemas/KeywordsResearchRequest"),
+      ),
+    },
+    "/serp/live": {
+      post: op(
+        "Live Google organic SERP snapshot (ENABLE_VENDOR_V1_API)",
+        "SERP",
+        "200",
+        "SERP items",
+        jsonBody("#/components/schemas/SerpLiveRequest"),
+      ),
+    },
+    "/serp/locations": {
+      get: op(
+        "Search geotarget locations by ISO country (ENABLE_VENDOR_V1_API)",
+        "SERP",
+        "200",
+        "Locations",
+        {
+          parameters: [
+            { name: "country", in: "query", schema: { type: "string" } },
+            { name: "q", in: "query", schema: { type: "string" } },
+          ],
+        },
+      ),
+    },
+    "/rank-tracking/configs": {
+      get: op(
+        "List rank tracking configs for a project (ENABLE_VENDOR_V1_API)",
+        "Rank Tracking",
+        "200",
+        "Configs",
+        {
+          parameters: [
+            {
+              name: "project_id",
+              in: "query",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+        },
+      ),
+    },
+    "/rank-tracking/configs/{config_id}/results": {
+      get: op(
+        "Latest rank tracking results (ENABLE_VENDOR_V1_API)",
+        "Rank Tracking",
+        "200",
+        "Tracker results",
+        {
+          parameters: [
+            {
+              name: "config_id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+            {
+              name: "project_id",
+              in: "query",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+        },
+      ),
+    },
+    "/backlinks/summary": {
+      post: op(
+        "Backlinks profile summary (ENABLE_VENDOR_V1_API)",
+        "Backlinks",
+        "200",
+        "Backlinks overview",
+        jsonBody("#/components/schemas/BacklinksOverviewRequest"),
+      ),
+    },
+    "/backlinks/rows": {
+      post: op(
+        "Paginated backlinks rows (ENABLE_VENDOR_V1_API)",
+        "Backlinks",
+        "200",
+        "Backlink rows",
+        jsonBody("#/components/schemas/BacklinksRowsRequest"),
+      ),
+    },
+    "/backlinks/referring-domains": {
+      post: op(
+        "Paginated referring domains (ENABLE_VENDOR_V1_API)",
+        "Backlinks",
+        "200",
+        "Referring domains",
+        jsonBody("#/components/schemas/ReferringDomainsRequest"),
+      ),
+    },
+    "/domain/overview": {
+      post: op(
+        "Domain organic traffic & keyword count (ENABLE_VENDOR_V1_API)",
+        "Domain",
+        "200",
+        "Domain overview",
+        jsonBody("#/components/schemas/DomainOverviewRequest"),
+      ),
+    },
+    "/domain/ranked-keywords": {
+      post: op(
+        "Domain ranked keywords (ENABLE_VENDOR_V1_API)",
+        "Domain",
+        "200",
+        "Ranked keywords",
+        jsonBody("#/components/schemas/DomainPagedRequest"),
+      ),
+    },
+    "/domain/top-pages": {
+      post: op(
+        "Domain top organic pages (ENABLE_VENDOR_V1_API)",
+        "Domain",
+        "200",
+        "Top pages",
+        jsonBody("#/components/schemas/DomainPagedRequest"),
+      ),
+    },
+    "/local-seo/search": {
+      post: op(
+        "Google Maps local business lookup (ENABLE_VENDOR_V1_API)",
+        "Local SEO",
+        "200",
+        "Local businesses",
+        jsonBody("#/components/schemas/LocalSeoSearchRequest"),
+      ),
+    },
+    "/ai-visibility/trackers": {
+      get: op(
+        "AI visibility tracker state (ENABLE_VENDOR_V1_API)",
+        "AI Visibility",
+        "200",
+        "Tracker state",
+        {
+          parameters: [
+            {
+              name: "project_id",
+              in: "query",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+        },
+      ),
+    },
+    "/ai-visibility/responses": {
+      post: op(
+        "Live LLM response & evaluation (ENABLE_VENDOR_V1_API)",
+        "AI Visibility",
+        "200",
+        "LLM response",
+        jsonBody("#/components/schemas/AiResponseRequest"),
+      ),
+    },
+  };
+}

@@ -39,7 +39,11 @@ export function isOrgAdminOrOwner(role: string): boolean {
   return hasOrgPermission(role, { invitation: ["create"] });
 }
 
-export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
+export function mapAppErrorToApiResponse(
+  error: unknown,
+  requestId: string,
+  request?: Request,
+) {
   const appErr = asAppError(error);
   if (!appErr) {
     console.error(`[api-v1] ${requestId} unhandled:`, error);
@@ -47,10 +51,12 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
       code: "INTERNAL_ERROR",
       message: "An unexpected internal error occurred.",
       requestId,
+      request,
     });
   }
   switch (appErr.code) {
     case "VALIDATION_ERROR":
+    case "UNKNOWN_LOCATION":
     case "CRAWL_TARGET_BLOCKED":
     case "AUDIT_PAGE_LIMIT_EXCEEDED":
     case "AUDIT_RENDERING_UNAVAILABLE":
@@ -58,18 +64,21 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
         code: "INVALID_REQUEST",
         message: "Request validation failed or target is not permitted.",
         requestId,
+        request,
       });
     case "NOT_FOUND":
       return apiError({
         code: "TASK_NOT_FOUND",
         message: "Requested resource was not found.",
         requestId,
+        request,
       });
     case "FORBIDDEN":
       return apiError({
         code: "PERMISSION_DENIED",
         message: "You do not have permission for this action.",
         requestId,
+        request,
       });
     case "INSUFFICIENT_CREDITS":
     case "PAYMENT_REQUIRED":
@@ -77,6 +86,7 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
         code: "QUOTA_EXCEEDED",
         message: "Organization quota or billing status blocked this request.",
         requestId,
+        request,
       });
     case "RATE_LIMITED":
     case "AUDIT_CAPACITY_REACHED":
@@ -86,6 +96,7 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
         message: "Concurrency or rate limit reached. Retry later.",
         requestId,
         retryable: true,
+        request,
       });
     case "CONFLICT":
       return apiError({
@@ -93,6 +104,7 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
         message: "Request conflicts with the current resource state.",
         requestId,
         status: 409,
+        request,
       });
     case "UPSTREAM_UNAVAILABLE":
       return apiError({
@@ -100,12 +112,14 @@ export function mapAppErrorToApiResponse(error: unknown, requestId: string) {
         message: "Upstream service is temporarily unavailable.",
         requestId,
         retryable: true,
+        request,
       });
     default:
       return apiError({
         code: "INTERNAL_ERROR",
         message: "Request could not be completed.",
         requestId,
+        request,
       });
   }
 }

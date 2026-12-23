@@ -1,3 +1,4 @@
+import { buildSeoComponentSchemas, buildSeoPaths } from "./openapiSeoPaths";
 import {
   createApiKeyRequestSchema,
   createSiteAuditRequestSchema,
@@ -73,7 +74,10 @@ function op(
       [okStatus]: jsonRes(okDesc, envelopeOf({ type: "object" })),
       "400": jsonRes("Invalid request", errorSchema),
       "401": jsonRes("Authentication failed", errorSchema),
-      "403": jsonRes("Permission denied or Gate F restricted", errorSchema),
+      "403": jsonRes(
+        "Permission denied or endpoint disabled on this deployment",
+        errorSchema,
+      ),
       "429": jsonRes("Rate limited", errorSchema),
     },
   };
@@ -261,6 +265,7 @@ function buildPaths(): Record<string, unknown> {
         pathParam("id"),
       ),
     },
+    ...buildSeoPaths(op, jsonBody),
   };
 }
 
@@ -271,7 +276,7 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
       title: "OpenSEO Platform API",
       version: "1.0.0",
       description:
-        "First-party SEO data platform REST API. Third-party vendor endpoints (Keywords, SERP, Rank Tracking, Backlinks, Domain, Local SEO, AI Visibility) are gated behind Gate F written provider terms approval.",
+        "SEO data platform REST API. First-party endpoints (/v1/site-audits*, /v1/on-page/analyze, /v1/backlinks/verify, /v1/backlinks/graph) and customer-authorized Google Ads (/v1/keywords/google-ads/direct) are always active. Vendor-backed endpoints (/v1/keywords/overview|suggestions, /v1/serp/*, /v1/rank-tracking/*, /v1/backlinks/summary|rows|referring-domains, /v1/domain/*, /v1/local-seo/*, /v1/ai-visibility/*) are enabled via ENABLE_VENDOR_V1_API=true for internal tools, BYO keys, or licensed deployments.",
     },
     servers: [{ url: `${origin.replace(/\/+$/, "")}/v1` }],
     security: [{ BearerAuth: [] }, { ApiKeyHeader: [] }],
@@ -285,6 +290,7 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
         CreateSiteAuditRequest: toJsonSchema(createSiteAuditRequestSchema),
         CreateWebhookRequest: toJsonSchema(createWebhookRequestSchema),
         ErrorEnvelope: errorSchema,
+        ...buildSeoComponentSchemas(),
       },
     },
     paths: buildPaths(),

@@ -8,7 +8,7 @@ import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const blocked = new BlockList();
+const blockedV4 = new BlockList();
 for (const [address, prefix] of [
   ["0.0.0.0", 8],
   ["10.0.0.0", 8],
@@ -24,9 +24,11 @@ for (const [address, prefix] of [
   ["203.0.113.0", 24],
   ["224.0.0.0", 3],
 ])
-  blocked.addSubnet(address, prefix, "ipv4");
+  blockedV4.addSubnet(address, prefix, "ipv4");
+const blockedV6 = new BlockList();
 for (const [address, prefix] of [
   ["::", 96],
+  ["::ffff:0:0", 96],
   ["::ffff:0:0:0", 96],
   ["64:ff9b::", 96],
   ["64:ff9b:1::", 48],
@@ -39,12 +41,12 @@ for (const [address, prefix] of [
   ["fec0::", 10],
   ["ff00::", 8],
 ])
-  blocked.addSubnet(address, prefix, "ipv6");
+  blockedV6.addSubnet(address, prefix, "ipv6");
 export function isPublicAddress(address) {
   const family = isIP(address);
-  return (
-    family !== 0 && !blocked.check(address, family === 4 ? "ipv4" : "ipv6")
-  );
+  if (family === 4) return !blockedV4.check(address, "ipv4");
+  if (family === 6) return !blockedV6.check(address, "ipv6");
+  return false;
 }
 export async function resolveTarget(value, resolver = lookup) {
   const url = new URL(value);

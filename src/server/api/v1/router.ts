@@ -1,4 +1,5 @@
 import type { ApiScope } from "@/shared/api-scopes";
+import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import { extractClientIp } from "@/server/platform/governance/AuditLogService";
 import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 import {
@@ -20,6 +21,8 @@ import {
   handleTaskGet,
 } from "./handlers";
 import { buildOpenApiDocument } from "./openapi";
+import { FIRST_PARTY_SEO_ROUTES, VENDOR_SEO_ROUTES } from "./seoRoutes";
+import { isVendorV1ApiEnabled } from "./vendorHandlers";
 import {
   handleWebhookCreate,
   handleWebhookDelete,
@@ -42,6 +45,7 @@ type RouteEntry = {
   method: string;
   pattern: RegExp;
   scope: ApiScope;
+  rateLimit?: { bucket: string; limit: number; windowMs: number };
   handle: (ctx: {
     request: Request;
     url: URL;
@@ -184,6 +188,7 @@ const ROUTES: readonly RouteEntry[] = [
     handle: ({ request, caller, params, requestId }) =>
       handleWebhookDelete(request, caller, params[0], requestId),
   },
+  ...FIRST_PARTY_SEO_ROUTES,
 ];
 
 export async function handlePublicApiV1Request(
@@ -209,7 +214,11 @@ export async function handlePublicApiV1Request(
   }
 
   try {
-    for (const route of ROUTES) {
+    const vendorEnabled = await isVendorV1ApiEnabled();
+    const candidateRoutes = vendorEnabled
+      ? [...ROUTES, ...VENDOR_SEO_ROUTES]
+      : ROUTES;
+    for (const route of candidateRoutes) {
       if (route.method !== method) continue;
       const match = route.pattern.exec(path);
       if (!match) continue;
@@ -229,7 +238,40 @@ export async function handlePublicApiV1Request(
         requestId,
       );
       if (caller instanceof Response) return caller;
-      return await route.handle({ request, url, caller, params, requestId });
+      if (route.rateLimit) {
+        const routeLimit = await RateLimitService.check({
+          bucketKey: `api:v1:route:${route.rateLimit.bucket}:${caller.organizationId}`,
+          limit: route.rateLimit.limit,
+          windowMs: route.rateLimit.windowMs,
+        });
+        if (!routeLimit.allowed) {
+          return apiError({
+            code: "RATE_LIMITED",
+            message: "Route rate limit exceeded. Retry later.",
+            requestId,
+            retryable: true,
+            request,
+          });
+        }
+      }
+      return await withWorkspaceProviderContext(caller.organizationId, () =>
+        route.handle({ request, url, caller, params, requestId }),
+      );
+    }
+
+    const allowedMethods = candidateRoutes
+      .filter((route) => route.pattern.test(path))
+      .map((route) => route.method);
+    if (allowedMethods.length > 0) {
+      const response = apiError({
+        code: "INVALID_REQUEST",
+        message: `Method ${method} not allowed for ${path}.`,
+        requestId,
+        status: 405,
+        request,
+      });
+      response.headers.set("allow", Array.from(new Set(allowedMethods)).join(", "));
+      return response;
     }
 
     const isRestricted = RESTRICTED_BASE_PATHS.some(
@@ -269,6 +311,6 @@ export async function handlePublicApiV1Request(
       request,
     });
   } catch (error) {
-    return mapAppErrorToApiResponse(error, requestId);
+    return mapAppErrorToApiResponse(error, requestId, request);
   }
 }

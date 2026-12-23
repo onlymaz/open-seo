@@ -16,6 +16,7 @@ const NORMALIZED_REDACTED_KEYS = new Set([
   "secret",
   "token",
   "accesstoken",
+  "developertoken",
   "refreshtoken",
   "idtoken",
   "clientsecret",

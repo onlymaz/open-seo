@@ -73,7 +73,23 @@ New and updated regression tests added on `feat/platform-gate-a`:
 - **Final independent branch audit (`6bd327a8-c1c7-44a7-a215-c4e6ad91b28e`):** Fixed the P0 migration defect, `workspaceVault` -> `tenant_policies` dual-write, 5-min cron `syncOpenSiteAuditTasks()` for push webhooks, `captureCreditsConsumed` error isolation + direct `finalizeHold` in `dataforseo_settle_batch`, `renderLocks` KV persist/release in `AuditService.remove`, stripped heuristic `spamScore` from `backlink_edges` dual-writes, `winner.capturedCredits === actual` check on reservation race replay, `attemptCount` increment on settlement lease claim, expanded `AuditLogService` secret patterns (`whsec_`/`am_sk_`/`sk_`), and corrected ops runbook KV wording.
 - **Post-audit verification:** 11 targeted suites (`sqliteMigrations`, `schema-parity`, `CreditLedgerService`, `PaymentEventsService`, `subscription`, `workspaceVault`, `v1`, `governance`, `AuditService.crawlerAccess`, `freeBacklinksProvider`, `freeBacklinksProvider.provenance`) **519/519 passed**; final `types:check` (0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (0), and `pnpm run build` (0, all 4 bundles) all passed.
 
-## 10. Not Run Yet / External Environment Requirements Before Commercial GA
+## 10. Phase 7 Live `/v1/*` SEO Endpoints & Security Hardening Verification
+
+- **Endpoints added:** 4 always-on first-party / customer-OAuth endpoints (`POST /v1/on-page/analyze`, `POST /v1/backlinks/verify`, `GET /v1/backlinks/graph`, `POST /v1/keywords/google-ads/direct`) + 15 DataForSEO-backed endpoints gated off by default behind `ENABLE_VENDOR_V1_API=true` (`keywords/overview|suggestions`, `serp/live|locations`, `rank-tracking/configs[/{config_id}/results]`, `backlinks/summary|rows|referring-domains`, `domain/overview|ranked-keywords|top-pages`, `local-seo/search`, `ai-visibility/trackers|responses`).
+- **Independent Phase 7 security review (`2d4c8acf-e29b-473c-8670-b55a6eafb520`) findings fixed:**
+  - Wrapped `route.handle(...)` in `withWorkspaceProviderContext(caller.organizationId, ...)` so BYO keys, workspace status checks, `allowSharedAgencyKey`, and monthly quotas apply in non-hosted/portal modes.
+  - Added per-route rate limits (`on-page/analyze`, `backlinks/verify`, `google-ads/direct`, `serp/live`: 60/min/org; `ai-visibility/responses`: 30/min/org) and non-secret `AuditLogService.record` calls on mutating, BYO-token, and billed vendor routes (added `developertoken` to redaction keys).
+  - Hardened `onPageFetch.ts` (hop-5 check before re-validation, `Content-Type` HTML guard, safe fetch/body timeout mapping to `503`), `handleGoogleAdsDirect` (reject control/whitespace chars, `redirect: "manual"`, non-OK body cancel, 1 MB cap, `400/404/422 -> INVALID_REQUEST`, malformed JSON -> `503`), `google-ads-direct.ts` (`raw.trim() === ""` and bounded `year`), `handleBacklinkGraphGet` (`resolveTargetApexDomain`), `mapAppErrorToApiResponse` (`UNKNOWN_LOCATION -> 400`, HSTS `request` pass-through), and `scripts/celld/runtime/crawl-gateway.mjs` (split `blockedV4`/`blockedV6` `BlockList` blocking both `::ffff:0:0/96` and `::ffff:0:0:0/96` without bleeding onto IPv4 `1.1.1.1`).
+  - Removed `ENABLE_VENDOR_V1_API` env flag disclosure from unauthenticated `403`, added `405 Method Not Allowed` with `Allow` header, enforced `400` on missing `project_id`, constrained `result_limit` to `150 | 300 | 500`, normalized `web_search_country_code`, capped `q` length on `serp/locations`, and updated OpenAPI 3.1 parameters.
+- **Verification run (`task-1407`, exit 0):**
+  - `vitest`: **3/3 files, 11/11 tests passed** (`seo-first-party.test.ts` 3/3, `seo-vendor.test.ts` 2/2, `v1.test.ts` 6/6)
+  - `pnpm run test:standalone:gateway`: **4/4 passed**
+  - `pnpm run types:check`: **0 errors**
+  - `pnpm run lint` (`oxlint . --type-aware`): **0 warnings, 0 errors across 1,663 files / 184 rules**
+  - `pnpm run knip`: **0 issues**
+  - `pnpm run build`: **0 errors** (all 4 bundles: `report-widgets`, `client`, `server`, `open_seo_audit`)
+
+## 11. Not Run Yet / External Environment Requirements Before Commercial GA
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

@@ -4,7 +4,13 @@ import { z } from "zod";
 // Preserves NULL strictly whenever Google omits a metric; NEVER coerces
 // unavailable search volume, CPC, or competition to 0.
 const monthlySearchVolumeSchema = z.object({
-  year: z.coerce.number().int(),
+  year: z.union([
+    z.number().int().min(2000).max(2100),
+    z
+      .string()
+      .regex(/^\d{4}$/)
+      .transform(Number),
+  ]),
   month: z.string(),
   monthlySearches: z.union([z.string(), z.number()]).nullish(),
 });
@@ -55,7 +61,13 @@ interface NormalizedKeywordMetric {
 function parseNullableNumber(
   raw: string | number | null | undefined,
 ): number | null {
-  if (raw === null || raw === undefined || raw === "") return null;
+  if (
+    raw === null ||
+    raw === undefined ||
+    (typeof raw === "string" && raw.trim() === "")
+  ) {
+    return null;
+  }
   const n = typeof raw === "number" ? raw : Number(raw);
   return Number.isFinite(n) ? n : null;
 }
