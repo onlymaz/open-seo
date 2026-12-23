@@ -142,6 +142,34 @@ export const BacklinkGraphRepository = {
       .limit(Math.min(Math.max(limit, 1), 500));
   },
 
+  async listEdgesWithDomainsForTarget(
+    organizationId: string,
+    targetDomain: string,
+    limit = 500,
+  ) {
+    return db
+      .select({
+        edge: backlinkEdges,
+        domainRating: backlinkDomains.domainRating,
+      })
+      .from(backlinkEdges)
+      .leftJoin(
+        backlinkDomains,
+        and(
+          eq(backlinkDomains.organizationId, backlinkEdges.organizationId),
+          eq(backlinkDomains.domain, backlinkEdges.sourceDomain),
+        ),
+      )
+      .where(
+        and(
+          eq(backlinkEdges.organizationId, organizationId),
+          eq(backlinkEdges.targetDomain, targetDomain.trim().toLowerCase()),
+        ),
+      )
+      .orderBy(desc(backlinkEdges.lastSeenAt))
+      .limit(Math.min(Math.max(limit, 1), 500));
+  },
+
   async getGraphCounts(organizationId?: string) {
     const edgeQuery = db
       .select({ count: sql<number>`count(*)` })

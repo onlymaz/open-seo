@@ -135,6 +135,65 @@ export function extractUrlPath(url: string) {
 
 const ELLIPSIS = "...";
 
+export function getBacklinkSourceMeta(
+  sourceId: string | undefined,
+  confidence?: "high" | "medium" | "low",
+): {
+  label: string;
+  tone: "secondary" | "verified" | "outline";
+  title: string;
+} | null {
+  if (!sourceId) return null;
+  const suffix = confidence ? ` (confidence: ${confidence})` : "";
+  if (sourceId === "common-crawl/webgraph") {
+    return {
+      label: "WebGraph",
+      tone: "secondary",
+      title: `Common Crawl WebGraph edge; domain score is graph-relative PageRank and dofollow/spam are unverified${suffix}`,
+    };
+  }
+  if (sourceId === "first-party/http-link-verifier") {
+    return {
+      label: "Live verified",
+      tone: "verified",
+      title: `Verified directly via live HTTP HTML check${suffix}`,
+    };
+  }
+  if (sourceId === "import/csv") {
+    return {
+      label: "CSV import",
+      tone: "outline",
+      title: `Imported from CSV or URL list${suffix}`,
+    };
+  }
+  if (sourceId.startsWith("bing")) {
+    return {
+      label: "Bing Webmaster",
+      tone: "outline",
+      title: `Imported from Bing Webmaster Tools${suffix}`,
+    };
+  }
+  if (sourceId.startsWith("public-index/")) {
+    return {
+      label: "Public index",
+      tone: "outline",
+      title: `Discovered from ${sourceId.slice("public-index/".length)} (unverified over HTTP)${suffix}`,
+    };
+  }
+  if (sourceId === "cache/snapshot") {
+    return {
+      label: "Cached snapshot",
+      tone: "outline",
+      title: `Loaded from saved index snapshot${suffix}`,
+    };
+  }
+  return {
+    label: sourceId,
+    tone: "outline",
+    title: `${sourceId}${suffix}`,
+  };
+}
+
 export function truncateMiddle(value: string, maxLength: number) {
   if (value.length <= maxLength) return value;
   if (maxLength <= ELLIPSIS.length)

@@ -35,9 +35,54 @@ vi.mock("@/server/lib/ahrefsDr", () => ({
   resolveAhrefsDomainRating: vi.fn(async () => null),
 }));
 
+const graphRowsMock = vi.fn<
+  (
+    organizationId: string,
+    targetDomain: string,
+    limit?: number,
+  ) => Promise<
+    Array<{
+      edge: {
+        id: string;
+        organizationId: string;
+        targetDomain: string;
+        sourceDomain: string;
+        sourceUrl: string;
+        targetUrl: string;
+        anchor: string | null;
+        relAttributesJson: string;
+        isDofollow: boolean | null;
+        isLost: boolean;
+        isBroken: boolean;
+        spamScore: number | null;
+        sourceId: string;
+        confidence: "high" | "medium" | "low";
+        firstSeenAt: string;
+        lastSeenAt: string;
+        updatedAt: string;
+      };
+      domainRating: number | null;
+    }>
+  >
+>(async () => []);
+
+vi.mock("@/server/platform/datasets/BacklinkGraphRepository", () => ({
+  BacklinkGraphRepository: {
+    listEdgesWithDomainsForTarget: (
+      orgId: string,
+      target: string,
+      limit?: number,
+    ) => graphRowsMock(orgId, target, limit),
+    upsertEdgeAndObservation: vi.fn(async () => undefined),
+  },
+}));
+
 import {
+  getFreeFallbackOverview,
+  getFreeFallbackReferringDomainsPage,
   getFreeFallbackRowsPage,
   importFreeBacklinksFromCsv,
+  verifyAndSaveFreeBacklink,
 } from "./freeBacklinksProvider";
 
 const billingCustomer = {
@@ -48,6 +93,8 @@ const billingCustomer = {
 
 beforeEach(() => {
   r2Store.clear();
+  graphRowsMock.mockReset();
+  graphRowsMock.mockResolvedValue([]);
 });
 
 describe("freeBacklinksProvider provenance truthfulness", () => {
@@ -60,7 +107,10 @@ describe("freeBacklinksProvider provenance truthfulness", () => {
           return Response.json({
             query: {
               exturlusage: [
-                { title: "Example Article", url: "https://example.org/wiki-ref" },
+                {
+                  title: "Example Article",
+                  url: "https://example.org/wiki-ref",
+                },
               ],
             },
           });
@@ -135,5 +185,142 @@ describe("freeBacklinksProvider provenance truthfulness", () => {
     );
     expect(csvPage.rows[0]?.isDofollow).toBeNull();
     expect(csvPage.rows[0]?.spamScore).toBeNull();
+  });
+
+  it("merges common-crawl/webgraph edges alongside live-verified rows without fabricating fields or double-counting", async () => {
+    const publicFetch = await import("@/server/lib/public-fetch");
+    vi.mocked(publicFetch.publicFetch).mockResolvedValueOnce(
+      new Response('<a href="https://demo.org/guide">Live Anchor</a>', {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input instanceof Request ? input.url : input).includes(
+          "dns-query",
+        )
+          ? Response.json({
+              Status: 0,
+              Answer: [{ type: 1, data: "93.184.216.34" }],
+            })
+          : Response.json({}),
+      ),
+    );
+
+    await verifyAndSaveFreeBacklink({
+      organizationId: "org_prov",
+      target: "demo.org",
+      sourceUrl: "https://verified.com/post",
+    });
+
+    graphRowsMock.mockResolvedValue([
+      {
+        edge: {
+          id: "ble_cc_1",
+          organizationId: "org_prov",
+          targetDomain: "demo.org",
+          sourceDomain: "graph-only.org",
+          sourceUrl: "https://graph-only.org/",
+          targetUrl: "https://demo.org/",
+          anchor: null,
+          relAttributesJson: "[]",
+          isDofollow: null,
+          isLost: false,
+          isBroken: false,
+          spamScore: null,
+          sourceId: "common-crawl/webgraph",
+          confidence: "medium",
+          firstSeenAt: "2026-12-01T00:00:00.000Z",
+          lastSeenAt: "2026-12-10T00:00:00.000Z",
+          updatedAt: "2026-12-10T00:00:00.000Z",
+        },
+        domainRating: 64,
+      },
+      {
+        edge: {
+          id: "ble_cc_overlap",
+          organizationId: "org_prov",
+          targetDomain: "demo.org",
+          sourceDomain: "verified.com",
+          sourceUrl: "https://verified.com/post",
+          targetUrl: "https://demo.org/guide",
+          anchor: null,
+          relAttributesJson: "[]",
+          isDofollow: null,
+          isLost: false,
+          isBroken: false,
+          spamScore: null,
+          sourceId: "common-crawl/webgraph",
+          confidence: "medium",
+          firstSeenAt: "2026-11-01T00:00:00.000Z",
+          lastSeenAt: "2026-11-10T00:00:00.000Z",
+          updatedAt: "2026-11-10T00:00:00.000Z",
+        },
+        domainRating: 78,
+      },
+    ]);
+
+    const overview = await getFreeFallbackOverview(
+      { target: "demo.org", scope: "domain" },
+      billingCustomer,
+    );
+    expect(overview.summary.backlinks).toBe(2);
+    expect(overview.summary.referringDomains).toBe(2);
+    expect(overview.dataSourceNote).toContain("1 Common Crawl WebGraph edge");
+
+    const rowsPage = await getFreeFallbackRowsPage(
+      {
+        target: "demo.org",
+        scope: "domain",
+        page: 1,
+        pageSize: 50,
+        sortField: "domainRank",
+        sortOrder: "desc",
+        filters: {},
+        mode: "as_is",
+      },
+      billingCustomer,
+      false,
+    );
+    expect(rowsPage.rows).toHaveLength(2);
+    const liveRow = rowsPage.rows.find((r) => r.domainFrom === "verified.com");
+    const graphRow = rowsPage.rows.find(
+      (r) => r.domainFrom === "graph-only.org",
+    );
+    expect(liveRow?.sourceId).toBe("first-party/http-link-verifier");
+    expect(liveRow?.anchor).toBe("Live Anchor");
+    expect(liveRow?.isDofollow).toBe(true);
+    expect(liveRow?.domainFromRank).toBe(78);
+
+    expect(graphRow?.sourceId).toBe("common-crawl/webgraph");
+    expect(graphRow?.itemType).toBe("webgraph");
+    expect(graphRow?.domainFromRank).toBe(64);
+    expect(graphRow?.isDofollow).toBeNull();
+    expect(graphRow?.spamScore).toBeNull();
+
+    const domainsPage = await getFreeFallbackReferringDomainsPage(
+      {
+        target: "demo.org",
+        scope: "domain",
+        page: 1,
+        pageSize: 50,
+        sortField: "rank",
+        sortOrder: "desc",
+        filters: {},
+      },
+      billingCustomer,
+      false,
+    );
+    expect(domainsPage.rows).toHaveLength(2);
+    const liveDom = domainsPage.rows.find((d) => d.domain === "verified.com");
+    const graphDom = domainsPage.rows.find(
+      (d) => d.domain === "graph-only.org",
+    );
+    expect(liveDom?.backlinks).toBe(1);
+    expect(liveDom?.sourceId).toBe("first-party/http-link-verifier");
+    expect(graphDom?.backlinks).toBe(1);
+    expect(graphDom?.rank).toBe(64);
+    expect(graphDom?.sourceId).toBe("common-crawl/webgraph");
   });
 });

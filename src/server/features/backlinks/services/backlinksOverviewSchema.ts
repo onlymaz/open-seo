@@ -17,6 +17,8 @@ const backlinksRowSchema = z.object({
   isLost: z.boolean(),
   isBroken: z.boolean(),
   linksCount: z.number().nullable(),
+  sourceId: z.string().optional(),
+  confidence: z.enum(["high", "medium", "low"]).optional(),
 });
 
 const referringDomainRowSchema = z.object({
@@ -28,6 +30,8 @@ const referringDomainRowSchema = z.object({
   firstSeen: z.string().nullable(),
   brokenBacklinks: z.number().nullable(),
   brokenPages: z.number().nullable(),
+  sourceId: z.string().optional(),
+  confidence: z.enum(["high", "medium", "low"]).optional(),
 });
 
 const topPageRowSchema = z.object({

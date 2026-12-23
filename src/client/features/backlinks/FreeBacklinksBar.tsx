@@ -222,7 +222,7 @@ export function FreeBacklinksBar({
         <Info />
         <AlertDescription className="text-foreground text-xs">
           {overviewData.dataSourceNote ??
-            "Free Backlink Mode active: verify backlinks live via HTTP or import free exports from Ahrefs Webmaster Tools / Google Search Console."}
+            "First-party backlink mode active: view Common Crawl WebGraph edges alongside live HTTP checks or CSV/GSC imports."}
         </AlertDescription>
       </Alert>
 

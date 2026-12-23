@@ -9,6 +9,7 @@ import {
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { BacklinkSourceBadge } from "./BacklinkSourceBadge";
 import type { ReferringDomainRow } from "./backlinksPageTypes";
 import type { ReferringDomainsSortField } from "@/types/schemas/backlinks";
 import {
@@ -33,15 +34,25 @@ const baseColumns = [
         helpText="The referring site linking to your target."
       />
     ),
-    cell: ({ getValue }) => {
+    cell: ({ getValue, row }) => {
       const domain = getValue();
       if (!domain) return "-";
       return (
-        <SafeExternalLink
-          url={getDomainWebsiteHref(domain)}
-          label={domain}
-          className="inline-flex items-center gap-1 break-all text-primary underline-offset-4 hover:underline"
-        />
+        <div className="space-y-1">
+          <SafeExternalLink
+            url={getDomainWebsiteHref(domain)}
+            label={domain}
+            className="inline-flex items-center gap-1 break-all text-primary underline-offset-4 hover:underline"
+          />
+          {row.original.sourceId ? (
+            <div>
+              <BacklinkSourceBadge
+                sourceId={row.original.sourceId}
+                confidence={row.original.confidence}
+              />
+            </div>
+          ) : null}
+        </div>
       );
     },
   }),

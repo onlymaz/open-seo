@@ -6,6 +6,7 @@ import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";
+import { BacklinkSourceBadge } from "./BacklinkSourceBadge";
 import type { BacklinksRow } from "./backlinksPageTypes";
 import type { BacklinksRowsSortField } from "@/types/schemas/backlinks";
 import {
@@ -97,12 +98,16 @@ function SourceCell({
   const { row, depth, expandable, expanded } = displayRow;
   if (depth > 0) {
     return (
-      <div className="break-all pl-6">
+      <div className="space-y-1 break-all pl-6">
         {row.urlFrom ? (
           <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
         ) : (
           <span className="text-muted-foreground">-</span>
         )}
+        <BacklinkSourceBadge
+          sourceId={row.sourceId}
+          confidence={row.confidence}
+        />
       </div>
     );
   }
@@ -124,8 +129,14 @@ function SourceCell({
           />
         </Button>
       ) : null}
-      <div>
-        <div className="font-semibold">{domainLabel}</div>
+      <div className="space-y-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold">{domainLabel}</span>
+          <BacklinkSourceBadge
+            sourceId={row.sourceId}
+            confidence={row.confidence}
+          />
+        </div>
         {row.urlFrom ? (
           <BacklinksSourceLink url={row.urlFrom} maxLength={48} muted />
         ) : null}

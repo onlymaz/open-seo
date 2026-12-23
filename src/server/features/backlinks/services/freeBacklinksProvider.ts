@@ -44,6 +44,8 @@ import type {
 } from "@/server/features/backlinks/services/backlinksServiceData";
 
 import { backlinkQueueFileSchema } from "@/shared/backlink-queue";
+import { CC_WEBGRAPH_SOURCE_ID } from "@/server/platform/datasets/commonCrawlGraph";
+import { readBacklinkGraphRows } from "./backlinkGraphRows";
 import { sort } from "remeda";
 const DISCOVERY_TTL_SECONDS = 60 * 60; // 1 hour
 const FREE_STORE_TTL_SECONDS = 10 * 365 * 24 * 60 * 60; // persistent
@@ -150,6 +152,8 @@ const storedBacklinkRowSchema = z.object({
   isLost: z.boolean(),
   isBroken: z.boolean(),
   linksCount: z.number().nullable(),
+  sourceId: z.string().optional(),
+  confidence: z.enum(["high", "medium", "low"]).optional(),
 });
 
 const storedRowsListSchema = z.array(storedBacklinkRowSchema);
@@ -516,6 +520,8 @@ export async function verifyAndSaveFreeBacklink(args: {
     isLost,
     isBroken,
     linksCount: matchesCount || previous?.linksCount || 1,
+    sourceId: "first-party/http-link-verifier",
+    confidence: verifiedLive ? "high" : "medium",
   };
 
   const merged = [
@@ -757,6 +763,8 @@ function parseHeaderedBacklinkCsv(
       isLost: false,
       isBroken: false,
       linksCount: 1,
+      sourceId: "import/csv",
+      confidence: "medium",
     });
   }
   return importedRows;
@@ -795,6 +803,8 @@ function parsePlainUrlList(
       isLost: false,
       isBroken: false,
       linksCount: 1,
+      sourceId: "import/csv",
+      confidence: "medium",
     });
   }
   return importedRows;
@@ -934,6 +944,8 @@ async function discoverPublicBacklinks(
         isLost: false,
         isBroken: false,
         linksCount: 1,
+        sourceId: "public-index/wikipedia",
+        confidence: "low",
       });
     }
   }
@@ -970,6 +982,8 @@ async function discoverPublicBacklinks(
         isLost: false,
         isBroken: false,
         linksCount: 1,
+        sourceId: "public-index/hacker-news",
+        confidence: "low",
       });
     }
   }
@@ -1008,6 +1022,8 @@ async function discoverPublicBacklinks(
         isLost: false,
         isBroken: false,
         linksCount: 1,
+        sourceId: "public-index/github",
+        confidence: "low",
       });
     }
   }
@@ -1025,11 +1041,53 @@ function buildBacklinkRowDedupeKey(row: BacklinkRow): string | null {
   return `${row.urlFrom ?? row.domainFrom ?? ""}::${row.urlTo ?? ""}::${row.anchor ?? ""}`;
 }
 
+function buildBacklinkUrlPairKey(row: BacklinkRow): string | null {
+  if (!row.urlFrom || !row.urlTo) return null;
+  return `${row.urlFrom}::${row.urlTo}`;
+}
+
+function sourcePriority(sourceId: string | undefined): number {
+  if (!sourceId) return 0;
+  if (sourceId === "first-party/http-link-verifier") return 50;
+  if (sourceId.startsWith("bing")) return 40;
+  if (sourceId === "import/csv") return 35;
+  if (sourceId === CC_WEBGRAPH_SOURCE_ID) return 30;
+  if (sourceId.startsWith("public-index/")) return 20;
+  if (sourceId === "cache/snapshot") return 10;
+  return 25;
+}
+
+function enrichFromGraph(
+  row: BacklinkRow,
+  graphByPair: Map<string, BacklinkRow>,
+): BacklinkRow {
+  const pairKey = buildBacklinkUrlPairKey(row);
+  if (!pairKey) return row;
+  const graphMatch = graphByPair.get(pairKey);
+  if (!graphMatch) return row;
+  const domainFromRank = row.domainFromRank ?? graphMatch.domainFromRank;
+  const rank = row.rank ?? graphMatch.rank;
+  const sourceId = row.sourceId ?? graphMatch.sourceId;
+  const confidence = row.confidence ?? graphMatch.confidence;
+  return { ...row, domainFromRank, rank, sourceId, confidence };
+}
+
 function mergeRowsDeduplicated(
   stored: BacklinkRow[],
+  graphRows: BacklinkRow[],
   discovered: BacklinkRow[],
   stale: BacklinkRow[],
 ): BacklinkRow[] {
+  const graphByPair = new Map<string, BacklinkRow>();
+  for (const r of graphRows) {
+    const pairKey = buildBacklinkUrlPairKey(r);
+    if (!pairKey) continue;
+    const prev = graphByPair.get(pairKey);
+    if (!prev || sourcePriority(r.sourceId) > sourcePriority(prev.sourceId)) {
+      graphByPair.set(pairKey, r);
+    }
+  }
+
   const byKey = new Map<string, BacklinkRow>();
   for (const r of stale) {
     const key = buildBacklinkRowDedupeKey(r);
@@ -1041,12 +1099,35 @@ function mergeRowsDeduplicated(
       byKey.set(key, r);
     }
   }
-  // Stored/user-verified rows win so live checks override stale DataForSEO state
+
+  // Track exact URL pairs populated by stored/live rows so webgraph edges
+  // enrich them instead of duplicating the same URL pair with anchor=null.
+  const storedPairs = new Set(
+    stored.map(buildBacklinkUrlPairKey).filter((k): k is string => Boolean(k)),
+  );
+  const storedByKey = new Map<string, BacklinkRow>();
   for (const r of stored) {
     const key = buildBacklinkRowDedupeKey(r);
-    if (key) {
+    if (key) storedByKey.set(key, enrichFromGraph(r, graphByPair));
+  }
+
+  for (const r of graphRows) {
+    const key = buildBacklinkRowDedupeKey(r);
+    if (!key) continue;
+    const pairKey = buildBacklinkUrlPairKey(r);
+    if (pairKey && storedPairs.has(pairKey)) continue;
+    const existing = byKey.get(key);
+    if (
+      !existing ||
+      sourcePriority(r.sourceId) >= sourcePriority(existing.sourceId)
+    ) {
       byKey.set(key, r);
     }
+  }
+
+  // Stored/user-verified rows win so live checks override stale or graph state.
+  for (const [key, r] of storedByKey.entries()) {
+    byKey.set(key, r);
   }
   return [...byKey.values()];
 }
@@ -1135,13 +1216,24 @@ export async function getFreeFallbackOverview(
   const targetApex = resolveTargetApexDomain(input.target);
   const overviewKey = await getOverviewCacheKey(input, billingCustomer);
 
-  const [staleRaw, storedRows, discoveredRows, targetAhrefsDr] =
+  const [staleRaw, storedRows, graphRows, discoveredRows, targetAhrefsDr] =
     await Promise.all([
       getStaleCached(overviewKey),
       readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+      readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
       discoverPublicBacklinks(targetApex),
       resolveAhrefsDomainRating(normalizedTarget.apiTarget).catch(() => null),
     ]);
+
+  const combined = mergeRowsDeduplicated(
+    storedRows,
+    graphRows,
+    discoveredRows,
+    [],
+  );
+  const webgraphCount = combined.filter(
+    (r) => r.sourceId === CC_WEBGRAPH_SOURCE_ID,
+  ).length;
 
   const staleParsed = backlinksOverviewSchema.safeParse(
     staleRaw && typeof staleRaw === "object" && "overview" in staleRaw
@@ -1151,11 +1243,10 @@ export async function getFreeFallbackOverview(
 
   if (staleParsed.success) {
     const stale = staleParsed.data;
-    const extraRows = [...storedRows, ...discoveredRows];
     const extraDomainsCount = new Set(
-      extraRows.map((r) => r.domainFrom).filter(Boolean),
+      combined.map((r) => r.domainFrom).filter(Boolean),
     ).size;
-    const extraCount = extraRows.length;
+    const extraCount = combined.length;
     return {
       ...stale,
       summary: {
@@ -1172,12 +1263,11 @@ export async function getFreeFallbackOverview(
       sourceMode: "stale_cache",
       dataSourceNote:
         extraCount > 0
-          ? `Showing saved index snapshot + ${extraCount} live verified/discovered links.`
+          ? `Showing saved index snapshot + ${extraCount} live/graph links${webgraphCount > 0 ? ` (${webgraphCount} WebGraph)` : ""}.`
           : "Showing saved index snapshot.",
     };
   }
 
-  const combined = mergeRowsDeduplicated(storedRows, discoveredRows, []);
   const uniqueDomains = new Set(
     combined.map((r) => r.domainFrom).filter(Boolean),
   );
@@ -1217,7 +1307,9 @@ export async function getFreeFallbackOverview(
     fetchedAt: new Date().toISOString(),
     sourceMode: "free",
     dataSourceNote:
-      "First-party live mode: using live HTTP link checks, public indexes (GitHub, Wikipedia, HN), and your imported CSV/URLs.",
+      webgraphCount > 0
+        ? `First-party live mode: ${webgraphCount} Common Crawl WebGraph edge${webgraphCount === 1 ? "" : "s"} alongside live HTTP link checks, public indexes, and CSV/URL imports.`
+        : "First-party live mode: using live HTTP link checks, Common Crawl WebGraph rows, public indexes (GitHub, Wikipedia, HN), and your imported CSV/URLs.",
   };
 }
 
@@ -1319,7 +1411,10 @@ async function rescueCachedBacklinksData(
     for (const row of parsed.data.rows) {
       const key = buildBacklinkRowDedupeKey(row);
       if (key && !rescuedByKey.has(key)) {
-        rescuedByKey.set(key, row);
+        rescuedByKey.set(key, {
+          ...row,
+          sourceId: row.sourceId ?? "cache/snapshot",
+        });
       }
       if (row.domainFrom) {
         coveredDomains.add(row.domainFrom.toLowerCase());
@@ -1356,6 +1451,7 @@ async function rescueCachedBacklinksData(
         isLost: false,
         isBroken: (dom.brokenBacklinks ?? 0) > 0,
         linksCount: dom.backlinks ?? 1,
+        sourceId: "cache/snapshot",
       };
       const key = buildBacklinkRowDedupeKey(synthetic);
       if (key && !rescuedByKey.has(key)) {
@@ -1377,9 +1473,10 @@ export async function getFreeFallbackRowsPage(
 ): Promise<BacklinksRowsPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
 
-  const [rescued, storedRows, discoveredRows] = await Promise.all([
+  const [rescued, storedRows, graphRows, discoveredRows] = await Promise.all([
     rescueCachedBacklinksData(input, billingCustomer, targetApex),
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
 
@@ -1398,8 +1495,7 @@ export async function getFreeFallbackRowsPage(
   return mergeBacklinksRowsPage(
     input,
     baseForMerge,
-    storedRows,
-    discoveredRows,
+    { storedRows, graphRows, discoveredRows },
     hideSpam,
   );
 }
@@ -1410,32 +1506,54 @@ export async function mergeStoredRowsIfAny(
   base: BacklinksRowsPageResult,
 ): Promise<BacklinksRowsPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
-  const [storedRows, discoveredRows] = await Promise.all([
+  const [storedRows, graphRows, discoveredRows] = await Promise.all([
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
-  if (storedRows.length === 0 && discoveredRows.length === 0) return base;
-  return mergeBacklinksRowsPage(input, base, storedRows, discoveredRows, false);
+  if (
+    storedRows.length === 0 &&
+    graphRows.length === 0 &&
+    discoveredRows.length === 0
+  )
+    return base;
+  return mergeBacklinksRowsPage(
+    input,
+    base,
+    { storedRows, graphRows, discoveredRows },
+    false,
+  );
 }
 
 function mergeBacklinksRowsPage(
   input: BacklinksRowsPageServiceInput,
   base: BacklinksRowsPageResult | null,
-  storedRows: BacklinkRow[],
-  discoveredRows: BacklinkRow[],
+  sources: {
+    storedRows: BacklinkRow[];
+    graphRows: BacklinkRow[];
+    discoveredRows: BacklinkRow[];
+  },
   hideSpam = false,
 ): BacklinksRowsPageResult {
+  const { storedRows, graphRows, discoveredRows } = sources;
   const baseRows = base?.rows ?? [];
   const baseKeySet = new Set(
     baseRows
       .map(buildBacklinkRowDedupeKey)
       .filter((k): k is string => Boolean(k)),
   );
-  const extraNewCount = [...storedRows, ...discoveredRows].filter((r) => {
-    const k = buildBacklinkRowDedupeKey(r);
-    return Boolean(k && !baseKeySet.has(k));
-  }).length;
-  let combined = mergeRowsDeduplicated(storedRows, discoveredRows, baseRows);
+  const extraNewCount = [...storedRows, ...graphRows, ...discoveredRows].filter(
+    (r) => {
+      const k = buildBacklinkRowDedupeKey(r);
+      return Boolean(k && !baseKeySet.has(k));
+    },
+  ).length;
+  let combined = mergeRowsDeduplicated(
+    storedRows,
+    graphRows,
+    discoveredRows,
+    baseRows,
+  );
 
   if (hideSpam) {
     combined = combined.filter(
@@ -1502,9 +1620,10 @@ export async function getFreeFallbackReferringDomainsPage(
     },
   );
   // Also rescue stale rows page 1 to enrich domains if referringDomains wasn't cached yet
-  const [staleRaw, storedRows, discoveredRows] = await Promise.all([
+  const [staleRaw, storedRows, graphRows, discoveredRows] = await Promise.all([
     getStaleCached(domainsCacheKey),
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
 
@@ -1512,8 +1631,7 @@ export async function getFreeFallbackReferringDomainsPage(
   return mergeReferringDomainsResult(
     input,
     staleParsed.success ? staleParsed.data : null,
-    storedRows,
-    discoveredRows,
+    mergeRowsDeduplicated(storedRows, graphRows, discoveredRows, []),
   );
 }
 
@@ -1523,21 +1641,30 @@ export async function mergeStoredDomainsIfAny(
   base: ReferringDomainsPageResult,
 ): Promise<ReferringDomainsPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
-  const [storedRows, discoveredRows] = await Promise.all([
+  const [storedRows, graphRows, discoveredRows] = await Promise.all([
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
-  if (storedRows.length === 0 && discoveredRows.length === 0) return base;
-  return mergeReferringDomainsResult(input, base, storedRows, discoveredRows);
+  if (
+    storedRows.length === 0 &&
+    graphRows.length === 0 &&
+    discoveredRows.length === 0
+  )
+    return base;
+  return mergeReferringDomainsResult(
+    input,
+    base,
+    mergeRowsDeduplicated(storedRows, graphRows, discoveredRows, []),
+  );
 }
 
 function mergeReferringDomainsResult(
   input: ReferringDomainsPageServiceInput,
   base: ReferringDomainsPageResult | null,
-  storedRows: BacklinkRow[],
-  discoveredRows: BacklinkRow[],
+  extraRows: BacklinkRow[],
 ): ReferringDomainsPageResult {
-  if (base && storedRows.length === 0 && discoveredRows.length === 0) {
+  if (base && extraRows.length === 0) {
     return base;
   }
 
@@ -1549,7 +1676,7 @@ function mergeReferringDomainsResult(
   }
 
   let newDomainsAdded = 0;
-  for (const row of [...discoveredRows, ...storedRows]) {
+  for (const row of extraRows) {
     if (!row.domainFrom) continue;
     const cur = domainMap.get(row.domainFrom);
     if (cur) {
@@ -1558,6 +1685,10 @@ function mergeReferringDomainsResult(
       if (row.isBroken) cur.brokenBacklinks = (cur.brokenBacklinks ?? 0) + 1;
       if (cur.rank === null && row.domainFromRank !== null)
         cur.rank = row.domainFromRank;
+      if (sourcePriority(row.sourceId) > sourcePriority(cur.sourceId)) {
+        cur.sourceId = row.sourceId;
+        cur.confidence = row.confidence;
+      }
     } else {
       newDomainsAdded += 1;
       domainMap.set(row.domainFrom, {
@@ -1569,6 +1700,8 @@ function mergeReferringDomainsResult(
         firstSeen: row.firstSeen,
         brokenBacklinks: row.isBroken ? 1 : 0,
         brokenPages: row.isBroken ? 1 : 0,
+        sourceId: row.sourceId,
+        confidence: row.confidence,
       });
     }
   }
@@ -1653,9 +1786,10 @@ export async function getFreeFallbackTopPagesPage(
 ): Promise<TopPagesPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
   const topPagesCacheKey = await getTopPagesCacheKey(input, billingCustomer);
-  const [staleRaw, storedRows, discoveredRows] = await Promise.all([
+  const [staleRaw, storedRows, graphRows, discoveredRows] = await Promise.all([
     getStaleCached(topPagesCacheKey),
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
 
@@ -1664,8 +1798,7 @@ export async function getFreeFallbackTopPagesPage(
     input,
     targetApex,
     staleParsed.success ? staleParsed.data : null,
-    storedRows,
-    discoveredRows,
+    mergeRowsDeduplicated(storedRows, graphRows, discoveredRows, []),
   );
 }
 
@@ -1675,17 +1808,22 @@ export async function mergeStoredTopPagesIfAny(
   base: TopPagesPageResult,
 ): Promise<TopPagesPageResult> {
   const targetApex = resolveTargetApexDomain(input.target);
-  const [storedRows, discoveredRows] = await Promise.all([
+  const [storedRows, graphRows, discoveredRows] = await Promise.all([
     readAndSyncStoredRows(billingCustomer.organizationId, targetApex),
+    readBacklinkGraphRows(billingCustomer.organizationId, targetApex),
     discoverPublicBacklinks(targetApex),
   ]);
-  if (storedRows.length === 0 && discoveredRows.length === 0) return base;
+  if (
+    storedRows.length === 0 &&
+    graphRows.length === 0 &&
+    discoveredRows.length === 0
+  )
+    return base;
   return mergeTopPagesResult(
     input,
     targetApex,
     base,
-    storedRows,
-    discoveredRows,
+    mergeRowsDeduplicated(storedRows, graphRows, discoveredRows, []),
   );
 }
 
@@ -1693,10 +1831,9 @@ function mergeTopPagesResult(
   input: TopPagesPageServiceInput,
   targetApex: string,
   base: TopPagesPageResult | null,
-  storedRows: BacklinkRow[],
-  discoveredRows: BacklinkRow[],
+  extraRows: BacklinkRow[],
 ): TopPagesPageResult {
-  if (base && storedRows.length === 0 && discoveredRows.length === 0) {
+  if (base && extraRows.length === 0) {
     return base;
   }
 
@@ -1710,7 +1847,7 @@ function mergeTopPagesResult(
   }
 
   let newPagesAdded = 0;
-  for (const link of [...discoveredRows, ...storedRows]) {
+  for (const link of extraRows) {
     const pageUrl = link.urlTo ?? `https://${targetApex}/`;
     const entry = pageMap.get(pageUrl);
     if (entry) {
