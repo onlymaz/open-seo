@@ -32,7 +32,9 @@ export const getDomainOverview = createServerFn({ method: "POST" })
       return fixtures.getFixtureOverview(input.domain);
     }
 
-    const overview = await DomainService.getOverview(input, context);
+    const overview = await DomainService.getOverview(input, context, {
+      fallbackToFirstParty: true,
+    });
     await recordResearchStep(context.projectId, "competitor");
     return overview;
   });

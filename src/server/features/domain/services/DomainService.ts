@@ -11,12 +11,18 @@ import type { ResearchScope } from "@/shared/researchScope";
 import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordMapper";
 import { getKeywordsPage } from "@/server/features/domain/services/domainKeywordsPage";
 import { getPagesPage } from "@/server/features/domain/services/domainPagesPage";
+import {
+  buildFirstPartyDomainReport,
+  type FirstPartyDomainReport,
+} from "@/server/features/domain/services/freeDomainReport";
+import { isBacklinksFallbackError } from "@/server/features/backlinks/services/freeBacklinksProvider";
 
 // Lets a caller attribute spend to its own feature (e.g. the SAM agent). Applied
 // to the DataForSEO call, not the cache key, so cached results are shared
 // across callers.
 type MeteringOverrides = {
   creditFeature?: CreditFeature;
+  fallbackToFirstParty?: boolean;
 };
 
 /** Domain overview data is refreshed every 12 hours. */
@@ -34,6 +40,8 @@ type DomainOverviewResult = z.infer<typeof domainOverviewResultSchema> & {
   /** Requested research scope, echoed for display. */
   scope: ResearchScope;
   displayTarget: string;
+  sourceMode?: "dataforseo" | "first_party_free";
+  firstPartyReport?: FirstPartyDomainReport;
 };
 
 async function getOverview(
@@ -74,12 +82,31 @@ async function getOverview(
   const nowIso = new Date().toISOString();
   const dataforseo = createDataforseoClient(billingCustomer);
 
-  const metricsResponse = await dataforseo.domain.rankOverview({
-    target: domain,
-    locationCode: input.locationCode,
-    languageCode: input.languageCode,
-    ...metering,
-  });
+  let metricsResponse;
+  try {
+    metricsResponse = await dataforseo.domain.rankOverview({
+      target: domain,
+      locationCode: input.locationCode,
+      languageCode: input.languageCode,
+      creditFeature: metering.creditFeature,
+    });
+  } catch (error) {
+    if (metering.fallbackToFirstParty && isBacklinksFallbackError(error)) {
+      const firstPartyReport = await buildFirstPartyDomainReport(domain);
+      return {
+        domain,
+        organicTraffic: null,
+        organicKeywords: null,
+        hasData: true,
+        fetchedAt: nowIso,
+        scope: target.scope,
+        displayTarget: target.display,
+        sourceMode: "first_party_free",
+        firstPartyReport,
+      };
+    }
+    throw error;
+  }
 
   const metrics = metricsResponse[0];
 
@@ -112,7 +139,12 @@ async function getOverview(
     );
   }
 
-  return { ...stored, scope: target.scope, displayTarget: target.display };
+  return {
+    ...stored,
+    scope: target.scope,
+    displayTarget: target.display,
+    sourceMode: "dataforseo",
+  };
 }
 
 async function getSuggestedKeywords(

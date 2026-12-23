@@ -29,6 +29,7 @@ import { RecentSearches } from "@/client/components/RecentSearches";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
 import { QueryError } from "@/client/components/QueryState";
 import { DomainSearchCard } from "@/client/features/domain/components/DomainSearchCard";
+import { FirstPartyDomainReportPanel } from "@/client/features/domain/components/FirstPartyDomainReportPanel";
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
 import { PagesTab } from "@/client/features/domain/components/PagesTab";
 import { HelpLabel } from "@/client/components/HelpLabel";
@@ -630,6 +631,19 @@ export function DomainOverviewPage({
               )}
             />
           </div>
+        ) : "sourceMode" in state.overview &&
+          state.overview.sourceMode === "first_party_free" &&
+          state.overview.firstPartyReport ? (
+          <>
+            {tabControls}
+            {overviewError}
+            <FirstPartyDomainReportPanel
+              projectId={projectId}
+              displayTarget={state.overview.displayTarget}
+              scope={state.overview.scope}
+              report={state.overview.firstPartyReport}
+            />
+          </>
         ) : (
           <>
             {tabControls}
