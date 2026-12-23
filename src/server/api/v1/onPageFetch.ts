@@ -18,15 +18,26 @@ function isHtmlContentType(value: string | null): boolean {
   );
 }
 
-export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
+export async function fetchPublicTextWithRedirects(
+  startUrl: string,
+  options: {
+    userAgent: string;
+    accept: string;
+    maxBytes?: number;
+    timeoutMs?: number;
+    requireHtml?: boolean;
+  },
+): Promise<{
   finalUrl: string;
   statusCode: number;
   redirectUrl: string | null;
   responseTimeMs: number;
-  html: string;
+  contentType: string | null;
+  body: string;
 }> {
   const startedAt = Date.now();
-  const deadline = startedAt + ON_PAGE_TIMEOUT_MS;
+  const deadline = startedAt + (options.timeoutMs ?? ON_PAGE_TIMEOUT_MS);
+  const maxBytes = options.maxBytes ?? MAX_ON_PAGE_BYTES;
   let current = await normalizeAndValidateStartUrl(startUrl);
   let firstRedirect: string | null = null;
 
@@ -40,8 +51,8 @@ export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
       response = await publicFetch(current, {
         redirect: "manual",
         headers: {
-          "User-Agent": "OpenSEO-OnPageAnalyzer/1.0",
-          Accept: "text/html,application/xhtml+xml",
+          "User-Agent": options.userAgent,
+          Accept: options.accept,
         },
         signal: AbortSignal.timeout(remaining),
       });
@@ -68,16 +79,17 @@ export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
         continue;
       }
     }
-    if (!isHtmlContentType(response.headers.get("content-type"))) {
+    const contentType = response.headers.get("content-type");
+    if (options.requireHtml && !isHtmlContentType(contentType)) {
       await response.body?.cancel();
       throw new AppError(
         "VALIDATION_ERROR",
         "Target URL did not return an HTML document.",
       );
     }
-    let html: string;
+    let body: string;
     try {
-      html = await readTextUpTo(response, MAX_ON_PAGE_BYTES);
+      body = await readTextUpTo(response, maxBytes);
     } catch (error) {
       const appErr = asAppError(error);
       if (appErr) throw appErr;
@@ -91,10 +103,34 @@ export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
       statusCode: response.status,
       redirectUrl: firstRedirect,
       responseTimeMs: Date.now() - startedAt,
-      html,
+      contentType,
+      body,
     };
   }
   throw new AppError("VALIDATION_ERROR", "Too many redirects.");
+}
+
+export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
+  finalUrl: string;
+  statusCode: number;
+  redirectUrl: string | null;
+  responseTimeMs: number;
+  html: string;
+}> {
+  const fetched = await fetchPublicTextWithRedirects(startUrl, {
+    userAgent: "OpenSEO-OnPageAnalyzer/1.0",
+    accept: "text/html,application/xhtml+xml",
+    maxBytes: MAX_ON_PAGE_BYTES,
+    timeoutMs: ON_PAGE_TIMEOUT_MS,
+    requireHtml: true,
+  });
+  return {
+    finalUrl: fetched.finalUrl,
+    statusCode: fetched.statusCode,
+    redirectUrl: fetched.redirectUrl,
+    responseTimeMs: fetched.responseTimeMs,
+    html: fetched.body,
+  };
 }
 
 export function detectSinglePageIssues(

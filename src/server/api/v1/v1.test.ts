@@ -61,8 +61,8 @@ vi.mock("@/server/features/audit/services/AuditService", () => ({
 vi.mock("@/server/features/audit/services/AuditResultsService", () => ({
   AuditResultsService: {
     getSummary: vi.fn(async () => ({ issueCount: 0 })),
-    getPages: vi.fn(async () => ({ rows: [], total: 0 })),
-    getIssues: vi.fn(async () => ({ rows: [], total: 0 })),
+    getPages: vi.fn(async () => ({ rows: [], totalCount: 0 })),
+    getIssues: vi.fn(async () => []),
   },
 }));
 
@@ -147,6 +147,14 @@ beforeEach(async () => {
   );
   mocks.resolveAuditLimitTier.mockResolvedValue("self_hosted");
   mocks.startAudit.mockResolvedValue({ auditId: "audit-123" });
+  mocks.getAuditStatus.mockResolvedValue({
+    status: "running",
+    pagesCrawled: 1,
+    pagesTotal: 10,
+    currentPhase: "crawling",
+    startedAt: "2026-12-23T09:00:00Z",
+    completedAt: null,
+  });
   mocks.verifyApiKey.mockImplementation(
     async ({ body }: { body: { key: string } }) => {
       if (body.key === "oseo_a") {
@@ -209,10 +217,15 @@ describe("Public /v1 REST API, tasks, Gate F, and webhooks", () => {
     const doc = await res?.json<{
       openapi: string;
       paths: Record<string, unknown>;
+      components: { schemas: Record<string, unknown> };
     }>();
     expect(doc?.openapi).toBe("3.1.0");
     expect(doc?.paths["/site-audits"]).toBeDefined();
     expect(doc?.paths["/webhooks"]).toBeDefined();
+    expect(doc?.paths["/on-page/technical-checks"]).toBeDefined();
+    expect(doc?.paths["/ai-visibility/evaluate"]).toBeDefined();
+    expect(doc?.components.schemas["SiteAuditPagesResponse"]).toBeDefined();
+    expect(doc?.components.schemas["SiteAuditIssuesResponse"]).toBeDefined();
   });
 
   it("rejects unauthenticated, malformed Authorization, legacy unscoped, and insufficient-scope callers", async () => {
@@ -320,6 +333,24 @@ describe("Public /v1 REST API, tasks, Gate F, and webhooks", () => {
       ),
     );
     expect(crossTenant?.status).toBe(404);
+    const pagesRes = await handlePublicApiV1Request(
+      new Request(`https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/pages`, {
+        headers: { Authorization: "Bearer oseo_a" },
+      }),
+    );
+    expect(pagesRes?.status).toBe(200);
+    expect(await pagesRes?.json()).toMatchObject({
+      data: { rows: [], total_count: 0, page: 1, page_size: 50 },
+    });
+    const issuesRes = await handlePublicApiV1Request(
+      new Request(`https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/issues`, {
+        headers: { Authorization: "Bearer oseo_a" },
+      }),
+    );
+    expect(issuesRes?.status).toBe(200);
+    expect(await issuesRes?.json()).toMatchObject({
+      data: { rows: [], page: 1, page_size: 50 },
+    });
   });
 
   it("blocks Gate F restricted vendor endpoints (including exact base paths)", async () => {

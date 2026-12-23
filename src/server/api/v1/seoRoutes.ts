@@ -7,6 +7,10 @@ import {
   handleOnPageAnalyze,
 } from "./firstPartySeoHandlers";
 import {
+  handleAiVisibilityEvaluate,
+  handleOnPageTechnicalChecks,
+} from "./firstPartyExtraHandlers";
+import {
   handleAiResponseLive,
   handleAiTrackersGet,
   handleBacklinksOverview,
@@ -56,6 +60,14 @@ export const FIRST_PARTY_SEO_ROUTES: readonly SeoRouteEntry[] = [
   },
   {
     method: "POST",
+    pattern: /^\/v1\/on-page\/technical-checks$/,
+    scope: "on-page:read",
+    rateLimit: { bucket: "on-page-tech", limit: 60, windowMs: 60_000 },
+    handle: ({ request, caller, requestId }) =>
+      handleOnPageTechnicalChecks(request, caller, requestId),
+  },
+  {
+    method: "POST",
     pattern: /^\/v1\/backlinks\/verify$/,
     scope: "backlinks:write",
     rateLimit: { bucket: "backlinks-verify", limit: 60, windowMs: 60_000 },
@@ -76,6 +88,14 @@ export const FIRST_PARTY_SEO_ROUTES: readonly SeoRouteEntry[] = [
     rateLimit: { bucket: "google-ads-direct", limit: 60, windowMs: 60_000 },
     handle: ({ request, caller, requestId }) =>
       handleGoogleAdsDirect(request, caller, requestId),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/ai-visibility\/evaluate$/,
+    scope: "ai-visibility:read",
+    rateLimit: { bucket: "ai-evaluate", limit: 120, windowMs: 60_000 },
+    handle: ({ request, caller, requestId }) =>
+      handleAiVisibilityEvaluate(request, caller, requestId),
   },
 ];
 

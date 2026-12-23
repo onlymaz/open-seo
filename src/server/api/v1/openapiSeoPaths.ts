@@ -1,5 +1,6 @@
 import { toJsonSchema } from "./schemas";
 import {
+  aiEvaluateRequestSchema,
   aiResponseRequestSchema,
   backlinksOverviewRequestSchema,
   backlinksRowsRequestSchema,
@@ -17,6 +18,7 @@ import {
 export function buildSeoComponentSchemas(): Record<string, unknown> {
   return {
     OnPageAnalyzeRequest: toJsonSchema(onPageAnalyzeRequestSchema),
+    AiEvaluateRequest: toJsonSchema(aiEvaluateRequestSchema),
     VerifyBacklinkRequest: toJsonSchema(verifyBacklinkRequestSchema),
     GoogleAdsDirectRequest: toJsonSchema(googleAdsDirectRequestSchema),
     KeywordsResearchRequest: toJsonSchema(keywordsResearchRequestSchema),
@@ -48,6 +50,15 @@ export function buildSeoPaths(
         "On-Page",
         "200",
         "On-page SEO analysis",
+        jsonBody("#/components/schemas/OnPageAnalyzeRequest"),
+      ),
+    },
+    "/on-page/technical-checks": {
+      post: op(
+        "Check robots.txt and sitemap.xml for a live public URL (first-party)",
+        "On-Page",
+        "200",
+        "Technical robots & sitemap diagnostics",
         jsonBody("#/components/schemas/OnPageAnalyzeRequest"),
       ),
     },
@@ -232,6 +243,15 @@ export function buildSeoPaths(
         "200",
         "Local businesses",
         jsonBody("#/components/schemas/LocalSeoSearchRequest"),
+      ),
+    },
+    "/ai-visibility/evaluate": {
+      post: op(
+        "Evaluate an AI model response for brand mentions and domain citations (first-party)",
+        "AI Visibility",
+        "200",
+        "Deterministic AI visibility evaluation",
+        jsonBody("#/components/schemas/AiEvaluateRequest"),
       ),
     },
     "/ai-visibility/trackers": {

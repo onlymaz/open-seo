@@ -10,6 +10,7 @@ import {
 import { WebhookService } from "@/server/platform/webhooks/WebhookService";
 import { AUDIT_RULE_SET_VERSION } from "@/shared/audit-issues";
 import { mapAppErrorToApiResponse, parseJsonBody } from "./accountHandlers";
+import { toPublicAuditIssue, toPublicAuditPage } from "./auditDto";
 import type { PublicApiCaller } from "./auth";
 import { apiError, apiOk } from "./envelope";
 import { createSiteAuditRequestSchema, paginationQuerySchema } from "./schemas";
@@ -289,7 +290,12 @@ export async function handleSiteAuditSubresource(
             missingAlt: "all",
           },
           resolved.task.projectId,
-        )
+        ).then((result) => ({
+          rows: result.rows.map(toPublicAuditPage),
+          total_count: result.totalCount,
+          page: paging.data.page,
+          page_size: paging.data.page_size,
+        }))
       : await AuditResultsService.getIssues(
           {
             auditId: resolved.task.resultReference,
@@ -297,7 +303,11 @@ export async function handleSiteAuditSubresource(
             pageSize: paging.data.page_size,
           },
           resolved.task.projectId,
-        );
+        ).then((issues) => ({
+          rows: issues.map(toPublicAuditIssue),
+          page: paging.data.page,
+          page_size: paging.data.page_size,
+        }));
   return apiOk(data, {
     requestId,
     source: FIRST_PARTY_AUDIT_SOURCE(resolved.task.createdAt),

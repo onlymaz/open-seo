@@ -27,6 +27,15 @@ export const onPageAnalyzeRequestSchema = z.object({
   url: httpUrlSchema,
 });
 
+export const aiEvaluateRequestSchema = z.object({
+  model_id: z.string().trim().min(1).max(120),
+  answer_text: z.string().trim().min(1).max(50_000),
+  cited_urls: z.array(httpUrlSchema).max(100).optional().default([]),
+  target_brands: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
+  target_domain: z.string().trim().max(255).optional().default(""),
+  observed_at: z.string().trim().max(64).optional(),
+});
+
 export const verifyBacklinkRequestSchema = z.object({
   target: z.string().trim().min(1).max(255),
   source_url: httpUrlSchema,

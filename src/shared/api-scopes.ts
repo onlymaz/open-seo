@@ -46,6 +46,7 @@ export const API_SCOPE_DESCRIPTIONS: Record<ApiScope, string> = {
   "backlinks:write": "Verify live HTTP backlinks (first-party)",
   "domain:read": "Domain overview & ranked keywords (ENABLE_VENDOR_V1_API)",
   "local-seo:read": "Local Maps business search (ENABLE_VENDOR_V1_API)",
-  "ai-visibility:read": "AI visibility trackers & LLM responses (ENABLE_VENDOR_V1_API)",
+  "ai-visibility:read":
+    "First-party AI visibility response evaluator (and vendor trackers/LLM responses when ENABLE_VENDOR_V1_API=true; scope grants both)",
   "mcp:access": "Authenticate /mcp clients",
 };
