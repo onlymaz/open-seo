@@ -90,7 +90,7 @@ export async function estimateCost(
     warnings: [
       hosted
         ? "Customer cost uses OpenSEO data credits, including the service markup."
-        : "Self-hosted: cost estimates your own DataForSEO account charges. OpenSEO credits are not used.",
+        : "Self-hosted: cost estimates your configured search data provider charges. OpenSEO credits are not used.",
       `One fresh answer per prompt and engine. The ${scheduleInterval} estimate assumes ${checksPerMonth} ${checksPerMonth === 1 ? "check" : "checks"} per month.`,
       ...(liveEngines.length
         ? [
@@ -99,7 +99,7 @@ export async function estimateCost(
         : []),
       ...(!(await hasDataforseoAccess())
         ? [
-            "DataForSEO is not configured on this server. Setup is available; collection needs an operator to add its API key.",
+            "Live search data is not configured on this server. Setup is available; collection needs an operator to add a provider key.",
           ]
         : []),
     ],

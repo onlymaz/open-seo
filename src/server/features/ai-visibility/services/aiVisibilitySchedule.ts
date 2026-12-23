@@ -36,7 +36,7 @@ export async function setSchedule(
   if (!(await hasDataforseoAccess()))
     throw new AiVisibilityError(
       "PROVIDER_NOT_CONFIGURED",
-      "Configure DataForSEO before enabling collection. Setup remains available.",
+      "Configure your search data provider before enabling collection. Setup remains available.",
     );
   const scheduleInterval = input.scheduleInterval ?? tracker.scheduleInterval;
   // The stored next check is the chosen slot. An unchanged schedule keeps it.

@@ -63,13 +63,13 @@ function encodeBasicCredentials(login: string, apiPassword: string): string {
   if (!cleanLogin || !cleanPassword) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "Both DataForSEO login and API password are required.",
+      "Both provider login and API password are required.",
     );
   }
   if (cleanLogin.includes(":")) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "DataForSEO login cannot contain a colon.",
+      "Provider login cannot contain a colon.",
     );
   }
   return btoa(`${cleanLogin}:${cleanPassword}`);
@@ -159,8 +159,8 @@ async function testDataforseoCredentials(
         login: null,
         message:
           res.status === 401
-            ? "DataForSEO rejected these credentials (401 Unauthorized)."
-            : `DataForSEO returned HTTP ${res.status}.`,
+            ? "Search data provider rejected these credentials (401 Unauthorized)."
+            : `Search data provider returned HTTP ${res.status}.`,
       };
     }
 
@@ -170,7 +170,7 @@ async function testDataforseoCredentials(
         valid: false,
         balanceUsd: null,
         login: null,
-        message: "DataForSEO returned an unexpected response.",
+        message: "Search data provider returned an unexpected response.",
       };
     }
     const payload = parsedPayload.data;
@@ -190,7 +190,7 @@ async function testDataforseoCredentials(
         message:
           task?.status_message ||
           payload.status_message ||
-          "DataForSEO returned an error status.",
+          "Search data provider returned an error status.",
       };
     }
 
@@ -203,7 +203,7 @@ async function testDataforseoCredentials(
       login: result?.login ?? null,
       message:
         typeof balance === "number" && balance <= 0
-          ? `Connected (${result?.login ?? "account"}), but DataForSEO balance is ${formattedBalance}. Top up credits to run live API queries.`
+          ? `Connected (${result?.login ?? "account"}), but provider balance is ${formattedBalance}. Top up credits to run live API queries.`
           : `Connected (${result?.login ?? "account"}) — Balance: ${formattedBalance}`,
     };
   } catch (error) {
@@ -331,7 +331,7 @@ export const testWorkspaceDataforseoConnection = createServerFn({
           valid: false,
           balanceUsd: null,
           login: null,
-          message: "No Agency DataForSEO key is configured yet.",
+          message: "No agency search data key is configured yet.",
         } satisfies DataforseoBalanceCheckResult;
       }
       return testDataforseoCredentials(agency.apiKey);
@@ -343,7 +343,7 @@ export const testWorkspaceDataforseoConnection = createServerFn({
         valid: false,
         balanceUsd: null,
         login: null,
-        message: "No workspace DataForSEO key is saved yet.",
+        message: "No workspace search data key is saved yet.",
       } satisfies DataforseoBalanceCheckResult;
     }
     return testDataforseoCredentials(byoKey);

@@ -323,7 +323,7 @@ export async function getCompetitorKeywordComparison(
   let providerNotice: string | null = null;
   if (billingUnavailable) {
     providerNotice =
-      "Live DataForSEO keyword & SERP ranking lookups need active DataForSEO balance or workspace credits. Showing your local Rank Tracking, Search Console, and cached SERP positions.";
+      "Live keyword & SERP ranking lookups are not active for this workspace. Showing your local Rank Tracking, Search Console, and cached SERP positions.";
   } else if (upstreamUnavailable && !liveDataAvailable) {
     providerNotice =
       "Live SERP & competitor keyword rankings are temporarily unavailable. Showing local Rank Tracking, Search Console, and cached snapshots.";

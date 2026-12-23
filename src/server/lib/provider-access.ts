@@ -104,7 +104,7 @@ export async function getDataforseoFetch(options?: {
         // Fail closed instead of silently falling back to shared agency quota.
         throw new AppError(
           "DATAFORSEO_AUTH_FAILED",
-          "Stored BYO DataForSEO key could not be decrypted. Re-save or remove it in Settings → Data & Keys.",
+          "Stored BYO search data key could not be decrypted. Re-save or remove it in Settings → Data & Keys.",
         );
       }
       // BYO credentials bill the customer's own provider account, not shared quota.
@@ -121,7 +121,7 @@ export async function getDataforseoFetch(options?: {
     if (!policy.allowSharedAgencyKey) {
       throw new AppError(
         "DATAFORSEO_AUTH_FAILED",
-        "This workspace has no plan that includes live search data. Start one in Plans & Billing, or add your own DataForSEO key in Settings → Data & Keys.",
+        "This workspace has no plan that includes live search data. Start one in Plans & Billing, or add your own search data provider key in Settings → Data & Keys.",
       );
     }
 
@@ -169,7 +169,7 @@ export async function getDataforseoFetch(options?: {
       if (!quota.allowed) {
         throw new AppError(
           "INSUFFICIENT_CREDITS",
-          "Monthly workspace request quota reached. Upgrade your plan or add your own DataForSEO key.",
+          "Monthly workspace request quota reached. Upgrade your plan or add your own search data provider key.",
         );
       }
       try {

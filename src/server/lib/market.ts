@@ -14,7 +14,7 @@ export function assertLabsLocationCode(locationCode: number | undefined) {
   if (locationCode != null && getKeywordDataProvider(locationCode) !== "labs") {
     throw new AppError(
       "VALIDATION_ERROR",
-      "Domain analytics is not available for this country. Keyword research and rank tracking work; domain-level data is limited to DataForSEO Labs locations.",
+      "Domain analytics is not available for this country. Keyword research and rank tracking work; domain-level data is limited to supported labs locations.",
     );
   }
 }

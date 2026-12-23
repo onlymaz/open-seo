@@ -174,7 +174,7 @@ async function collectMergedSerp(
       status: "failed",
       error: new AppError(
         "UPSTREAM_UNAVAILABLE",
-        `Every read of this search failed at DataForSEO: ${failed.message}`,
+        `Every read of this search failed at the search data provider: ${failed.message}`,
       ),
     };
   }
