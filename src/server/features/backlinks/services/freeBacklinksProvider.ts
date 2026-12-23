@@ -539,7 +539,8 @@ export async function verifyAndSaveFreeBacklink(args: {
       isDofollow: row.isDofollow,
       isLost: row.isLost,
       isBroken: row.isBroken,
-      spamScore: row.spamScore,
+      // Do not persist heuristic spam scores into observed backlink_edges.
+      spamScore: null,
       domainRating: domainDr,
       sourceId: "first-party/http-link-verifier",
       confidence: verifiedLive ? "high" : "medium",
@@ -547,8 +548,11 @@ export async function verifyAndSaveFreeBacklink(args: {
       httpStatus,
       verifiedLive,
     });
-  } catch {
-    // Unit tests without DB bindings and transient DB blips keep R2 primary intact.
+  } catch (error) {
+    // Unit tests without DB bindings keep R2 primary intact.
+    if (process.env.NODE_ENV !== "test") {
+      console.warn("free-backlinks.graph-dual-write.skipped", error);
+    }
   }
 
   return { row, verifiedLive, httpStatus };

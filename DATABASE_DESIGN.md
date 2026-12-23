@@ -1,9 +1,9 @@
 # Database Design (`DATABASE_DESIGN.md`)
 
-**Date:** 2026-12-22  
-**Engine:** Drizzle ORM (`0.45.2`) — dual-dialect SQLite/D1 (default) and Postgres/Hyperdrive (opt-in), guarded by `src/db/schema-parity.test.ts` (including `stripe-projects.schema.ts` as of Gate A).
+**Date:** 2026-12-23  
+**Engine:** Drizzle ORM (`0.45.2`) — dual-dialect SQLite/D1 (default) and Postgres/Hyperdrive (opt-in), guarded by `src/db/schema-parity.test.ts` (**449/449**, including `stripe-projects`, `platform`, `tasks`, `ledger`, and `datasets`).
 
-## 1. Current Schema Inventory (65 Exported Tables)
+## 1. Current Schema Inventory (88 Exported Tables)
 
 | Domain                   | Tables (`src/db/schema.ts`)                                                                                                                                                                                  | Dialect Migrations                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
@@ -11,7 +11,7 @@
 | Projects & context       | `projects`, `projectContextSections`, `projectCompetitors`, `projectKeyPages`, `projectResearchLog`, `organizationActivationState`, `projectActivationState`, `dashboardStepDismissals`, `dataRefreshClaims` | Included above                                               |
 | Keywords & rank tracking | `savedKeywords`, `savedKeywordTags`, `savedKeywordTagAssignments`, `keywordMetrics`, `rankTrackingConfigs`, `rankTrackingKeywords`, `rankCheckRuns`, `rankSnapshots`                                         | Included above                                               |
 | Site audits              | `audits`, `auditPages`, `auditIssues`, `auditLighthouseResults`, `crawlerCredentials`                                                                                                                        | Included above                                               |
-| Backlinks                | `backlinkSnapshots` (plus free store currently in R2 JSON blob — planned for relational replacement)                                                                                                         | Included above                                               |
+| Backlinks                | `backlinkSnapshots`, `backlinkDomains`, `backlinkEdges`, `backlinkObservations` (Phase 5 relational graph alongside R2 fallback store)                                                                   | Included above (`0078`/`0056`)                               |
 | Local SEO                | `localRankTrackers`, `localRankChecks`, `localRankKeywords`, `localRankScans`, `localRankPoints`, `localRankBusinesses`, `localRankResults`                                                                  | Included above                                               |
 | AI Visibility & SAM      | `aiTrackers`, `aiPrompts`, `aiRuns`, `aiObservations`, `aiSources`, `aiMatches`, `samSessions`                                                                                                               | Included above                                               |
 | Google & Stripe Projects | `gscConnections`, `ga4Connections`, `stripeProjectsGrants`, `stripeProjectsResources`                                                                                                                        | Included above                                               |
@@ -49,17 +49,30 @@ Added in `src/db/tasks.schema.ts` and `src/db/pg/tasks.schema.ts` (`drizzle/sqli
 - `datasets` (provenance metadata): `id`, `organization_id`, `source_id`, `collection_method`, `observed_at`, `retrieved_at`, `geography`, `language`, `freshness_ttl_seconds`, `confidence`, `license_class`, `retention_policy`, `transformation_version`, `raw_r2_key`, `created_at`
 - `webhook_endpoints` & `webhook_deliveries`: encrypted HMAC secrets with 24h overlap rotation, atomic claim leases, exponential backoff + jitter retries, and DLQ status
 
-### Phase 4 — Ledger-First Billing & Unit Economics
+### Phase 4 — Ledger-First Billing & Unit Economics (Implemented — Consolidated `0078`/`0056`)
 
-- `credit_accounts`: derived/materialized cache keyed by `organization_id` (never sole source of truth)
-- `credit_ledger`: append-only immutable entries (`id`, `organization_id`, `event_type`, `amount_credits`, `currency_or_unit`, `reference_type`, `reference_id`, `idempotency_key`, `actor`, `reason`, `created_at`). Event types: `CREDIT_PURCHASED`, `CREDIT_GRANTED`, `CREDIT_RESERVED`, `CREDIT_CAPTURED`, `CREDIT_RELEASED`, `CREDIT_REFUNDED`, `CREDIT_EXPIRED`, `MANUAL_ADJUSTMENT`. Unique `idempotency_key`.
-- `credit_reservations`: tracks open holds (`id`, `organization_id`, `task_id`, `reserved_credits`, `captured_credits`, `released_credits`, `status`, `expires_at`)
-- `payment_events`: deduped webhook inbox (`provider`, `external_event_id`, `event_type`, `occurred_at`, `payload_r2_key`, `processed_at`, `status`)
-- `refunds` & `provider_usage`: cost-vs-revenue reconciliation per endpoint, plan, cohort, and provider
+Added in `src/db/ledger.schema.ts` and `src/db/pg/ledger.schema.ts` (consolidated single `CREATE TABLE` migration `drizzle/sqlite/0078_shocking_lyja.sql` and `drizzle/pg/0056_windy_lester.sql`, verified from scratch by `sqliteMigrations.test.ts`):
 
-### Phase 5 — Independent Datasets
+- `credit_accounts`: materialized balance cache keyed by `organization_id` (`CHECK >= 0`, PG `bigint` mode `number`)
+- `credit_ledger`: append-only immutable entries (`id`, `organization_id`, `event_type`, `amount_credits`, `available_delta`, `reserved_delta`, `reference_type`, `reference_id`, `idempotency_key`, `actor`, `reason`, `metadata_json`, `created_at`). Unique `(organization_id, idempotency_key)` with `entry:`/`res_create:`/`res_settle:`/`refund:` namespacing.
+- `credit_reservations`: pre-auth holds (`id`, `organization_id`, `task_id`, `reserved_credits`, `captured_credits`, `released_credits`, `status`, `idempotency_key`, `expires_at`, `created_at`, `updated_at`), `CHECK` constraints enforcing `captured + released <= reserved`, unique `(organization_id, idempotency_key)`.
+- `payment_events`: deduped webhook inbox (`provider`, `external_event_id` unique, `event_type`, `organization_id`, `occurred_at`, `occurred_at_ms` PG `bigint`, `payload_hash`, `status`, `error_message`, `processed_at`).
+- `refunds`: explicit `credit_return` and `payment_clawback` records (`applied_credits`, `unrecovered_credits`, unique `(organization_id, idempotency_key)`).
+- `provider_usage`: unit-economics telemetry (PG `bigint` micros, partial unique `(organization_id, idempotency_key)`).
+- `settlement_retries`: durable retry queue for failed Autumn/DataForSEO post-response credit settles with lease ownership and DLQ status.
 
-- Relational `backlink_domains`, `backlink_edges`, `backlink_observations` (replacing R2 JSON array blobs), `serp_observations`, `rank_observations` with explicit `(query, market, language, location, device, search_engine, observed_at, result_depth)` dimensions.
+### Phase 5 — Independent Datasets (Implemented — Consolidated `0078`/`0056`)
+
+Added in `src/db/datasets.schema.ts` and `src/db/pg/datasets.schema.ts`:
+
+- `backlink_domains`, `backlink_edges`, `backlink_observations` (relational graph preserving `null` vs `0`, seeded from verified HTTP link checks via `BacklinkGraphRepository`).
+- `serp_observations`, `rank_observations` (explicit `(query, search_engine, market, language, location, device, result_depth, source_id, data_kind, observed_at)` dimensions; `position: null` means not found within depth).
+
+### Operational Notes & Open Schema Follow-ups
+
+- `credit_ledger` and `refunds` currently `ON DELETE CASCADE` on `organization_id` — obtain legal/tax counsel review before GA on whether anonymized retention is required.
+- `serp_observations.organization_id` is nullable without FK cascade; ensure tenant-scoped rows are purged during GDPR erasure.
+- `wordpressConnections` and `wordpressChanges` remain exported (zero callers) pending owner deprecation decision.
 
 ## 3. Data Governance & Migrations
 

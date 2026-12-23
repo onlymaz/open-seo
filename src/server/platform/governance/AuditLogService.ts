@@ -37,7 +37,7 @@ const NORMALIZED_REDACTED_KEYS = new Set([
 ]);
 
 const SECRET_VALUE_PATTERNS = [
-  /\boseo_[A-Za-z0-9_-]{8,}\b/g,
+  /\b(?:oseo|am_sk|sk|whsec)_[A-Za-z0-9_-]{8,}\b/g,
   /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
 ];

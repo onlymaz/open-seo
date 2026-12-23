@@ -8,7 +8,24 @@ import {
   releaseRenderingLocks,
   type RenderingLock,
 } from "@/server/lib/audit/rendering-billing";
+import { z } from "zod";
+import {
+  AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+  AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+} from "@/shared/billing";
 import { env } from "cloudflare:workers";
+
+const savedRenderLocksSchema = z.array(
+  z.object({
+    lockId: z.string().min(1),
+    featureId: z.enum([
+      AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
+      AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+    ]),
+    estimatedCredits: z.number(),
+    callIndexes: z.array(z.number()),
+  }),
+);
 import {
   customerHasPaidPlan,
   getOrCreateOrganizationCustomer,
@@ -139,6 +156,15 @@ async function startAudit(input: {
         auditId,
         maxPages,
       });
+      if (renderLocks.length > 0) {
+        await env.KV.put(
+          `audit:render-locks:${auditId}`,
+          JSON.stringify(renderLocks),
+          { expirationTtl: 24 * 60 * 60 },
+        ).catch((err: unknown) => {
+          console.warn("[audit] failed to persist render locks:", err);
+        });
+      }
     }
 
     await startWorkflow(
@@ -170,6 +196,7 @@ async function startAudit(input: {
       // The workflow may never have been created, or may already be gone.
     }
     await releaseRenderingLocks(renderLocks);
+    await env.KV.delete(`audit:render-locks:${auditId}`).catch(() => undefined);
 
     await AuditRepository.deleteAuditForProject(auditId, input.projectId);
     throw error;
@@ -278,6 +305,18 @@ async function remove(auditId: string, projectId: string) {
         console.error(`Failed to terminate audit workflow ${audit.id}:`, error);
         throw new AppError("CONFLICT", "Unable to stop the running audit.");
       }
+    }
+    try {
+      const savedLocks = await env.KV.get(`audit:render-locks:${audit.id}`);
+      if (savedLocks) {
+        const parsed = savedRenderLocksSchema.safeParse(JSON.parse(savedLocks));
+        if (parsed.success && parsed.data.length > 0) {
+          await releaseRenderingLocks(parsed.data);
+        }
+        await env.KV.delete(`audit:render-locks:${audit.id}`);
+      }
+    } catch (error) {
+      console.warn(`Failed to release render locks for ${audit.id}:`, error);
     }
   }
 

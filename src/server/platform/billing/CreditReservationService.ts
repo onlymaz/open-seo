@@ -324,7 +324,15 @@ export const CreditReservationService = {
           .from(creditReservations)
           .where(eq(creditReservations.id, res.id))
           .limit(1);
-        if (winner) return { reservation: winner, replayed: true };
+        if (winner) {
+          if (winner.capturedCredits !== actual) {
+            throw new AppError(
+              "CONFLICT",
+              `Reservation already ${winner.status} with capturedCredits=${winner.capturedCredits} (requested ${actual}).`,
+            );
+          }
+          return { reservation: winner, replayed: true };
+        }
       }
       throw error;
     }

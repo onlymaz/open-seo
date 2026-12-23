@@ -404,6 +404,35 @@ export async function saveWorkspacePlanPolicy(
     kvWorkspaceKey(validated.organizationId),
     JSON.stringify(validated),
   );
+  // Best-effort dual-write into relational tenant_policies so /v1/* and
+  // account credits enforce paused/past_due status and real monthly quotas.
+  try {
+    const { TenantPolicyRepository } =
+      await import("@/server/platform/governance/TenantPolicyRepository");
+    if (typeof TenantPolicyRepository.upsertPolicy === "function") {
+      await TenantPolicyRepository.upsertPolicy({
+        organizationId: validated.organizationId,
+        clientName: validated.clientName || null,
+        clientEmail: validated.clientEmail || null,
+        planId: validated.planId || null,
+        planName: validated.planName,
+        pricePerUserEur: validated.pricePerUserEur,
+        status: validated.status,
+        monthlyQuota: validated.monthlyQuota,
+        allowSharedAgencyKey: validated.allowSharedAgencyKey,
+        paymentLinkUrl: validated.paymentLinkUrl,
+        notes: validated.notes,
+        pendingUpgradePlanId: validated.pendingUpgradePlanId ?? null,
+        pendingUpgradePlanName: validated.pendingUpgradePlanName ?? null,
+        pendingUpgradeRequestedAt: validated.pendingUpgradeRequestedAt ?? null,
+        encryptedDataforseoKey: validated.encryptedDataforseoKey ?? null,
+        dataforseoKeyId: validated.dataforseoKeyId ?? null,
+        dataforseoKeyHint: validated.dataforseoKeyHint ?? null,
+      });
+    }
+  } catch (error) {
+    console.warn("[workspaceVault] tenant_policies sync skipped:", error);
+  }
   return validated;
 }
 

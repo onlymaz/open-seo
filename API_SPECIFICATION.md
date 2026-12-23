@@ -1,7 +1,9 @@
 # Public API Specification (`API_SPECIFICATION.md`)
 
-**Date:** 2026-12-22  
-**Status:** First-party Phase 2 routes implemented under `src/server/api/v1/` (mounted at `/v1/*` in `src/server.ts`, with live OpenAPI 3.1.0 at `GET /v1/openapi.json`). Third-party vendor routes remain fail-closed (`403 PERMISSION_DENIED`) pending Gate F.
+**Date:** 2026-12-23  
+**Status:** First-party Phase 2 routes implemented under `src/server/api/v1/` (mounted at `/v1/*` in `src/server.ts`, live OpenAPI 3.1.0 at `GET /v1/openapi.json` with `private, no-store`). `GET /v1/account/credits` exposes `billing_source: "autumn_primary_with_shadow_ledger"` and live SQL ledger counters. A 5-minute cron (`syncOpenSiteAuditTasks`) transitions open `site_audit` tasks and emits `site_audit.completed` / `site_audit.failed` webhooks automatically. Third-party vendor routes remain fail-closed (`403 PERMISSION_DENIED`) pending Gate F.
+
+> **Known OpenAPI follow-up:** `/v1/site-audits/{task_id}/pages` currently returns camelCase `{ rows, totalCount }` and `/issues` returns an array while `openapi.ts` declares a generic object schema; align DTO shapes before v1.0 GA freeze.
 
 ## 1. Conventions
 

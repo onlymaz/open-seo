@@ -62,12 +62,18 @@ New and updated regression tests added on `feat/platform-gate-a`:
 
 ## 8. Phase 5 Independent Data Engines & Provenance Verification
 
-- `pnpm run db:generate`: generated SQLite (`0079_*.sql`) and Postgres (`0057_*.sql`) migrations for `backlink_domains`, `backlink_edges`, `backlink_observations`, `serp_observations`, and `rank_observations` (88 tables, `schema-parity.test.ts` **449/449**).
 - Removed fabricated backlink scores in `freeBacklinksProvider.ts` (Wikipedia/HN/GitHub `97/90/96`, `spamScore: 0`, `isDofollow: false`, CSV missing-type `isDofollow: true`, empty avg spam `0`, referring-domain fallback `0` -> all `null`).
 - Targeted Vitest (`schema-parity.test.ts`, `datasets.test.ts`, `freeBacklinksProvider.test.ts`, `freeBacklinksProvider.ssrf.test.ts`, `freeBacklinksProvider.provenance.test.ts`, `v1.test.ts`): **471/471 passed** across targeted runs.
-- `pnpm run types:check` (exit 0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (exit 0).
+- `pnpm run types:check` (exit 0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (exit 0), `pnpm run build` (exit 0, all 4 bundles).
 
-## 9. Not Run Yet / Required Test Layers Before Production
+## 9. Phase 6 Full Verification Sweep, Consolidated Migration Fix & Final Audit
+
+- **Full sweep (`task-1131`):** `types:check` (0), `tsconfig.report-widgets.json` (0), `tests/badseo/tsconfig.json` (0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (0), `test:standalone:gateway` (**4/4**), `pnpm audit --prod --audit-level=high` (**0 Critical, 2 High** unreachable `domutils`). `test:ci` surfaced **2,422/2,441 passed**; 10 failures stemmed from stale-snapshot migration diffs in `0078_wealthy_shadow_king.sql`/`0056_chemical_firebird.sql`, 4 were baseline Windows Google SQLite `EPERM`, 1 was baseline Windows `pr-preview-access.test.ts` bash timeout, and 1 was `string-retention.test.ts` (Node v26 Windows GC flake: 2/2 baseline, 1/2 isolated on `tool output`).
+- **Consolidated migration fix (`drizzle/sqlite/0078_shocking_lyja.sql`, `drizzle/pg/0056_windy_lester.sql`):** Regenerated cleanly from `f0da7fd` with `CREATE TABLE` SQL for all 12 Phase 4+5 tables (88 total). Re-ran all 10 migration-dependent suites + `schema-parity.test.ts`: **11/11 files, 506/506 tests passed** (`sqliteMigrations.test.ts` applies `0000`–`0078` cleanly from scratch).
+- **Final independent branch audit (`6bd327a8-c1c7-44a7-a215-c4e6ad91b28e`):** Fixed the P0 migration defect, `workspaceVault` -> `tenant_policies` dual-write, 5-min cron `syncOpenSiteAuditTasks()` for push webhooks, `captureCreditsConsumed` error isolation + direct `finalizeHold` in `dataforseo_settle_batch`, `renderLocks` KV persist/release in `AuditService.remove`, stripped heuristic `spamScore` from `backlink_edges` dual-writes, `winner.capturedCredits === actual` check on reservation race replay, `attemptCount` increment on settlement lease claim, expanded `AuditLogService` secret patterns (`whsec_`/`am_sk_`/`sk_`), and corrected ops runbook KV wording.
+- **Post-audit verification:** 11 targeted suites (`sqliteMigrations`, `schema-parity`, `CreditLedgerService`, `PaymentEventsService`, `subscription`, `workspaceVault`, `v1`, `governance`, `AuditService.crawlerAccess`, `freeBacklinksProvider`, `freeBacklinksProvider.provenance`) **519/519 passed**; final `types:check` (0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (0), and `pnpm run build` (0, all 4 bundles) all passed.
+
+## 10. Not Run Yet / External Environment Requirements Before Commercial GA
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

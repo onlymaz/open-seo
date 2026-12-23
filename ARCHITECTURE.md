@@ -1,7 +1,7 @@
 # Architecture (`ARCHITECTURE.md`)
 
-**Date:** 2026-12-22  
-**Baseline:** `feat/saas-production` (`74a3f52`) + Gate A branch `feat/platform-gate-a`
+**Date:** 2026-12-23  
+**Baseline:** `feat/platform-gate-a` (off `feat/saas-production` at `74a3f52`; 88 tables across SQLite `0000`–`0078` and Postgres `0000`–`0056`)
 
 ## 1. Current Topology (Verified)
 
@@ -10,10 +10,10 @@ OpenSEO runs as a modular monolith deployed across two Cloudflare Workers (or st
 1. **Main Worker (`open-seo`, `src/server.ts`)**
    - TanStack Start / Router SSR + RPC server functions (`src/serverFunctions/*`)
    - Better Auth (`/api/auth/*`), OAuth 2.0 MCP server (`/mcp`), `oseo_` API key auth (`src/server/mcp/api-key-auth.ts`)
-   - Raw HTTP handlers: `/api/health`, `/api/autumn/webhook`, `/api/autumn/*`, `/api/gsc/oauth/callback`, `/api/ga4/oauth/callback`, `/api/local-seo/maps/...`, `/api/ai-visibility/download`, `/api/csp-report`, `/api/privacy-region`, `/api/sign-up-status`, `/agents/*`, Stripe Projects prefix
+   - Raw HTTP handlers: `/v1/*` public REST gateway (`src/server/api/v1/`), `/api/health`, `/api/autumn/webhook` (deduped via `payment_events`), `/api/autumn/*`, `/api/gsc/oauth/callback`, `/api/ga4/oauth/callback`, `/api/local-seo/maps/...`, `/api/ai-visibility/download`, `/api/csp-report`, `/api/privacy-region`, `/api/sign-up-status`, `/agents/*`, Stripe Projects prefix
    - Workflows: `RankCheckWorkflow`, `AiVisibilityWorkflow`, `LocalRankWorkflow`
    - Durable Object: `SamChatAgent`
-   - Crons: `*/5 * * * *` (rank checks, AI visibility, stale-audit reconcile, first-audit emails, agency sweep, check-up autopilot), `17 3 * * *` (OAuth KV GC, Dub sweep, Team seat reconcile, unused Google data purge, due account deletions)
+   - Crons: `*/5 * * * *` (billing maintenance: stale reservation expiry + settlement retries, `syncOpenSiteAuditTasks()`, outbound webhook dispatch, rank checks, AI visibility, stale-audit reconcile, first-audit emails, agency sweep, check-up autopilot), `17 3 * * *` (OAuth KV GC, expired `rate_limit_buckets` purge, Dub sweep, Team seat reconcile, unused Google data purge, due account deletions)
 2. **Audit Auxiliary Worker (`open-seo-audit`, `src/audit-worker.ts`)**
    - Hosts `SiteAuditWorkflow` and per-audit `AuditScratchpad` DO (SQLite-backed crawl frontier, link edges, slim page mirror) to isolate crawl/Lighthouse memory spikes from the main Worker
    - Reached from `open-seo` via cross-script `SITE_AUDIT_WORKFLOW` and `AUDIT_ENGINE` service bindings
@@ -33,18 +33,18 @@ TanStack server function -> service -> repository -> provider-aware db/schema
 
 Raw routes, Workflows, DOs, and webhooks establish their own explicit trust boundary (`withPgClient`, `pgStep`, signature verification, or `withMcpProjectAuth`).
 
-## 3. Target Logical Architecture (Phases 1–5)
+## 3. Platform Architecture (Implemented Phases 1–5)
 
-| Layer                | Current                                                                                                    | Target Addition                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Experience           | Customer dashboard, `/admin`, reports, public pricing                                                      | API key scope UI, usage/task explorer, OpenAPI developer portal + sandbox, ops margin dashboard                                     |
-| Edge / API           | TanStack RPC + `/mcp`                                                                                      | Thin versioned REST gateway (`/v1/*`), scoped API keys, persistent rate limits, request IDs                                         |
-| Application services | 20 feature modules under `src/server/features/*`                                                           | Reuse directly; wrap with unified `Task` & `Dataset` contracts                                                                      |
-| Orchestration        | 4 Cloudflare Workflows + cron sweeps                                                                       | Unified `tasks` / `task_events` / `task_attempts` / `task_results` / `idempotency_records` + outbound webhooks & DLQ                |
-| Provider adapters    | DataForSEO (direct/`treg`/EveryApp), Google OAuth, Bing, IndexNow, Ahrefs free DR, Context.dev, OpenRouter | `ProviderAdapter` interface with `health_state`, `cost_model`, `rate_limit`, `legal_use_policy`                                     |
-| Data platform        | R2 cache + domain-specific DB tables                                                                       | Raw R2 vs. normalized/derived DB separation with provenance (`source_id`, `observed_at`, `license_class`, `transformation_version`) |
-| Platform services    | Better Auth + Autumn + KV `workspaceVault`                                                                 | Relational tenant policies, `audit_logs`, local append-only `credit_ledger` + `reservations` + `payment_events`                     |
-| Operations           | Workers Observability + PostHog                                                                            | SLO tracking, backup restore drills, provider health & gross-margin console, incident runbooks                                      |
+| Layer                | Implemented State                                                                                                                            | Notes                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Experience           | Customer dashboard, `/developers` portal (OpenAPI 3.1 viewer, scoped keys, webhooks, tasks), `/admin` `Platform Ops` tab, reports, pricing   | Live Playwright E2E pending staging deploy                               |
+| Edge / API           | TanStack RPC + `/mcp` + versioned `/v1/*` REST gateway, scoped `oseo_` keys, persistent SQL rate limits, request IDs, Gate F prefix blocking | First-party `/v1/site-audits` live; vendor routes blocked (`403`)        |
+| Application services | 20 feature modules under `src/server/features/*`                                                                                             | Reused directly; `AUDIT_RULE_SET_VERSION` surfaced on summaries & `/v1`  |
+| Orchestration        | 4 Cloudflare Workflows + cron sweeps + `tasks`/`task_events`/`task_attempts` + outbound HMAC webhooks & DLQ                                  | `syncOpenSiteAuditTasks()` pushes completion/failure webhooks every 5m   |
+| Provider adapters    | `src/server/platform/providers/registry.ts` (first-party, Google Ads direct normalizer, AI evaluator contract, gated vendor/public entries)  | `vendor/dataforseo` & `public/ahrefs-dr-free` blocked for public resale  |
+| Data platform        | `datasets` provenance + relational `backlink_domains`/`backlink_edges`/`backlink_observations` + `serp_observations`/`rank_observations`     | Preserves `null` vs `0`; heuristic spam excluded from `backlink_edges`   |
+| Platform services    | Better Auth `1.7.30` + HKDF `v2:` vault (dual-writes `tenant_policies`) + `audit_logs` + shadow `credit_ledger`/`reservations`/`refunds`     | Autumn remains primary billing; `billing_source` disclosed on `/v1`      |
+| Operations           | Workers Observability + PostHog + DLQ alerts + [commercial-saas-operations.md](docs/maintainers/runbooks/commercial-saas-operations.md)      | Backup restore drill & deploy/rollback rehearsal pending live cloud      |
 
 ## 4. Internal Contracts (To Introduce in Phase 2)
 

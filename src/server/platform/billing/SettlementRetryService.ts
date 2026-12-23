@@ -71,9 +71,11 @@ export const SettlementRetryService = {
 
     for (const row of due) {
       const claimUntil = new Date(nowMs + LEASE_DURATION_MS).toISOString();
+      // Increment attemptCount on claim so isolate OOM/kills still reach DLQ.
       const [claimed] = await db
         .update(settlementRetries)
         .set({
+          attemptCount: sql`${settlementRetries.attemptCount} + 1`,
           nextAttemptAt: claimUntil,
           updatedAt: nowIso,
         })
@@ -108,18 +110,17 @@ export const SettlementRetryService = {
           .returning({ id: settlementRetries.id });
         if (updated.length > 0) resolved += 1;
       } catch (error) {
-        const nextAttempt = claimed.attemptCount + 1;
+        const currentAttempt = claimed.attemptCount;
         const permanent = error instanceof PermanentSettlementError;
-        const exhausted = permanent || nextAttempt >= claimed.maxAttempts;
+        const exhausted = permanent || currentAttempt >= claimed.maxAttempts;
         const backoffSeconds = Math.min(
-          BASE_BACKOFF_SECONDS * 2 ** nextAttempt,
+          BASE_BACKOFF_SECONDS * 2 ** currentAttempt,
           MAX_BACKOFF_SECONDS,
         );
         const updatedAt = new Date().toISOString();
         const updated = await db
           .update(settlementRetries)
           .set({
-            attemptCount: nextAttempt,
             status: exhausted ? "dlq" : "pending",
             nextAttemptAt: new Date(
               Date.now() + backoffSeconds * 1000,

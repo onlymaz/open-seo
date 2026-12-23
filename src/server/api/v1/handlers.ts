@@ -365,3 +365,20 @@ export async function handleTaskGet(
     { requestId },
   );
 }
+
+export async function syncOpenSiteAuditTasks(limit = 25): Promise<number> {
+  const openTasks = await TaskService.listRunningTasksByProduct(
+    "site_audit",
+    limit,
+  );
+  let synced = 0;
+  for (const task of openTasks) {
+    try {
+      const result = await resolveSyncedAuditTask(task.id, task.organizationId);
+      if (result && result.task.status !== "running") synced += 1;
+    } catch (error) {
+      console.warn("[api-v1] background audit task sync failed:", task.id, error);
+    }
+  }
+  return synced;
+}

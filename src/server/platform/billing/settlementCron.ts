@@ -5,6 +5,8 @@ import { captureServerError } from "@/server/lib/posthog";
 import {
   AUTUMN_SEO_DATA_BALANCE_FEATURE_ID,
   AUTUMN_SEO_DATA_TOPUP_BALANCE_FEATURE_ID,
+  applyBillingMarkupUsd,
+  creditsForProviderUsd,
 } from "@/shared/billing";
 import { CreditReservationService } from "./CreditReservationService";
 import {
@@ -61,8 +63,7 @@ export async function runScheduledBillingMaintenance(
 
   if (!isHostedAuthMode(authMode)) return;
 
-  const { finalizeHold, settleUsageCredits } =
-    await import("@/server/billing/subscription");
+  const { finalizeHold } = await import("@/server/billing/subscription");
   const stats = await SettlementRetryService.processDue({
     limit: 25,
     handler: async (row) => {
@@ -92,12 +93,27 @@ export async function runScheduledBillingMaintenance(
         if (!orgId) {
           throw new PermanentSettlementError("Missing organizationId on batch");
         }
+        // Finalize directly per hold without spawning nested retry rows.
         for (const item of parsed.data.holds) {
-          await settleUsageCredits({
-            customer: { organizationId: orgId, userId: "system", userEmail: "" },
-            hold: item.hold,
-            costs: item.costs,
+          let actualCredits = 0;
+          let totalCostUsd = 0;
+          for (const cost of item.costs) {
+            actualCredits += creditsForProviderUsd(cost.costUsd);
+            totalCostUsd += applyBillingMarkupUsd(cost.costUsd);
+          }
+          const paths = [...new Set(item.costs.map((c) => c.path.join("/")))];
+          const result = await finalizeHold(item.hold, actualCredits, {
+            creditFeature: parsed.data.creditFeature,
+            provider: "dataforseo",
+            paths,
+            totalCostUsd,
+            estimatedCredits: item.hold.estimatedCredits,
           });
+          if (!result.landed) {
+            throw (
+              result.error ?? new Error("Autumn batch finalize retry failed")
+            );
+          }
         }
         return;
       }

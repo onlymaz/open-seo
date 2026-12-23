@@ -384,4 +384,16 @@ export const TaskService = {
       .orderBy(desc(tasks.createdAt), desc(tasks.id))
       .limit(Math.min(Math.max(limit, 1), 250));
   },
+
+  async listRunningTasksByProduct(
+    product: string,
+    limit = 25,
+  ): Promise<TaskRow[]> {
+    return db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.product, product), eq(tasks.status, "running")))
+      .orderBy(desc(tasks.updatedAt))
+      .limit(Math.min(Math.max(limit, 1), 100));
+  },
 };

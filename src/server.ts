@@ -399,6 +399,10 @@ export default {
         await runScheduledBillingMaintenance(authMode);
       }),
       withPgClient(async () => {
+        const { syncOpenSiteAuditTasks } =
+          await import("@/server/api/v1/handlers");
+        const synced = await syncOpenSiteAuditTasks(25);
+        if (synced > 0) console.log(`[api-v1] synced ${synced} site audit task(s)`);
         const { WebhookService } =
           await import("@/server/platform/webhooks/WebhookService");
         const dispatched = await WebhookService.dispatchDueDeliveries({

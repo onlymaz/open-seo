@@ -714,15 +714,20 @@ export async function settleUsageCredits(args: {
   if (actualCredits <= 0) return;
 
   const onMonthly = hold.featureId === AUTUMN_SEO_DATA_BALANCE_FEATURE_ID;
-  await captureCreditsConsumed(customer, {
-    credit_feature: creditFeature,
-    monthly_credits: onMonthly ? actualCredits : 0,
-    topup_credits: onMonthly ? 0 : actualCredits,
-    total_credits: actualCredits,
-    cost_usd: totalCostUsd,
-    estimated_credits: hold.estimatedCredits,
-    paths,
-  });
+  try {
+    await captureCreditsConsumed(customer, {
+      credit_feature: creditFeature,
+      monthly_credits: onMonthly ? actualCredits : 0,
+      topup_credits: onMonthly ? 0 : actualCredits,
+      total_credits: actualCredits,
+      cost_usd: totalCostUsd,
+      estimated_credits: hold.estimatedCredits,
+      paths,
+    });
+  } catch (telemetryError) {
+    // Billing already landed; never throw telemetry failures back into retry queues.
+    console.warn("[billing] credits_consume telemetry failed:", telemetryError);
+  }
 
   // The estimate is meant to be an upper bound; an undershoot means a price
   // constant in pricing.ts is stale and the spend bound has a hole.
