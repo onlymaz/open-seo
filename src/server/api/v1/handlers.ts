@@ -8,6 +8,7 @@ import {
   toPublicTaskEvent,
 } from "@/server/platform/tasks/TaskService";
 import { WebhookService } from "@/server/platform/webhooks/WebhookService";
+import { AUDIT_RULE_SET_VERSION } from "@/shared/audit-issues";
 import { mapAppErrorToApiResponse, parseJsonBody } from "./accountHandlers";
 import type { PublicApiCaller } from "./auth";
 import { apiError, apiOk } from "./envelope";
@@ -17,7 +18,7 @@ const FIRST_PARTY_AUDIT_SOURCE = (observedAt = new Date().toISOString()) => ({
   collection_method: "first_party_crawl",
   observed_at: observedAt,
   license_class: "first_party",
-  transformation_version: "site-audit-rules/1.0",
+  transformation_version: AUDIT_RULE_SET_VERSION,
   source_id: "first-party/site-audit",
 });
 
@@ -97,7 +98,7 @@ export async function handleSiteAuditCreate(
         sourceId: "first-party/site-audit",
         collectionMethod: "first_party_crawl",
         licenseClass: "first_party",
-        transformationVersion: "site-audit-rules/1.0",
+        transformationVersion: AUDIT_RULE_SET_VERSION,
       });
       const { transitioned } = await TaskService.transitionTask({
         taskId: task.id,

@@ -130,6 +130,49 @@ export function AdminOpsPanel() {
         </Card>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Backlink Domains
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.datasetCounts.domains.toLocaleString()}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Backlink Edges
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.datasetCounts.edges.toLocaleString()}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              SERP Observations
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.datasetCounts.serpObservations.toLocaleString()}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Rank Observations
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.datasetCounts.rankObservations.toLocaleString()}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">

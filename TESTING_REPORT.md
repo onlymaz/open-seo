@@ -60,7 +60,14 @@ New and updated regression tests added on `feat/platform-gate-a`:
 - Targeted Vitest (`schema-parity.test.ts`, `CreditLedgerService.test.ts`, `PaymentEventsService.test.ts`, `request-slots.test.ts`, `v1.test.ts`, `auto-reload.test.ts`, `subscription.test.ts`): **473/473 passed**.
 - `pnpm run types:check` (exit 0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,646 files**), `knip` (exit 0), `pnpm run build` (exit 0, all 4 bundles).
 
-## 8. Not Run Yet / Required Test Layers Before Production
+## 8. Phase 5 Independent Data Engines & Provenance Verification
+
+- `pnpm run db:generate`: generated SQLite (`0079_*.sql`) and Postgres (`0057_*.sql`) migrations for `backlink_domains`, `backlink_edges`, `backlink_observations`, `serp_observations`, and `rank_observations` (88 tables, `schema-parity.test.ts` **449/449**).
+- Removed fabricated backlink scores in `freeBacklinksProvider.ts` (Wikipedia/HN/GitHub `97/90/96`, `spamScore: 0`, `isDofollow: false`, CSV missing-type `isDofollow: true`, empty avg spam `0`, referring-domain fallback `0` -> all `null`).
+- Targeted Vitest (`schema-parity.test.ts`, `datasets.test.ts`, `freeBacklinksProvider.test.ts`, `freeBacklinksProvider.ssrf.test.ts`, `freeBacklinksProvider.provenance.test.ts`, `v1.test.ts`): **471/471 passed** across targeted runs.
+- `pnpm run types:check` (exit 0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,654 files**), `knip` (exit 0).
+
+## 9. Not Run Yet / Required Test Layers Before Production
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

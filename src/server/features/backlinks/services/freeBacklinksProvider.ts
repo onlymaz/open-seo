@@ -524,6 +524,33 @@ export async function verifyAndSaveFreeBacklink(args: {
   ];
   await writeStoredRows(args.organizationId, targetApex, merged);
 
+  // Best-effort relational dual-write into Phase 5 backlink graph tables.
+  try {
+    const { BacklinkGraphRepository } =
+      await import("@/server/platform/datasets/BacklinkGraphRepository");
+    await BacklinkGraphRepository.upsertEdgeAndObservation({
+      organizationId: args.organizationId,
+      targetDomain: targetApex,
+      sourceDomain,
+      sourceUrl: parsedSource.href,
+      targetUrl: row.urlTo ?? `https://${targetApex}/`,
+      anchor: row.anchor,
+      relAttributes: row.relAttributes,
+      isDofollow: row.isDofollow,
+      isLost: row.isLost,
+      isBroken: row.isBroken,
+      spamScore: row.spamScore,
+      domainRating: domainDr,
+      sourceId: "first-party/http-link-verifier",
+      confidence: verifiedLive ? "high" : "medium",
+      observedAt: nowIso,
+      httpStatus,
+      verifiedLive,
+    });
+  } catch {
+    // Unit tests without DB bindings and transient DB blips keep R2 primary intact.
+  }
+
   return { row, verifiedLive, httpStatus };
 }
 
@@ -714,20 +741,12 @@ function parseHeaderedBacklinkCsv(
       urlTo,
       anchor: idxAnchor >= 0 ? cols[idxAnchor]?.trim() || null : null,
       itemType: "anchor",
-      isDofollow: typeVal ? !isNofollow : true,
+      isDofollow: typeVal ? !isNofollow : null,
       relAttributes: isNofollow ? ["nofollow"] : [],
       rank,
       domainFromRank: rank,
       pageFromRank: null,
-      spamScore:
-        csvSpam ??
-        computeFreeBacklinkSpamScore({
-          domainFrom,
-          urlFrom,
-          urlTo,
-          isDofollow: typeVal ? !isNofollow : true,
-          domainFromRank: rank,
-        }),
+      spamScore: csvSpam,
       firstSeen:
         (idxFirstSeen >= 0 ? cols[idxFirstSeen]?.trim() : "") || nowIso,
       lastSeen: (idxLastSeen >= 0 ? cols[idxLastSeen]?.trim() : "") || nowIso,
@@ -761,18 +780,12 @@ function parsePlainUrlList(
       urlTo: `https://${targetApex}/`,
       anchor: null,
       itemType: "anchor",
-      isDofollow: true,
+      isDofollow: null,
       relAttributes: [],
       rank: null,
       domainFromRank: null,
       pageFromRank: null,
-      spamScore: computeFreeBacklinkSpamScore({
-        domainFrom,
-        urlFrom: candidate,
-        urlTo: `https://${targetApex}/`,
-        isDofollow: true,
-        domainFromRank: null,
-      }),
+      spamScore: null,
       firstSeen: nowIso,
       lastSeen: nowIso,
       isLost: false,
@@ -906,12 +919,12 @@ async function discoverPublicBacklinks(
         urlTo: item.url ?? `https://${targetApex}/`,
         anchor: item.title,
         itemType: "anchor",
-        isDofollow: false,
-        relAttributes: ["nofollow"],
-        rank: 97,
-        domainFromRank: 97,
+        isDofollow: null,
+        relAttributes: [],
+        rank: null,
+        domainFromRank: null,
         pageFromRank: null,
-        spamScore: 0,
+        spamScore: null,
         firstSeen: nowIso,
         lastSeen: nowIso,
         isLost: false,
@@ -942,12 +955,12 @@ async function discoverPublicBacklinks(
         urlTo: hit.url,
         anchor: hit.title ?? "Hacker News submission",
         itemType: "anchor",
-        isDofollow: false,
-        relAttributes: ["nofollow"],
-        rank: 90,
-        domainFromRank: 90,
+        isDofollow: null,
+        relAttributes: [],
+        rank: null,
+        domainFromRank: null,
         pageFromRank: null,
-        spamScore: 0,
+        spamScore: null,
         firstSeen: hit.created_at ?? nowIso,
         lastSeen: nowIso,
         isLost: false,
@@ -980,12 +993,12 @@ async function discoverPublicBacklinks(
             : `https://${targetApex}/`,
         anchor: item.full_name ?? "GitHub repository",
         itemType: "anchor",
-        isDofollow: false,
-        relAttributes: ["nofollow"],
-        rank: 96,
-        domainFromRank: 96,
+        isDofollow: null,
+        relAttributes: [],
+        rank: null,
+        domainFromRank: null,
         pageFromRank: null,
-        spamScore: 0,
+        spamScore: null,
         firstSeen: item.created_at ?? nowIso,
         lastSeen: nowIso,
         isLost: false,
@@ -1021,20 +1034,14 @@ function mergeRowsDeduplicated(
   for (const r of discovered) {
     const key = buildBacklinkRowDedupeKey(r);
     if (key && !byKey.has(key)) {
-      byKey.set(key, {
-        ...r,
-        spamScore: r.spamScore ?? computeFreeBacklinkSpamScore(r),
-      });
+      byKey.set(key, r);
     }
   }
   // Stored/user-verified rows win so live checks override stale DataForSEO state
   for (const r of stored) {
     const key = buildBacklinkRowDedupeKey(r);
     if (key) {
-      byKey.set(key, {
-        ...r,
-        spamScore: r.spamScore ?? computeFreeBacklinkSpamScore(r),
-      });
+      byKey.set(key, r);
     }
   }
   return [...byKey.values()];
@@ -1181,7 +1188,7 @@ export async function getFreeFallbackOverview(
       ? Math.round(
           (spamScores.reduce((sum, s) => sum + s, 0) / spamScores.length) * 10,
         ) / 10
-      : 0;
+      : null;
 
   return {
     target: normalizedTarget.apiTarget,
@@ -1554,7 +1561,7 @@ function mergeReferringDomainsResult(
         backlinks: 1,
         referringPages: 1,
         rank: row.domainFromRank ?? row.rank ?? null,
-        spamScore: row.spamScore ?? 0,
+        spamScore: row.spamScore ?? null,
         firstSeen: row.firstSeen,
         brokenBacklinks: row.isBroken ? 1 : 0,
         brokenPages: row.isBroken ? 1 : 0,

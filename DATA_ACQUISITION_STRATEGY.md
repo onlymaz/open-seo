@@ -13,9 +13,17 @@ Every dataset/endpoint must carry an explicit `source_id`, `collection_method`, 
 | **Customer-authorized official API** | Google Search Console, GA4, Bing Webmaster Tools backlink import                     | **Permitted within customer's own tenant scope** (respect Google/Bing terms; no cross-tenant pooling without explicit rights)                               |
 | **Licensed third-party API**         | DataForSEO (`api.dataforseo.com/v3/*`), `treg.to` reseller, Context.dev              | **BLOCKED for raw API resale/redistribution** (Gate F). Standard DataForSEO terms require separate written agreement for raw data distribution.             |
 | **Unauthenticated public endpoint**  | `api.ahrefs.com/v3/public/domain-rating-free` (`ahrefsDr.ts`)                        | **BLOCKED pending legal/ToS review** — do not expose via commercial API or rely on it as core SLA dependency                                                |
-| **Open web APIs / mentions**         | Wikipedia `exturlusage`, HN Algolia, GitHub repo search (`freeBacklinksProvider.ts`) | **Mentions only** — respect rate limits (GitHub unauthenticated is 10 req/min), attribution/ToS, and remove hardcoded DR/rank/spam scores (`97/90/96`, `0`) |
+| **Open web APIs / mentions**         | Wikipedia `exturlusage`, HN Algolia, GitHub repo search (`freeBacklinksProvider.ts`) | **Mentions only** — hardcoded DR/rank/spam/dofollow values (`97/90/96`, `0`, `false`) removed in Phase 5 (`null` until verified); respect rate limits and attribution/ToS |
 
-## 2. Dataset Independence Roadmap (Prioritized by Feasibility, Cost, Legal Risk & Value)
+## 2. Phase 5 Implemented Foundations (2026-12-23)
+
+- **Versioned site-audit rule set:** `AUDIT_RULE_SET_VERSION` (`"site-audit-rules/1.0"`) exported from `src/shared/audit-issues.ts`, surfaced in `AuditResultsService.getSummary(...)`, `/v1/site-audits`, and `registry.ts`.
+- **Direct Google Ads API normalizer (ready for owner OAuth token):** `src/server/platform/providers/google-ads-direct.ts` (`normalizeGoogleAdsHistoricalMetrics`, `normalizeGoogleAdsKeywordIdeas`) strictly preserves `null` (unavailable) vs real `0` across volume, CPC bids, and competition ratios.
+- **Reproducible AI visibility evaluator contract:** `src/server/platform/providers/ai-prompt-contract.ts` (`AI_SCORING_VERSION = "ai-visibility-eval/1.0"`, `evaluateAiVisibilityResponse`) separates observed text/citations from deterministic brand-share scoring.
+- **Relational dataset & observation graph (SQLite + PG, 88 tables total):** `src/db/datasets.schema.ts` & `src/db/pg/datasets.schema.ts` add `backlink_domains`, `backlink_edges`, `backlink_observations`, `serp_observations`, and `rank_observations` (`BacklinkGraphRepository`, `SerpObservationRepository`). `verifyAndSaveFreeBacklink` performs best-effort relational dual-writes; `/admin` `Platform Ops` surfaces live row counts.
+- **Truthful provenance enforcement:** `freeBacklinksProvider.ts` no longer fabricates domain ranks (`97/90/96`), spam scores (`0`), or dofollow flags (`true`/`false`) when missing from public indexes, CSV rows without link type, or empty averages (`null` instead of `0`).
+
+## 3. Dataset Independence Roadmap (Prioritized by Feasibility, Cost, Legal Risk & Value)
 
 1. **Priority 1 — Technical SEO & Website Crawling (Level 3, already started)**
    - Expand existing `open-seo-audit` engine: versioned rule sets, HTTP/2 & JS-rendering worker isolation, structured-data validation, Core Web Vitals field/lab separation, link-graph analytics persisted per run.
@@ -36,7 +44,7 @@ Every dataset/endpoint must carry an explicit `source_id`, `collection_method`, 
    - Establish relational graph schema (`backlink_domains`, `backlink_edges`, `link_observations`) seeded by customer GSC/Bing imports and first-party audit crawl discoveries (internal + discovered outbound links).
    - Verify liveness with SSRF-safe bounded fetcher (`url-policy.ts` + `crawl-gateway.mjs`). Never fabricate DR/authority scores when unknown — represent `unknown`, `unavailable`, and `0` distinctly.
 
-## 3. DataForSEO Exit / Optionality Criteria (Level 5)
+## 4. DataForSEO Exit / Optionality Criteria (Level 5)
 
 - Hide every upstream vendor behind a `ProviderAdapter` contract (no vendor-shaped JSON in public `/v1/*` responses).
 - Track per-endpoint cost, error rate, latency, and contractual rights; allow switching/disabling any adapter per capability and region without breaking public API contracts.

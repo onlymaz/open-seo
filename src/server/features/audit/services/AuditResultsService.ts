@@ -8,6 +8,7 @@ import {
 import { AppError } from "@/server/lib/errors";
 import { parseAuditConfig } from "@/server/lib/audit/types";
 import type { PageFetchClass } from "@/shared/audit-fetch-class";
+import { AUDIT_RULE_SET_VERSION } from "@/shared/audit-issues";
 import type {
   getAuditIssuesSchema,
   getAuditPagesSchema,
@@ -87,6 +88,7 @@ async function getSummary(auditId: string, projectId: string) {
   }
 
   return {
+    ruleSetVersion: AUDIT_RULE_SET_VERSION,
     audit: {
       id: audit.id,
       startUrl: audit.startUrl,

@@ -1,3 +1,6 @@
+import { AUDIT_RULE_SET_VERSION } from "@/shared/audit-issues";
+import { AI_SCORING_VERSION } from "./ai-prompt-contract";
+
 export type LicenseClass =
   | "first_party"
   | "customer_authorized"
@@ -10,7 +13,10 @@ interface ProviderAdapter {
     | "site_audit"
     | "gsc_analytics"
     | "ga4_analytics"
+    | "google_ads_keywords"
     | "bing_backlinks"
+    | "backlink_graph"
+    | "ai_visibility_evaluator"
     | "keywords_serp_backlinks_vendor"
     | "domain_rating_public";
   supportedRegions: readonly string[];
@@ -23,6 +29,7 @@ interface ProviderAdapter {
     | "customer_owned_only"
     | "gate_f_blocked_pending_written_terms"
     | "gate_f_blocked_legal_review_required";
+  version?: string;
 }
 
 const PROVIDER_CATALOG: readonly ProviderAdapter[] = [
@@ -35,6 +42,7 @@ const PROVIDER_CATALOG: readonly ProviderAdapter[] = [
     rateLimitPerMinute: 60,
     licenseClass: "first_party",
     legalUsePolicy: "commercial_api_allowed",
+    version: AUDIT_RULE_SET_VERSION,
   },
   {
     providerId: "official/google-search-console",
@@ -55,6 +63,37 @@ const PROVIDER_CATALOG: readonly ProviderAdapter[] = [
     rateLimitPerMinute: 120,
     licenseClass: "customer_authorized",
     legalUsePolicy: "customer_owned_only",
+  },
+  {
+    providerId: "official/google-ads-direct",
+    capability: "google_ads_keywords",
+    supportedRegions: ["global"],
+    costModel: "free_oauth",
+    timeoutMs: 30_000,
+    rateLimitPerMinute: 60,
+    licenseClass: "customer_authorized",
+    legalUsePolicy: "customer_owned_only",
+  },
+  {
+    providerId: "first-party/backlink-graph",
+    capability: "backlink_graph",
+    supportedRegions: ["global"],
+    costModel: "internal_compute",
+    timeoutMs: 30_000,
+    rateLimitPerMinute: 120,
+    licenseClass: "first_party",
+    legalUsePolicy: "commercial_api_allowed",
+  },
+  {
+    providerId: "first-party/ai-visibility-evaluator",
+    capability: "ai_visibility_evaluator",
+    supportedRegions: ["global"],
+    costModel: "internal_compute",
+    timeoutMs: 15_000,
+    rateLimitPerMinute: 240,
+    licenseClass: "first_party",
+    legalUsePolicy: "commercial_api_allowed",
+    version: AI_SCORING_VERSION,
   },
   {
     providerId: "official/bing-webmaster",

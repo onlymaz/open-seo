@@ -10,6 +10,8 @@ import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeServ
 import { AuditLogService } from "@/server/platform/governance/AuditLogService";
 import { PaymentEventsService } from "@/server/platform/billing/PaymentEventsService";
 import { SettlementRetryService } from "@/server/platform/billing/SettlementRetryService";
+import { BacklinkGraphRepository } from "@/server/platform/datasets/BacklinkGraphRepository";
+import { SerpObservationRepository } from "@/server/platform/datasets/SerpObservationRepository";
 import {
   TenantPolicyRepository,
   billingMonthKey,
@@ -262,6 +264,8 @@ export const getAdminOpsSnapshot = createServerFn({ method: "GET" })
       unitEconomics,
       settlementDlq,
       settlementDlqCount,
+      backlinkGraphCounts,
+      observationCounts,
     ] = await Promise.all([
       TaskService.listAllTasks(100),
       WebhookService.listDlq(100),
@@ -269,12 +273,18 @@ export const getAdminOpsSnapshot = createServerFn({ method: "GET" })
       PaymentEventsService.computeUnitEconomics(),
       SettlementRetryService.listDlq(50),
       SettlementRetryService.countDlq(),
+      BacklinkGraphRepository.getGraphCounts(),
+      SerpObservationRepository.getObservationCounts(),
     ]);
     const failedCount = allTasks.filter((t) => t.status === "failed").length;
     const runningCount = allTasks.filter((t) => t.status === "running").length;
     return {
       providers: listRegisteredProviders(),
       unitEconomics,
+      datasetCounts: {
+        ...backlinkGraphCounts,
+        ...observationCounts,
+      },
       settlementDlq: settlementDlq.map((s) => ({
         id: s.id,
         organizationId: s.organizationId,

@@ -10,6 +10,7 @@
 import { RENDERED_CRAWL_TIME_LIMIT_HOURS } from "./audit-limits";
 
 export type IssueSeverity = "critical" | "warning" | "info";
+export const AUDIT_RULE_SET_VERSION = "site-audit-rules/1.0";
 
 interface AuditIssueDescriptor {
   severity: IssueSeverity;
