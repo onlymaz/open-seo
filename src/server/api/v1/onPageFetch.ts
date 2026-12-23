@@ -72,7 +72,10 @@ export async function fetchPublicTextWithRedirects(
         try {
           nextHref = new URL(location, current).href;
         } catch {
-          throw new AppError("CRAWL_TARGET_BLOCKED", "Invalid redirect target.");
+          throw new AppError(
+            "CRAWL_TARGET_BLOCKED",
+            "Invalid redirect target.",
+          );
         }
         firstRedirect ??= nextHref;
         current = await normalizeAndValidateStartUrl(nextHref);

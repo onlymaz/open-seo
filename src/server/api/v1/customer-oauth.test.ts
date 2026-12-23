@@ -9,7 +9,11 @@ import {
   it,
   vi,
 } from "vitest";
-import { GscApiError, GscNotConnectedError, GscTokenError } from "@/server/lib/gscErrors";
+import {
+  GscApiError,
+  GscNotConnectedError,
+  GscTokenError,
+} from "@/server/lib/gscErrors";
 import type * as RouterModule from "./router";
 import type * as ScopeModule from "@/server/platform/governance/ApiKeyScopeService";
 
@@ -166,7 +170,13 @@ describe("Free customer-authorized GSC & Bing /v1 endpoints", () => {
         type: "web",
       },
       rows: [
-        { keys: ["free seo tool"], clicks: 42, impressions: 500, ctr: 0.084, position: 3.2 },
+        {
+          keys: ["free seo tool"],
+          clicks: 42,
+          impressions: 500,
+          ctr: 0.084,
+          position: 3.2,
+        },
       ],
     });
     const ok = await authPost("/v1/keywords/gsc/performance", {
@@ -176,7 +186,11 @@ describe("Free customer-authorized GSC & Bing /v1 endpoints", () => {
     });
     expect(ok?.status).toBe(200);
     const json = await ok?.json<{
-      data: { site_url: string; row_count: number; rows: Array<{ clicks: number }> };
+      data: {
+        site_url: string;
+        row_count: number;
+        rows: Array<{ clicks: number }>;
+      };
       meta: { source: { license_class: string; source_id: string } };
     }>();
     expect(json?.data.site_url).toBe("sc-domain:example.org");
@@ -196,7 +210,9 @@ describe("Free customer-authorized GSC & Bing /v1 endpoints", () => {
       )?.status,
     ).toBe(403);
 
-    mocks.gscGetPerformance.mockRejectedValueOnce(new GscNotConnectedError("proj-a"));
+    mocks.gscGetPerformance.mockRejectedValueOnce(
+      new GscNotConnectedError("proj-a"),
+    );
     expect(
       (await authPost("/v1/keywords/gsc/performance", { project_id: "proj-a" }))
         ?.status,
@@ -219,7 +235,9 @@ describe("Free customer-authorized GSC & Bing /v1 endpoints", () => {
     mocks.gscInspectUrls.mockResolvedValueOnce({
       siteUrl: "https://example.org/",
       connectedBy: "u-a@example.com",
-      results: [{ url: "https://example.org/blog", result: { verdict: "PASS" } }],
+      results: [
+        { url: "https://example.org/blog", result: { verdict: "PASS" } },
+      ],
     });
     const res = await authPost("/v1/on-page/gsc-inspect", {
       project_id: "proj-a",
@@ -230,7 +248,10 @@ describe("Free customer-authorized GSC & Bing /v1 endpoints", () => {
       (
         await authPost("/v1/on-page/gsc-inspect", {
           project_id: "proj-a",
-          urls: Array.from({ length: 11 }, (_, i) => `https://example.org/${i}`),
+          urls: Array.from(
+            { length: 11 },
+            (_, i) => `https://example.org/${i}`,
+          ),
         })
       )?.status,
     ).toBe(400);

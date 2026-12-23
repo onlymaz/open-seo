@@ -40,7 +40,8 @@ function mapGscError(error: unknown, requestId: string, request: Request) {
   if (error instanceof GscNotConnectedError) {
     return apiError({
       code: "TASK_NOT_FOUND",
-      message: "No Google Search Console property is connected to this project.",
+      message:
+        "No Google Search Console property is connected to this project.",
       requestId,
       status: 404,
       request,

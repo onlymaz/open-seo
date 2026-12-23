@@ -45,13 +45,17 @@ vi.mock("@/server/lib/dataforseo", async (importOriginal) => {
     createDataforseoClient: () => ({ aiSearch: { llmResponse: vi.fn() } }),
     normalizeBacklinksTarget: (t: string) => ({
       apiTarget:
-        t.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0] ?? t,
+        t
+          .replace(/^https?:\/\//, "")
+          .replace(/^www\./, "")
+          .split("/")[0] ?? t,
       scope: "domain",
     }),
   };
 });
 vi.mock("@/server/lib/public-fetch", () => ({
-  publicFetch: (url: string, init?: RequestInit) => mocks.publicFetch(url, init),
+  publicFetch: (url: string, init?: RequestInit) =>
+    mocks.publicFetch(url, init),
 }));
 vi.mock("@/server/lib/r2-cache", () => ({
   getCached: vi.fn(async () => null),
@@ -153,16 +157,25 @@ beforeEach(async () => {
     "keywords:read",
   ]);
   await ApiKeyScopeService.setScopesForKey("k-b", ["backlinks:read"]);
-  mocks.verifyApiKey.mockImplementation(async ({ body }: { body: { key: string } }) =>
-    body.key === "oseo_a"
-      ? {
-          valid: true,
-          key: { id: "k-a", referenceId: "u-a", metadata: { organizationId: "org-a" } },
-        }
-      : {
-          valid: true,
-          key: { id: "k-b", referenceId: "u-b", metadata: { organizationId: "org-b" } },
-        },
+  mocks.verifyApiKey.mockImplementation(
+    async ({ body }: { body: { key: string } }) =>
+      body.key === "oseo_a"
+        ? {
+            valid: true,
+            key: {
+              id: "k-a",
+              referenceId: "u-a",
+              metadata: { organizationId: "org-a" },
+            },
+          }
+        : {
+            valid: true,
+            key: {
+              id: "k-b",
+              referenceId: "u-b",
+              metadata: { organizationId: "org-b" },
+            },
+          },
   );
   mocks.getHostedUser.mockImplementation(async (uid: string) => ({
     id: uid,

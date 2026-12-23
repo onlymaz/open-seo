@@ -91,7 +91,16 @@ function op(
 
 const siteAuditPageSchema = {
   type: "object",
-  required: ["id", "url", "h1_count", "word_count", "images_total", "images_missing_alt", "fetch_class", "missing_title"],
+  required: [
+    "id",
+    "url",
+    "h1_count",
+    "word_count",
+    "images_total",
+    "images_missing_alt",
+    "fetch_class",
+    "missing_title",
+  ],
   properties: {
     id: { type: "string" },
     url: { type: "string" },
@@ -129,7 +138,10 @@ const siteAuditPagesResponseSchema = {
   type: "object",
   required: ["rows", "total_count", "page", "page_size"],
   properties: {
-    rows: { type: "array", items: { $ref: "#/components/schemas/SiteAuditPage" } },
+    rows: {
+      type: "array",
+      items: { $ref: "#/components/schemas/SiteAuditPage" },
+    },
     total_count: { type: "integer", minimum: 0 },
     page: { type: "integer", minimum: 1 },
     page_size: { type: "integer", minimum: 1 },
@@ -140,7 +152,10 @@ const siteAuditIssuesResponseSchema = {
   type: "object",
   required: ["rows", "page", "page_size"],
   properties: {
-    rows: { type: "array", items: { $ref: "#/components/schemas/SiteAuditIssue" } },
+    rows: {
+      type: "array",
+      items: { $ref: "#/components/schemas/SiteAuditIssue" },
+    },
     page: { type: "integer", minimum: 1 },
     page_size: { type: "integer", minimum: 1 },
   },
@@ -260,7 +275,9 @@ function buildPaths(): Record<string, unknown> {
     "/site-audits/{task_id}/issues": {
       get: op("Paginated SEO issues", "Site Audits", "200", "Issues", {
         ...pagingParams("task_id"),
-        responseSchema: { $ref: "#/components/schemas/SiteAuditIssuesResponse" },
+        responseSchema: {
+          $ref: "#/components/schemas/SiteAuditIssuesResponse",
+        },
       }),
     },
     "/site-audits/{task_id}/cancel": {

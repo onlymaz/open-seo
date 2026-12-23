@@ -334,18 +334,24 @@ describe("Public /v1 REST API, tasks, Gate F, and webhooks", () => {
     );
     expect(crossTenant?.status).toBe(404);
     const pagesRes = await handlePublicApiV1Request(
-      new Request(`https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/pages`, {
-        headers: { Authorization: "Bearer oseo_a" },
-      }),
+      new Request(
+        `https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/pages`,
+        {
+          headers: { Authorization: "Bearer oseo_a" },
+        },
+      ),
     );
     expect(pagesRes?.status).toBe(200);
     expect(await pagesRes?.json()).toMatchObject({
       data: { rows: [], total_count: 0, page: 1, page_size: 50 },
     });
     const issuesRes = await handlePublicApiV1Request(
-      new Request(`https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/issues`, {
-        headers: { Authorization: "Bearer oseo_a" },
-      }),
+      new Request(
+        `https://api.example.com/v1/site-audits/${firstJson?.data.task.id}/issues`,
+        {
+          headers: { Authorization: "Bearer oseo_a" },
+        },
+      ),
     );
     expect(issuesRes?.status).toBe(200);
     expect(await issuesRes?.json()).toMatchObject({

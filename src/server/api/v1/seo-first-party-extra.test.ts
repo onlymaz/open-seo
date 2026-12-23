@@ -40,7 +40,8 @@ vi.mock("@/server/auth/repositories/AuthRepository", () => ({
   },
 }));
 vi.mock("@/server/lib/public-fetch", () => ({
-  publicFetch: (url: string, init?: RequestInit) => mocks.publicFetch(url, init),
+  publicFetch: (url: string, init?: RequestInit) =>
+    mocks.publicFetch(url, init),
 }));
 
 let client: Client;

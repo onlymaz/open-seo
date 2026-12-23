@@ -38,7 +38,11 @@ export const aiEvaluateRequestSchema = z.object({
   model_id: z.string().trim().min(1).max(120),
   answer_text: z.string().trim().min(1).max(50_000),
   cited_urls: z.array(httpUrlSchema).max(100).optional().default([]),
-  target_brands: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
+  target_brands: z
+    .array(z.string().trim().min(1).max(120))
+    .max(20)
+    .optional()
+    .default([]),
   target_domain: z.string().trim().max(255).optional().default(""),
   observed_at: z.string().trim().max(64).optional(),
 });
@@ -133,7 +137,10 @@ export const googleAdsDirectRequestSchema = z.object({
     .optional()
     .default("historical_metrics"),
   keywords: z.array(z.string().trim().min(1).max(80)).min(1).max(100),
-  geo_target_constants: z.array(z.string().trim().min(1).max(64)).max(10).optional(),
+  geo_target_constants: z
+    .array(z.string().trim().min(1).max(64))
+    .max(10)
+    .optional(),
   language_constant: z.string().trim().min(1).max(64).optional(),
 });
 
@@ -192,7 +199,14 @@ export const referringDomainsRequestSchema = z.object({
   page: z.number().int().min(1).max(100).optional().default(1),
   page_size: z.number().int().min(1).max(100).optional().default(50),
   sort_field: z
-    .enum(["backlinks", "referringPages", "rank", "spamScore", "firstSeen", "brokenBacklinks"])
+    .enum([
+      "backlinks",
+      "referringPages",
+      "rank",
+      "spamScore",
+      "firstSeen",
+      "brokenBacklinks",
+    ])
     .optional()
     .default("backlinks"),
   sort_order: z.enum(["asc", "desc"]).optional().default("desc"),
@@ -231,7 +245,13 @@ export const aiResponseRequestSchema = z.object({
   model_name: z.string().trim().min(1).max(120),
   prompt: z.string().trim().min(1).max(2000),
   web_search: z.boolean().optional().default(true),
-  max_output_tokens: z.number().int().min(256).max(4096).optional().default(1024),
+  max_output_tokens: z
+    .number()
+    .int()
+    .min(256)
+    .max(4096)
+    .optional()
+    .default(1024),
   web_search_country_code: z
     .string()
     .trim()
