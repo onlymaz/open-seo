@@ -19,6 +19,7 @@ import {
   type McpProps,
 } from "@/server/mcp/context";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
+import { drainRequestBody } from "@/server/mcp/drain-request-body";
 import { createOpenSeoMcpServer } from "@/server/mcp/server";
 import { supportsMcpApps } from "@/server/mcp/ui-capabilities";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
@@ -196,9 +197,11 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
 ): Promise<Response> {
   const result = hostedWorkersOAuthMcpPropsSchema.safeParse(props);
   if (!result.success) {
+    await drainRequestBody(request);
     return new Response("MCP auth context required", { status: 403 });
   }
   if (!result.data[MCP_AUTH_CONTEXT_PROP].scopes.includes(MCP_SCOPE)) {
+    await drainRequestBody(request);
     return new Response("MCP scope required", { status: 403 });
   }
 
@@ -209,6 +212,7 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
     origin !== hostedUrl.origin &&
     origin !== SURFMIND_CHROME_EXTENSION_ORIGIN
   ) {
+    await drainRequestBody(request);
     return withMcpCors(new Response("Invalid Origin", { status: 403 }));
   }
 
@@ -232,6 +236,7 @@ export async function handleAuthenticatedOpenSeoMcpRequest(
     throw error;
   });
   if (!membership) {
+    await drainRequestBody(request);
     return new Response("Organization access revoked", {
       status: 401,
       headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' },

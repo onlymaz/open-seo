@@ -5,6 +5,7 @@ import { MCP_OAUTH_SCOPES } from "@/lib/oauth-resource";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { recordMcpAuthorized } from "@/server/features/activation/mcpActivation";
 import { createWorkersOAuthMcpProps, MCP_ROUTE } from "@/server/mcp/context";
+import { drainRequestBody } from "@/server/mcp/drain-request-body";
 import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeService";
 import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 
@@ -98,6 +99,11 @@ export async function handleMcpApiKeyRequest(
   const apiKey = getApiKey(request);
   if (!apiKey) return null;
 
+  const reject = async (error: Parameters<typeof apiKeyErrorResponse>[0]) => {
+    await drainRequestBody(request);
+    return apiKeyErrorResponse(error);
+  };
+
   try {
     // Keep API keys scoped to /mcp: verifyApiKey (rather than Better Auth's
     // enableSessionForAPIKeys mock sessions) means a key never becomes a
@@ -106,20 +112,20 @@ export async function handleMcpApiKeyRequest(
     const result = await authApi.verifyApiKey({ body: { key: apiKey } });
 
     if (!result.valid || !result.key) {
-      return apiKeyErrorResponse(result.error);
+      return await reject(result.error);
     }
 
     const userId = result.key.referenceId;
     const keyId = result.key.id;
     if (!keyId) {
-      return apiKeyErrorResponse({
+      return await reject({
         code: "FORBIDDEN",
         message: "This API key is missing a valid identifier.",
       });
     }
 
     const user = await AuthRepository.getHostedUser(userId);
-    if (!user?.email) return apiKeyErrorResponse(null);
+    if (!user?.email) return await reject(null);
 
     // Authorize org binding, live membership, and mcp:access scope BEFORE
     // consuming the shared per-user rate-limit bucket so revoked or REST-only
@@ -130,7 +136,7 @@ export async function handleMcpApiKeyRequest(
       ? await AuthRepository.getMembership(userId, organizationId)
       : null;
     if (!organizationId || !membership) {
-      return apiKeyErrorResponse({
+      return await reject({
         code: "FORBIDDEN",
         message:
           "This API key's organization access was revoked. Create a new key in Settings.",
@@ -141,7 +147,7 @@ export async function handleMcpApiKeyRequest(
       allowLegacyMcpAccess: true,
     });
     if (!hasMcpScope) {
-      return apiKeyErrorResponse({
+      return await reject({
         code: "FORBIDDEN",
         message: "This API key does not have the mcp:access scope.",
       });
@@ -155,7 +161,7 @@ export async function handleMcpApiKeyRequest(
     if (rateLimit) {
       const { success } = await rateLimit.limit({ key: userId });
       if (!success) {
-        return apiKeyErrorResponse({
+        return await reject({
           code: "RATE_LIMITED",
           message: "Rate limit exceeded: 5000 requests per minute",
           details: { tryAgainIn: 60_000 },
@@ -168,7 +174,7 @@ export async function handleMcpApiKeyRequest(
         windowMs: 60_000,
       });
       if (!dbLimit.allowed) {
-        return apiKeyErrorResponse({
+        return await reject({
           code: "RATE_LIMITED",
           message: "Rate limit exceeded: 5000 requests per minute",
           details: { tryAgainIn: dbLimit.retryAfterSeconds * 1000 },
