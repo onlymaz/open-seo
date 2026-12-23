@@ -53,7 +53,14 @@ New and updated regression tests added on `feat/platform-gate-a`:
 - Implemented `/developers` (`DeveloperPortal`, `OpenApiReference`, `WebhooksPanel`), `/settings` tab link, `src/serverFunctions/platform.ts`, and `/admin` `Platform Ops` tab (`AdminOpsPanel`).
 - Verified `types:check`, `oxlint . --type-aware`, `knip`, and `pnpm run build` (all 4 bundles including regenerated `routeTree.gen.ts`).
 
-## 7. Not Run Yet / Required Test Layers Before Production
+## 7. Phase 4 Ledger-First Billing & Unit Economics Verification
+
+- `pnpm run db:generate`: generated SQLite (`0078_wealthy_shadow_king.sql`) and Postgres (`0056_chemical_firebird.sql`) migrations for `credit_accounts`, `credit_ledger`, `credit_reservations`, `payment_events`, `refunds`, `provider_usage`, and `settlement_retries` (83 tables, `schema-parity.test.ts` **424/424**).
+- Independent Phase 4 billing/security review (`b3a7aa57-1f3a-4bf4-97e9-d0617764a7a7`) caught 3 Critical + 6 High + 7 Medium issues — fixed ALL code defects: `dataforseo_settle_batch` cron handling + `PermanentSettlementError` immediate DLQ + lease ownership check, tenant-scoped `(organization_id, idempotency_key)` unique indexes + `entry:` key namespacing, PG `bigint({ mode: "number" })` for micros/balances, atomic conditional webhook retry claims + payload-hash conflict on insert race + HTTP `409` + `webhook-id` header parity + non-terminal wait-reason ignoring, `isUniqueViolation` reuse + recursive `isCheckConstraintError`, `settleReservation` mismatch rejection + bounded TTL + ordered expiry sweep, SQL `SUM`/`GROUP BY` unit economics, exact SQL `countDlq()` + Settlement DLQ UI/retry in `/admin`, honest `billing_source: "autumn_primary_with_shadow_ledger"` on `/v1/account/credits`, and `subscription.test.ts` mock alignment.
+- Targeted Vitest (`schema-parity.test.ts`, `CreditLedgerService.test.ts`, `PaymentEventsService.test.ts`, `request-slots.test.ts`, `v1.test.ts`, `auto-reload.test.ts`, `subscription.test.ts`): **473/473 passed**.
+- `pnpm run types:check` (exit 0), `oxlint . --type-aware` (**0 warnings, 0 errors across 1,646 files**), `knip` (exit 0), `pnpm run build` (exit 0, all 4 bundles).
+
+## 8. Not Run Yet / Required Test Layers Before Production
 
 - Playwright E2E suites (`test:e2e`, `test:e2e:free-tools`, `test:e2e:mcp-isolation`) — not executed in this pass
 - `test:standalone:runtime` conformance script — requires Docker/Linux shell

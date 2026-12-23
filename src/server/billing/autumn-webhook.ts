@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { AppError } from "@/server/lib/errors";
 import { getRequiredEnvValue } from "@/server/lib/runtime-env";
 import { captureServerError } from "@/server/lib/posthog";
 import { trackDubSalesForOrganization } from "@/server/referrals/dub";
+import { sha256Hex } from "@/server/platform/billing/ledgerTypes";
+import { PaymentEventsService } from "@/server/platform/billing/PaymentEventsService";
 import {
   AUTO_RELOAD_WEBHOOK_TYPES,
   handleAutoReloadWebhook,
@@ -10,10 +13,17 @@ import { syncAutumnCustomerStatus } from "./customer-status-sync";
 import { verifySvixSignature } from "./svix";
 
 export const AUTUMN_WEBHOOK_PATH = "/api/autumn/webhook";
+const MAX_WEBHOOK_BYTES = 256 * 1024;
+const IGNORED_AUTO_RELOAD_REASONS = new Set([
+  "attempt_limit_reached",
+  "failed_attempt_limit_reached",
+  "purchase_limit_reached",
+]);
 
 const autumnWebhookPayloadSchema = z
   .object({
     type: z.string(),
+    occurred_at: z.number().optional(),
     data: z.record(z.string(), z.unknown()).optional().default({}),
   })
   .passthrough();
@@ -28,7 +38,14 @@ export async function handleAutumnWebhookRequest(request: Request) {
     });
   }
 
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BYTES) {
+    return json({ error: "Payload too large" }, 413);
+  }
   const rawPayload = await request.text();
+  if (rawPayload.length > MAX_WEBHOOK_BYTES) {
+    return json({ error: "Payload too large" }, 413);
+  }
   const webhookSecret = await getRequiredEnvValue("AUTUMN_WEBHOOK_SECRET");
   const isVerified = await verifySvixSignature({
     headers: request.headers,
@@ -52,20 +69,62 @@ export async function handleAutumnWebhookRequest(request: Request) {
     return json({ received: true });
   }
   const customerId = getCustomerId(payload);
-  if (isBillingUpdated && !customerId) {
+  if (!customerId) {
     return json({ error: "Missing customer_id" }, 400);
   }
 
-  // Re-syncing the customer's current state from Autumn is idempotent, so a
-  // replayed or out-of-order webhook simply converges to the same row — no
-  // dedup table needed. Svix retries on a non-2xx response.
+  // Match svix.ts header priority (svix-id or webhook-id) so distinct
+  // billing.updated events never collide on rawPayload hash.
+  const externalEventId =
+    request.headers.get("svix-id") ||
+    request.headers.get("webhook-id") ||
+    (await sha256Hex(rawPayload));
+  let ingested;
   try {
-    if (customerId && isBillingUpdated) {
+    ingested = await PaymentEventsService.ingestPaymentEvent({
+      provider: "autumn",
+      externalEventId,
+      eventType: payload.type,
+      organizationId: customerId,
+      occurredAtRaw: payload.occurred_at,
+      rawPayload,
+    });
+  } catch (error) {
+    if (error instanceof AppError && error.code === "CONFLICT") {
+      return json({ error: "Webhook event ID conflict" }, 409);
+    }
+    console.error("[billing] payment_events ingest failed", error);
+    return json({ error: "Webhook ingestion failed" }, 500);
+  }
+  if (ingested.action === "duplicate" || ingested.action === "ignored") {
+    return json({ received: true, status: ingested.action });
+  }
+
+  try {
+    if (isBillingUpdated) {
       await syncAutumnCustomerStatus(customerId);
+      await PaymentEventsService.markProcessed(ingested.event.id);
     } else {
       await handleAutoReloadWebhook(payload);
+      const reason =
+        typeof payload.data.reason === "string"
+          ? payload.data.reason
+          : undefined;
+      if (reason && IGNORED_AUTO_RELOAD_REASONS.has(reason)) {
+        await PaymentEventsService.markIgnored(
+          ingested.event.id,
+          `Non-terminal auto-reload event: ${reason}`,
+        );
+      } else {
+        await PaymentEventsService.markProcessed(ingested.event.id);
+      }
     }
   } catch (error) {
+    await PaymentEventsService.markFailed(ingested.event.id, error).catch(
+      (markError: unknown) => {
+        console.error("[billing] failed to mark payment event failed", markError);
+      },
+    );
     // Drizzle truncates its own message to "Failed query:"; the real driver
     // detail (postgres.js code/constraint) lives on error.cause, so log that
     // explicitly. Also forward to PostHog — this raw handler runs outside the

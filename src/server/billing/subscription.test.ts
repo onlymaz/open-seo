@@ -54,6 +54,7 @@ vi.mock("@/server/billing/autumn", () => ({
 // the test doesn't pull in the cloudflare:workers runtime it depends on.
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: vi.fn(),
+  captureServerError: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/server/email/onboarding-drip", () => ({

@@ -8,6 +8,8 @@ import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { AppError } from "@/server/lib/errors";
 import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeService";
 import { AuditLogService } from "@/server/platform/governance/AuditLogService";
+import { PaymentEventsService } from "@/server/platform/billing/PaymentEventsService";
+import { SettlementRetryService } from "@/server/platform/billing/SettlementRetryService";
 import {
   TenantPolicyRepository,
   billingMonthKey,
@@ -253,15 +255,34 @@ export const getAdminOpsSnapshot = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(async ({ context }) => {
     await requireSuperAdmin(context.userId, context.userEmail);
-    const [allTasks, dlq, logs] = await Promise.all([
+    const [
+      allTasks,
+      dlq,
+      logs,
+      unitEconomics,
+      settlementDlq,
+      settlementDlqCount,
+    ] = await Promise.all([
       TaskService.listAllTasks(100),
       WebhookService.listDlq(100),
       AuditLogService.listAll({ limit: 100 }),
+      PaymentEventsService.computeUnitEconomics(),
+      SettlementRetryService.listDlq(50),
+      SettlementRetryService.countDlq(),
     ]);
     const failedCount = allTasks.filter((t) => t.status === "failed").length;
     const runningCount = allTasks.filter((t) => t.status === "running").length;
     return {
       providers: listRegisteredProviders(),
+      unitEconomics,
+      settlementDlq: settlementDlq.map((s) => ({
+        id: s.id,
+        organizationId: s.organizationId,
+        source: s.source,
+        attemptCount: s.attemptCount,
+        lastError: s.lastError,
+        updatedAt: s.updatedAt,
+      })),
       metrics: {
         totalTasks: allTasks.length,
         runningTasks: runningCount,
@@ -271,6 +292,7 @@ export const getAdminOpsSnapshot = createServerFn({ method: "GET" })
             ? Math.round((failedCount / allTasks.length) * 1000) / 10
             : 0,
         dlqCount: dlq.length,
+        settlementDlqCount,
       },
       tasks: allTasks.map((t) => ({
         ...toPublicTask(t),
@@ -332,6 +354,26 @@ export const retryDlqDelivery = createServerFn({ method: "POST" })
       resourceId: data.deliveryId,
     }).catch((err: unknown) =>
       console.error("[audit-log] dlq_retried failed:", err),
+    );
+    return { retried: true };
+  });
+
+export const retrySettlementDlq = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .inputValidator(z.object({ retryId: z.string().min(1) }))
+  .handler(async ({ context, data }) => {
+    await requireSuperAdmin(context.userId, context.userEmail);
+    const ok = await SettlementRetryService.requeueDlq(data.retryId);
+    if (!ok) {
+      throw new AppError("NOT_FOUND", "Settlement DLQ entry not found.");
+    }
+    await AuditLogService.record({
+      actorUserId: context.userId,
+      action: "admin.settlement_dlq_retried",
+      resourceType: "settlement_retry",
+      resourceId: data.retryId,
+    }).catch((err: unknown) =>
+      console.error("[audit-log] settlement_dlq_retried failed:", err),
     );
     return { retried: true };
   });

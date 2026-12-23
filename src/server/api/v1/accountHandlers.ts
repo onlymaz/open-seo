@@ -13,6 +13,7 @@ import {
   TenantPolicyRepository,
   billingMonthKey,
 } from "@/server/platform/governance/TenantPolicyRepository";
+import { CreditLedgerService } from "@/server/platform/billing/CreditLedgerService";
 import { TaskService } from "@/server/platform/tasks/TaskService";
 import { apiError, apiOk } from "./envelope";
 import type { PublicApiCaller } from "./auth";
@@ -169,13 +170,22 @@ export async function handleAccountCredits(
   caller: PublicApiCaller,
   requestId: string,
 ) {
-  const policy = await TenantPolicyRepository.getPolicy(caller.organizationId);
+  const [policy, balance] = await Promise.all([
+    TenantPolicyRepository.getPolicy(caller.organizationId),
+    CreditLedgerService.getBalance(caller.organizationId),
+  ]);
   return apiOk(
     {
       organization_id: caller.organizationId,
       plan_status: policy?.status ?? "active",
       monthly_quota: policy?.monthlyQuota ?? null,
-      ledger_status: "pending_phase_4",
+      billing_source: "autumn_primary_with_shadow_ledger",
+      ledger_status: balance.reconciled ? "reconciled" : "drift_detected",
+      available_credits: balance.availableCredits,
+      reserved_credits: balance.reservedCredits,
+      lifetime_purchased: balance.lifetimePurchased,
+      lifetime_granted: balance.lifetimeGranted,
+      lifetime_consumed: balance.lifetimeConsumed,
     },
     { requestId },
   );

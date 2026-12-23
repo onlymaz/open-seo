@@ -391,7 +391,13 @@ export default {
     // The cron itself calls no provider: it starts Workflows, each carrying
     // the organization that owns the tracker, which every gateway call the
     // run makes names (gateway-attribution.ts).
+    const authMode = getAuthMode(env.AUTH_MODE);
     const checks = await Promise.allSettled([
+      withPgClient(async () => {
+        const { runScheduledBillingMaintenance } =
+          await import("@/server/platform/billing/settlementCron");
+        await runScheduledBillingMaintenance(authMode);
+      }),
       withPgClient(async () => {
         const { WebhookService } =
           await import("@/server/platform/webhooks/WebhookService");

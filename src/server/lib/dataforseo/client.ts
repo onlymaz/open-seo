@@ -429,18 +429,19 @@ async function meterDataforseoCalls<T>(
     // Both holds of a split batch at once, so two finalizes that each retry
     // after a timeout still fit the time a Worker gets after its response.
     async () => {
-      await Promise.all(
+      const results = await Promise.allSettled(
         holds.map((hold) =>
           settleUsageCredits({
             customer,
             hold,
             creditFeature,
-            costs: hold.callIndexes
-              .map((index) => billed[index])
-              .filter((cost) => cost !== null),
+            costs: hold.callIndexes.map((i) => billed[i]).filter((c) => c !== null),
           }),
         ),
       );
+      const { recordFailedSettleBatch } =
+        await import("@/server/platform/billing/settlementCron");
+      await recordFailedSettleBatch(customer.organizationId, creditFeature, holds, billed, results);
     },
   );
 }

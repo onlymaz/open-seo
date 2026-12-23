@@ -18,3 +18,4 @@ export * from "../stripe-projects.schema";
 export * from "../agency.schema";
 export * from "../platform.schema";
 export * from "../tasks.schema";
+export * from "../ledger.schema";

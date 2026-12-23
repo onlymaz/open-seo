@@ -10,7 +10,7 @@ import {
 } from "@/shared/billing";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { autumn, AUTUMN_TRACK_RETRY_OPTIONS } from "@/server/billing/autumn";
-import { captureServerEvent } from "@/server/lib/posthog";
+import { captureServerError, captureServerEvent } from "@/server/lib/posthog";
 import { runAfterResponse } from "@/server/lib/background";
 import { sendCreditsExhaustedEvent } from "@/server/email/onboarding-drip";
 import { AppError } from "@/server/lib/errors";
@@ -673,14 +673,15 @@ export async function settleUsageCredits(args: {
   }
   const paths = [...new Set(costs.map((cost) => cost.path.join("/")))];
 
-  const { landed, error } = await finalizeHold(hold, actualCredits, {
+  const properties = {
     creditFeature,
     projectId: customer.projectId,
     provider: "dataforseo",
     paths,
     totalCostUsd,
     estimatedCredits: hold.estimatedCredits,
-  });
+  };
+  const { landed, error } = await finalizeHold(hold, actualCredits, properties);
   if (!landed) {
     console.error("[autumn] finalize failed", {
       organizationId: customer.organizationId,
@@ -689,6 +690,25 @@ export async function settleUsageCredits(args: {
       actual: actualCredits,
       error,
     });
+    const isExpiredLock = errorBodyIncludes(error, "Lock not found");
+    try {
+      const { SettlementRetryService } =
+        await import("@/server/platform/billing/SettlementRetryService");
+      await SettlementRetryService.enqueue({
+        organizationId: customer.organizationId,
+        source: "autumn_finalize_hold",
+        payload: { hold, actualCredits, properties },
+        error: error ?? new Error("Autumn finalize returned unsuccessful"),
+        maxAttempts: isExpiredLock ? 1 : 5,
+      });
+    } catch (enqueueError) {
+      console.error("[billing] failed to persist finalize retry", enqueueError);
+      await captureServerError(
+        enqueueError,
+        { source: "finalize_retry_enqueue", lock_id: hold.lockId },
+        customer.organizationId,
+      ).catch(() => undefined);
+    }
     return;
   }
   if (actualCredits <= 0) return;

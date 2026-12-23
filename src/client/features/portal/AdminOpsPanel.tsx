@@ -15,6 +15,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   getAdminOpsSnapshot,
   retryDlqDelivery,
+  retrySettlementDlq,
 } from "@/serverFunctions/platform";
 
 export function AdminOpsPanel() {
@@ -29,6 +30,17 @@ export function AdminOpsPanel() {
       retryDlqDelivery({ data: { deliveryId } }),
     onSuccess: async () => {
       toast.success("DLQ delivery re-queued");
+      await queryClient.invalidateQueries({
+        queryKey: ["platform", "admin-ops"],
+      });
+    },
+    onError: (err) => toast.error(getStandardErrorMessage(err)),
+  });
+
+  const retrySettlementMutation = useMutation({
+    mutationFn: (retryId: string) => retrySettlementDlq({ data: { retryId } }),
+    onSuccess: async () => {
+      toast.success("Settlement retry re-queued");
       await queryClient.invalidateQueries({
         queryKey: ["platform", "admin-ops"],
       });
@@ -75,6 +87,49 @@ export function AdminOpsPanel() {
         </Card>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Billed Revenue
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              ${(data.unitEconomics.totalRevenueUsdMicros / 1_000_000).toFixed(2)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">Gross Margin</CardDescription>
+            <CardTitle className="text-2xl">
+              {data.unitEconomics.grossMarginPct === null
+                ? "N/A"
+                : `${data.unitEconomics.grossMarginPct}%`}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Credit Liability
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.unitEconomics.totalUnspentCreditLiability.toLocaleString()}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="text-xs">
+              Settlement DLQ
+            </CardDescription>
+            <CardTitle className="text-2xl">
+              {data.metrics.settlementDlqCount}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">
@@ -107,6 +162,46 @@ export function AdminOpsPanel() {
               </div>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">
+            Settlement Retry DLQ ({data.metrics.settlementDlqCount})
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="divide-y divide-border text-xs">
+          {data.settlementDlq.length === 0 ? (
+            <p className="py-3 text-muted-foreground">
+              Settlement DLQ is empty.
+            </p>
+          ) : (
+            data.settlementDlq.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+              >
+                <div className="space-y-0.5">
+                  <code className="font-medium">{item.source}</code>
+                  <span className="block text-muted-foreground">
+                    org: {item.organizationId ?? "n/a"} · attempts:{" "}
+                    {item.attemptCount}
+                    {item.lastError ? ` · ${item.lastError}` : ""}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => retrySettlementMutation.mutate(item.id)}
+                  disabled={retrySettlementMutation.isPending}
+                >
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                  Retry
+                </Button>
+              </div>
+            ))
+          )}
         </CardContent>
       </Card>
 

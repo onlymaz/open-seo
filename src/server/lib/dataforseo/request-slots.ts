@@ -62,23 +62,49 @@ export async function inDataforseoSlot<T>(fn: () => Promise<T>): Promise<T> {
 export async function settleAfterCalls<T>(
   calls: Promise<T>,
   settle: () => Promise<void>,
+  onSettleFailure?: (error: unknown) => Promise<void>,
 ): Promise<T> {
   const slots = requestSlots.getStore();
   if (!slots) {
+    const outcome = await calls.then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error }),
+    );
     try {
-      return await calls;
-    } finally {
       await settle();
+    } catch (settleError) {
+      console.error("[billing] credit settle failed", settleError);
+      if (onSettleFailure) {
+        await onSettleFailure(settleError).catch((enqueueError: unknown) => {
+          console.error(
+            "[billing] failed to enqueue settle retry",
+            enqueueError,
+          );
+        });
+      }
+      if (outcome.ok) throw settleError;
     }
+    if (!outcome.ok) throw outcome.error;
+    return outcome.value;
   }
   // Queued when the calls finish, not when they start, so a slow call does
   // not hold back the settles of calls that finished before it.
   const settled = calls
     .catch(() => undefined)
     .then(() => {
-      slots.settles = slots.settles.then(settle).catch((error: unknown) => {
-        console.error("[billing] credit settle failed", error);
-      });
+      slots.settles = slots.settles
+        .then(settle)
+        .catch(async (error: unknown) => {
+          console.error("[billing] credit settle failed", error);
+          if (onSettleFailure) {
+            await onSettleFailure(error).catch((enqueueError: unknown) => {
+              console.error(
+                "[billing] failed to enqueue settle retry",
+                enqueueError,
+              );
+            });
+          }
+        });
       return slots.settles;
     });
   waitUntil(settled);

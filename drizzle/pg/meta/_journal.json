@@ -393,6 +393,13 @@
       "when": 1797977191707,
       "tag": "0055_nostalgic_king_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797978888342,
+      "tag": "0056_chemical_firebird",
+      "breakpoints": true
     }
   ]
 }
