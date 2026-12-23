@@ -1,34 +1,27 @@
 /**
- * Ingest a Common Crawl Domain/Host WebGraph slice into normalized backlink
- * domains & edges with reproducible in-house PageRank (0..100).
+ * Stream a Common Crawl Domain/Host WebGraph slice (local plain/`.gz` files or
+ * `https://` URLs) into normalized backlink domains & edges without `gunzipSync`.
  *
- * Example:
+ * Example (local files):
  *   pnpm exec tsx scripts/ingest-common-crawl-graph.ts \
  *     --vertices ./vertices.txt.gz \
  *     --edges ./edges.txt.gz \
+ *     --ranks ./ranks.txt.gz \
  *     --org org_123 \
- *     --target text-humanize.com \
+ *     --target example.com \
  *     --output ./cc-import.json
  *
  * Pass --write-sqlite ./local.db to upsert directly into backlink_domains and
- * backlink_edges (respecting existing unique indexes without fabricating spam
- * scores or rel attributes).
+ * backlink_edges (never fabricating spam scores or rel attributes, and never
+ * overwriting a known domain_rating with NULL).
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { writeFileSync } from "node:fs";
 import { createClient } from "@libsql/client";
 import {
-  buildCommonCrawlImportRecords,
-  parseEdgesText,
-  parseVerticesText,
-} from "../src/server/platform/datasets/commonCrawlGraph";
-
-function readTextMaybeGzip(filePath: string): string {
-  const raw = readFileSync(filePath);
-  const bytes = filePath.toLowerCase().endsWith(".gz") ? gunzipSync(raw) : raw;
-  return bytes.toString("utf8");
-}
+  streamCommonCrawlWebGraph,
+  type StreamCommonCrawlResult,
+} from "../src/server/platform/datasets/commonCrawlStream";
 
 function getArg(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
@@ -36,36 +29,46 @@ function getArg(args: string[], flag: string): string | undefined {
   return args[idx + 1];
 }
 
+function getIntArg(args: string[], flag: string): number | undefined {
+  const raw = getArg(args, flag);
+  if (!raw) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 function printUsage() {
   console.log(
     [
-      "Usage: tsx scripts/ingest-common-crawl-graph.ts --vertices <file> --edges <file> --org <orgId> [options]",
+      "Usage: tsx scripts/ingest-common-crawl-graph.ts --vertices <path|url> --edges <path|url> --org <orgId> [options]",
       "",
       "Options:",
-      "  --target <domain>     Filter inbound edges to one apex/host domain",
-      "  --limit <number>      Max edge records to emit (default: 500, max: 10000)",
-      "  --no-reverse          Input vertices are already normal domains (not com.example)",
-      "  --output <path>       Write normalized JSON bundle to file",
-      "  --write-sqlite <path> Upsert rows into SQLite/libSQL backlink_domains & backlink_edges",
+      "  --ranks <path|url>         Optional *-domain-ranks.txt.gz for global PageRank scores",
+      "  --target <domain>          Filter inbound edges to one apex/host domain",
+      "  --limit <number>           Max edge records to emit (default: 500, max: 10000)",
+      "  --max-vertices <number>    Max vertex entries held in RAM (default: 250000)",
+      "  --max-edges <number>       Max full-slice edges for local PageRank (default: 500000)",
+      "  --max-vertex-lines <num>   Stop streaming vertices after N lines (sampling)",
+      "  --max-edge-lines <num>     Stop streaming edges after N lines (sampling)",
+      "  --max-rank-lines <num>     Stop streaming ranks after N lines (sampling)",
+      "  --no-reverse               Input vertices/ranks are already normal domains",
+      "  --output <path>            Write normalized JSON bundle to file",
+      "  --write-sqlite <path>      Upsert rows into SQLite/libSQL backlink_domains & backlink_edges",
     ].join("\n"),
   );
 }
 
-async function writeToSqlite(
-  dbPath: string,
-  payload: ReturnType<typeof buildCommonCrawlImportRecords>,
-) {
+async function writeToSqlite(dbPath: string, payload: StreamCommonCrawlResult) {
   const url = dbPath.startsWith("file:") ? dbPath : `file:${dbPath}`;
   const client = createClient({ url });
   try {
-    for (const d of payload.domains) {
-      await client.execute({
+    const statements = [
+      ...payload.domains.map((d) => ({
         sql: `INSERT INTO backlink_domains (id, organization_id, domain, source_id, domain_rating, confidence, first_seen_at, last_seen_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(organization_id, domain) DO UPDATE SET
-                domain_rating = excluded.domain_rating,
-                source_id = excluded.source_id,
-                confidence = excluded.confidence,
+                domain_rating = COALESCE(excluded.domain_rating, backlink_domains.domain_rating),
+                source_id = CASE WHEN excluded.domain_rating IS NOT NULL THEN excluded.source_id ELSE backlink_domains.source_id END,
+                confidence = CASE WHEN excluded.domain_rating IS NOT NULL THEN excluded.confidence ELSE backlink_domains.confidence END,
                 last_seen_at = excluded.last_seen_at,
                 updated_at = excluded.updated_at`,
         args: [
@@ -79,10 +82,8 @@ async function writeToSqlite(
           d.lastSeenAt,
           d.updatedAt,
         ],
-      });
-    }
-    for (const e of payload.edges) {
-      await client.execute({
+      })),
+      ...payload.edges.map((e) => ({
         sql: `INSERT INTO backlink_edges (id, organization_id, target_domain, source_domain, source_url, target_url, anchor, rel_attributes_json, is_dofollow, is_lost, is_broken, spam_score, source_id, confidence, first_seen_at, last_seen_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(organization_id, target_domain, source_url, target_url) DO UPDATE SET
@@ -109,7 +110,10 @@ async function writeToSqlite(
           e.lastSeenAt,
           e.updatedAt,
         ],
-      });
+      })),
+    ];
+    if (statements.length > 0) {
+      await client.batch(statements, "write");
     }
   } finally {
     client.close();
@@ -123,32 +127,32 @@ async function main() {
     return;
   }
 
-  const verticesPath = getArg(args, "--vertices");
-  const edgesPath = getArg(args, "--edges");
+  const verticesSource = getArg(args, "--vertices");
+  const edgesSource = getArg(args, "--edges");
   const organizationId = getArg(args, "--org");
-  if (!verticesPath || !edgesPath || !organizationId) {
+  if (!verticesSource || !edgesSource || !organizationId) {
     printUsage();
     process.exitCode = 1;
     return;
   }
 
-  const reverse = !args.includes("--no-reverse");
-  const targetDomain = getArg(args, "--target");
-  const limitRaw = getArg(args, "--limit");
-  const limit = limitRaw ? Number.parseInt(limitRaw, 10) : 500;
+  const ranksSource = getArg(args, "--ranks");
   const outputPath = getArg(args, "--output");
   const sqlitePath = getArg(args, "--write-sqlite");
 
-  const vertices = parseVerticesText(readTextMaybeGzip(verticesPath), {
-    reverse,
-  });
-  const edges = parseEdgesText(readTextMaybeGzip(edgesPath));
-  const payload = buildCommonCrawlImportRecords({
+  const payload = await streamCommonCrawlWebGraph({
     organizationId,
-    vertices,
-    edges,
-    targetDomain,
-    limit: Number.isFinite(limit) ? limit : 500,
+    verticesSource,
+    edgesSource,
+    ranksSource,
+    targetDomain: getArg(args, "--target"),
+    reverse: !args.includes("--no-reverse"),
+    limit: getIntArg(args, "--limit") ?? 500,
+    maxVertices: getIntArg(args, "--max-vertices"),
+    maxEdges: getIntArg(args, "--max-edges"),
+    maxVertexLines: getIntArg(args, "--max-vertex-lines"),
+    maxEdgeLines: getIntArg(args, "--max-edge-lines"),
+    maxRankLines: getIntArg(args, "--max-rank-lines"),
   });
 
   if (outputPath) {
@@ -163,14 +167,16 @@ async function main() {
       {
         sourceId: payload.sourceId,
         transformationVersion: payload.transformationVersion,
-        verticesLoaded: vertices.size,
-        edgesLoaded: edges.length,
+        stats: payload.stats,
         domainsEmitted: payload.domains.length,
         edgesEmitted: payload.edges.length,
         topDomains: payload.domains.slice(0, 10).map((d) => ({
           domain: d.domain,
           domainRating: d.domainRating,
         })),
+        sampleTargets: Array.from(
+          new Set(payload.edges.map((e) => e.targetDomain)),
+        ).slice(0, 10),
         outputPath: outputPath ?? null,
         sqlitePath: sqlitePath ?? null,
       },
