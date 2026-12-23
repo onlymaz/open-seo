@@ -15,6 +15,7 @@ import {
 } from "@/client/components/ui/card";
 import { CopyButton } from "@/client/components/CopyButton";
 import { ShieldAlert } from "lucide-react";
+import { ApiPlayground } from "./ApiPlayground";
 
 const openApiSchema = z.object({
   openapi: z.string(),
@@ -86,15 +87,21 @@ const { data, meta } = await res.json();`;
     <div className="space-y-6">
       <Alert>
         <ShieldAlert className="size-4" />
-        <AlertTitle>First-party endpoints live; vendor resale gated</AlertTitle>
+        <AlertTitle>
+          First-party &amp; free OAuth endpoints live; paid vendor resale gated
+        </AlertTitle>
         <AlertDescription>
-          Account, scoped API keys, site audits, tasks, and signed webhooks are
-          active on <code>/v1/*</code>. Third-party vendor endpoints (Keywords,
-          SERP, Rank Tracking, Backlinks, Domain, Local SEO, AI Visibility)
-          return <code>403 PERMISSION_DENIED</code> until written data
-          redistribution terms (Gate F) are approved.
+          Account, scoped API keys, site audits, on-page analysis,
+          robots/sitemap checks, backlink verification &amp; graph, AI response
+          evaluation, and customer-authorized GSC/Bing/Google Ads endpoints are
+          active on <code>/v1/*</code> with zero paid vendor fees. Vendor-backed
+          endpoints stay disabled (<code>403 PERMISSION_DENIED</code>) unless{" "}
+          <code>ENABLE_VENDOR_V1_API=true</code> is enabled with written
+          licensing.
         </AlertDescription>
       </Alert>
+
+      <ApiPlayground />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

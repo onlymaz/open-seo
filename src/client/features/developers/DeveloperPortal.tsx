@@ -131,9 +131,13 @@ export function DeveloperPortal() {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">Scoped API Keys</CardTitle>
                     <CardDescription className="text-xs">
-                      Create keys in Settings → Personal, then restrict their
-                      REST <code>/v1/*</code> scopes here. Clearing all scopes
-                      revokes access permanently (no fallback to legacy MCP).
+                      Create keys in{" "}
+                      <a href="/settings" className="underline">
+                        Settings → Personal
+                      </a>
+                      , then restrict their REST <code>/v1/*</code> scopes here.
+                      Clearing all scopes revokes access permanently (no
+                      fallback to legacy MCP).
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="divide-y divide-border text-sm">
