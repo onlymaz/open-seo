@@ -333,7 +333,7 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
       title: "OpenSEO Platform API",
       version: "1.0.0",
       description:
-        "SEO data platform REST API. First-party endpoints (/v1/site-audits*, /v1/on-page/analyze, /v1/on-page/technical-checks, /v1/backlinks/verify, /v1/backlinks/graph, /v1/ai-visibility/evaluate) and customer-authorized Google Ads (/v1/keywords/google-ads/direct) are always active with zero paid vendor APIs. Vendor-backed endpoints (/v1/keywords/overview|suggestions, /v1/serp/*, /v1/rank-tracking/*, /v1/backlinks/summary|rows|referring-domains, /v1/domain/*, /v1/local-seo/*, /v1/ai-visibility/trackers|responses) are enabled via ENABLE_VENDOR_V1_API=true for internal tools, BYO keys, or licensed deployments.",
+        "SEO data platform REST API. First-party endpoints (/v1/site-audits*, /v1/on-page/analyze, /v1/on-page/technical-checks, /v1/backlinks/verify, /v1/backlinks/graph, /v1/ai-visibility/evaluate) and customer-authorized free APIs (/v1/keywords/gsc/performance, /v1/on-page/gsc-inspect, /v1/backlinks/import/bing, /v1/keywords/google-ads/direct) are always active with zero paid vendor APIs. Vendor-backed endpoints (/v1/keywords/overview|suggestions, /v1/serp/*, /v1/rank-tracking/*, /v1/backlinks/summary|rows|referring-domains, /v1/domain/*, /v1/local-seo/*, /v1/ai-visibility/trackers|responses) are enabled via ENABLE_VENDOR_V1_API=true for internal tools, BYO keys, or licensed deployments.",
     },
     servers: [{ url: `${origin.replace(/\/+$/, "")}/v1` }],
     security: [{ BearerAuth: [] }, { ApiKeyHeader: [] }],

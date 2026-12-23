@@ -4,9 +4,12 @@ import {
   aiResponseRequestSchema,
   backlinksOverviewRequestSchema,
   backlinksRowsRequestSchema,
+  bingBacklinksImportRequestSchema,
   domainOverviewRequestSchema,
   domainPagedRequestSchema,
   googleAdsDirectRequestSchema,
+  gscInspectRequestSchema,
+  gscPerformanceRequestSchema,
   keywordsResearchRequestSchema,
   localSeoSearchRequestSchema,
   onPageAnalyzeRequestSchema,
@@ -18,6 +21,9 @@ import {
 export function buildSeoComponentSchemas(): Record<string, unknown> {
   return {
     OnPageAnalyzeRequest: toJsonSchema(onPageAnalyzeRequestSchema),
+    GscPerformanceRequest: toJsonSchema(gscPerformanceRequestSchema),
+    GscInspectRequest: toJsonSchema(gscInspectRequestSchema),
+    BingBacklinksImportRequest: toJsonSchema(bingBacklinksImportRequestSchema),
     AiEvaluateRequest: toJsonSchema(aiEvaluateRequestSchema),
     VerifyBacklinkRequest: toJsonSchema(verifyBacklinkRequestSchema),
     GoogleAdsDirectRequest: toJsonSchema(googleAdsDirectRequestSchema),
@@ -62,6 +68,15 @@ export function buildSeoPaths(
         jsonBody("#/components/schemas/OnPageAnalyzeRequest"),
       ),
     },
+    "/on-page/gsc-inspect": {
+      post: op(
+        "Inspect up to 10 URLs via connected Google Search Console",
+        "On-Page",
+        "200",
+        "Google URL inspection results",
+        jsonBody("#/components/schemas/GscInspectRequest"),
+      ),
+    },
     "/backlinks/verify": {
       post: op(
         "Verify a live HTTP backlink and save to relational graph (first-party)",
@@ -69,6 +84,15 @@ export function buildSeoPaths(
         "200",
         "Verification result",
         jsonBody("#/components/schemas/VerifyBacklinkRequest"),
+      ),
+    },
+    "/backlinks/import/bing": {
+      post: op(
+        "Import verified inbound backlinks from Bing Webmaster Tools (free API)",
+        "Backlinks",
+        "200",
+        "Imported backlink counts",
+        jsonBody("#/components/schemas/BingBacklinksImportRequest"),
       ),
     },
     "/backlinks/graph": {
@@ -97,6 +121,15 @@ export function buildSeoPaths(
         "200",
         "Normalized metrics (preserves null vs 0)",
         jsonBody("#/components/schemas/GoogleAdsDirectRequest"),
+      ),
+    },
+    "/keywords/gsc/performance": {
+      post: op(
+        "Query real clicks, impressions, CTR, and position from connected Google Search Console",
+        "Keywords",
+        "200",
+        "Search Console performance rows",
+        jsonBody("#/components/schemas/GscPerformanceRequest"),
       ),
     },
     "/keywords/overview": {

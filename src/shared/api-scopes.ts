@@ -35,15 +35,17 @@ export const API_SCOPE_DESCRIPTIONS: Record<ApiScope, string> = {
   "tasks:write": "Cancel queued or running tasks",
   "webhooks:read": "List webhook endpoints and delivery logs",
   "webhooks:write": "Create, rotate, and delete webhook endpoints",
-  "on-page:read": "Analyze live public URLs with first-party HTML parser",
+  "on-page:read":
+    "Analyze live public URLs, robots/sitemap checks, and connected GSC URL inspection",
   "keywords:read":
-    "Direct Google Ads keywords (and vendor keyword research when ENABLE_VENDOR_V1_API=true; scope grants both)",
+    "Connected GSC search analytics & direct Google Ads keywords (plus vendor keyword research when ENABLE_VENDOR_V1_API=true; scope grants all)",
   "serp:read": "Live SERP & location lookup (ENABLE_VENDOR_V1_API)",
   "rank-tracking:read": "Rank tracking reads (ENABLE_VENDOR_V1_API)",
   "rank-tracking:write": "Rank tracking writes (ENABLE_VENDOR_V1_API)",
   "backlinks:read":
     "Relational backlink graph (and vendor summary/rows when ENABLE_VENDOR_V1_API=true; scope grants both)",
-  "backlinks:write": "Verify live HTTP backlinks (first-party)",
+  "backlinks:write":
+    "Verify live HTTP backlinks and import verified Bing Webmaster backlinks",
   "domain:read": "Domain overview & ranked keywords (ENABLE_VENDOR_V1_API)",
   "local-seo:read": "Local Maps business search (ENABLE_VENDOR_V1_API)",
   "ai-visibility:read":

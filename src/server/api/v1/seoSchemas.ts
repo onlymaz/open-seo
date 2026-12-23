@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  GSC_DATE_RANGES,
+  GSC_DIMENSIONS,
+  GSC_FILTER_OPERATORS,
+  GSC_MAX_ROW_LIMIT,
+  GSC_SEARCH_TYPES,
+} from "@/server/features/gsc/searchAnalytics";
 
 const hasWhitespaceOrControl = (value: string) => {
   for (let i = 0; i < value.length; i += 1) {
@@ -34,6 +41,50 @@ export const aiEvaluateRequestSchema = z.object({
   target_brands: z.array(z.string().trim().min(1).max(120)).max(20).optional().default([]),
   target_domain: z.string().trim().max(255).optional().default(""),
   observed_at: z.string().trim().max(64).optional(),
+});
+
+const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+export const gscPerformanceRequestSchema = z.object({
+  project_id: z.string().trim().min(1).max(120),
+  dimensions: z.array(z.enum(GSC_DIMENSIONS)).min(1).max(4).optional(),
+  date_range: z.enum(GSC_DATE_RANGES).optional(),
+  start_date: isoDateSchema.optional(),
+  end_date: isoDateSchema.optional(),
+  filters: z
+    .array(
+      z.object({
+        dimension: z.enum(GSC_DIMENSIONS),
+        operator: z.enum(GSC_FILTER_OPERATORS),
+        expression: z.string().trim().min(1).max(500),
+      }),
+    )
+    .max(10)
+    .optional(),
+  row_limit: z.number().int().min(1).max(GSC_MAX_ROW_LIMIT).optional(),
+  start_row: z.number().int().min(0).max(25_000).optional(),
+  type: z.enum(GSC_SEARCH_TYPES).optional(),
+  data_state: z.enum(["all", "final"]).optional(),
+});
+
+export const gscInspectRequestSchema = z.object({
+  project_id: z.string().trim().min(1).max(120),
+  urls: z.array(httpUrlSchema).min(1).max(10),
+  language_code: z.string().trim().min(2).max(16).optional(),
+});
+
+export const bingBacklinksImportRequestSchema = z.object({
+  target: z.string().trim().min(1).max(255),
+  api_key: z
+    .string()
+    .trim()
+    .min(8)
+    .max(256)
+    .refine(
+      (v) => !hasWhitespaceOrControl(v),
+      "API key must not contain whitespace or control characters",
+    )
+    .optional(),
 });
 
 export const verifyBacklinkRequestSchema = z.object({

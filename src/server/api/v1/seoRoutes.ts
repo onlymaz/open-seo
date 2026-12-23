@@ -11,6 +11,11 @@ import {
   handleOnPageTechnicalChecks,
 } from "./firstPartyExtraHandlers";
 import {
+  handleBingBacklinksImport,
+  handleGscInspect,
+  handleGscPerformance,
+} from "./customerOAuthHandlers";
+import {
   handleAiResponseLive,
   handleAiTrackersGet,
   handleBacklinksOverview,
@@ -68,11 +73,27 @@ export const FIRST_PARTY_SEO_ROUTES: readonly SeoRouteEntry[] = [
   },
   {
     method: "POST",
+    pattern: /^\/v1\/on-page\/gsc-inspect$/,
+    scope: "on-page:read",
+    rateLimit: { bucket: "gsc-inspect", limit: 20, windowMs: 60_000 },
+    handle: ({ request, caller, requestId }) =>
+      handleGscInspect(request, caller, requestId),
+  },
+  {
+    method: "POST",
     pattern: /^\/v1\/backlinks\/verify$/,
     scope: "backlinks:write",
     rateLimit: { bucket: "backlinks-verify", limit: 60, windowMs: 60_000 },
     handle: ({ request, caller, requestId }) =>
       handleBacklinkVerify(request, caller, requestId),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/backlinks\/import\/bing$/,
+    scope: "backlinks:write",
+    rateLimit: { bucket: "bing-import", limit: 10, windowMs: 60_000 },
+    handle: ({ request, caller, requestId }) =>
+      handleBingBacklinksImport(request, caller, requestId),
   },
   {
     method: "GET",
@@ -88,6 +109,14 @@ export const FIRST_PARTY_SEO_ROUTES: readonly SeoRouteEntry[] = [
     rateLimit: { bucket: "google-ads-direct", limit: 60, windowMs: 60_000 },
     handle: ({ request, caller, requestId }) =>
       handleGoogleAdsDirect(request, caller, requestId),
+  },
+  {
+    method: "POST",
+    pattern: /^\/v1\/keywords\/gsc\/performance$/,
+    scope: "keywords:read",
+    rateLimit: { bucket: "gsc-performance", limit: 60, windowMs: 60_000 },
+    handle: ({ request, caller, requestId }) =>
+      handleGscPerformance(request, caller, requestId),
   },
   {
     method: "POST",
