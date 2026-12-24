@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one in-memory database drives the whole check lifecycle */
 import { readFileSync } from "node:fs";
 import type { Client, InValue } from "@libsql/client";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
@@ -16,6 +17,7 @@ import {
   prepareLocalCheck,
   searchLocalPoints,
 } from "./localSeoCollection";
+import { AppError } from "@/server/lib/errors";
 import { LocalSeoRepository as repo } from "../repositories/LocalSeoRepository";
 import {
   LocalPointStatus,
@@ -389,6 +391,22 @@ describe("saved local SEO scans", () => {
       "Search failed",
       "Not found · 0 listings returned",
     ]);
+  });
+
+  it("says the provider refused when no point could be searched", async () => {
+    mocks.search.mockImplementation(async (searches: unknown[]) =>
+      searches.map(() => ({
+        status: "rejected",
+        reason: new AppError("DATAFORSEO_BILLING_ISSUE", "HTTP 402"),
+      })),
+    );
+    const scan = await searchedScan();
+    await finalizeLocalCheck(customer.projectId, scan.checkId);
+    const saved = await LocalSeoService.getScan(customer.projectId, scan.id);
+    expect(saved.scan).toMatchObject({
+      status: LocalScanStatus.Failed,
+      error: "DATAFORSEO_BILLING_ISSUE",
+    });
   });
 
   it("rejects insufficient hosted credits before queuing a scan", async () => {

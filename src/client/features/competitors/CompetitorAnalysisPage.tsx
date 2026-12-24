@@ -456,7 +456,7 @@ export function CompetitorAnalysisPage({ projectId }: { projectId: string }) {
         <section className="space-y-3">
           <SectionHeader
             title="Side by side"
-            hint="Strength is a 0–100 score. Visitor numbers appear once a paid data key is connected."
+            hint="Strength is a 0–100 score. Visitor and keyword numbers need paid search data. For your own site, Google keywords shows them for free."
           />
 
           {contextQuery.isLoading ? (

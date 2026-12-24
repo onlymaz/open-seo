@@ -1,9 +1,8 @@
 import { useCallback, useMemo } from "react";
-import { ErrorState } from "@/client/components/ErrorState";
 import { FormDialog } from "@/client/components/FormDialog";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
+import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
-import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
@@ -286,20 +285,15 @@ function ResearchErrorCard({
   const errorCode = getErrorCode(controller.researchMutationError);
 
   return (
-    <div className="mx-auto w-full max-w-xl pt-1">
-      {errorCode === "INSUFFICIENT_CREDITS" ? (
-        <InsufficientCreditsError />
-      ) : (
-        <ErrorState
-          message={message}
-          onRetry={
-            errorCode === "UNKNOWN_LOCATION"
-              ? undefined
-              : controller.retrySearch
-          }
-          isRetrying={controller.researchRetrying}
-        />
-      )}
+    <div className="mx-auto w-full max-w-3xl pt-1">
+      <QueryError
+        cause={controller.researchMutationError}
+        fallback={message}
+        onRetry={
+          errorCode === "UNKNOWN_LOCATION" ? undefined : controller.retrySearch
+        }
+        isRetrying={controller.researchRetrying}
+      />
     </div>
   );
 }

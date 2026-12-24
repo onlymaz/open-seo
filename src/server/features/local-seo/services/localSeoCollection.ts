@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import { AppError } from "@/server/lib/errors";
+import { AppError, asAppError } from "@/server/lib/errors";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import {
   isLocalScanActive,
   localGridZoom,
@@ -115,7 +116,11 @@ export async function searchLocalPoints(
           : Promise.reject(outcome.reason);
       return saved.catch((error: unknown) => {
         console.warn(`[local-seo] point ${point.id} failed:`, error);
-        return repo.failPoint(point.id, SEARCH_FAILED);
+        const code = asAppError(error)?.code;
+        return repo.failPoint(
+          point.id,
+          isSearchDataUnavailable(code) ? code : SEARCH_FAILED,
+        );
       });
     }),
   );
@@ -186,6 +191,11 @@ async function finalizeLocalScan(
   const completed = points.filter(
     (p) => p.status === LocalPointStatus.Completed,
   ).length;
+  // Nothing was found because the provider refused: the scan says why.
+  const refusal =
+    completed === 0
+      ? points.find((p) => isSearchDataUnavailable(p.error))?.error
+      : undefined;
   await repo.updateScan(projectId, scanId, {
     status:
       completed === points.length && completed > 0
@@ -193,7 +203,7 @@ async function finalizeLocalScan(
         : completed > 0
           ? LocalScanStatus.Partial
           : LocalScanStatus.Failed,
-    error: error ?? null,
+    error: error ?? refusal ?? null,
     completedAt: new Date().toISOString(),
   });
 }

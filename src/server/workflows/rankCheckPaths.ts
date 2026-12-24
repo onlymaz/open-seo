@@ -10,6 +10,8 @@ import type {
   RankCheckResult,
   RankCheckTaskInput,
 } from "@/server/lib/dataforseo";
+import { AppError, asAppError } from "@/server/lib/errors";
+import { isSearchDataUnavailable, type ErrorCode } from "@/shared/error-codes";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import { pgStep } from "@/server/workflows/pgStep";
 
@@ -49,6 +51,21 @@ export interface CheckContext {
   languageCode: string;
   locationName?: string;
   runId: string;
+}
+
+/**
+ * The engine keeps only a step error's message, so a refusal travels as its
+ * bare code, which `refusalFromStep` reads back.
+ */
+function asStepError(error: unknown) {
+  const code = asAppError(error)?.code;
+  return isSearchDataUnavailable(code) ? new AppError(code) : error;
+}
+
+function refusalFromStep(error: unknown): ErrorCode | null {
+  if (!(error instanceof Error)) return null;
+  const bare = error.message.replace(/^\w+: /, "");
+  return isSearchDataUnavailable(bare) ? bare : null;
 }
 
 /** Expand keywords into one task input per keyword/device pair. */
@@ -188,7 +205,8 @@ async function fetchQueuedRound(
  * collect step with that round's results. A task that's rejected or fails gets
  * no result. While the clock is before `moveOnUntil`, polling ends once only
  * stragglers are left and returns them to carry into the next read. Polling
- * that runs out of intervals gives up on what is left: `timedOut`.
+ * that runs out of intervals gives up on what is left: `timedOut`. `refusal`
+ * says why the provider would not take a post at all.
  */
 export async function runQueuedTasks(
   step: WorkflowStep,
@@ -210,26 +228,33 @@ export async function runQueuedTasks(
   collected: RankCheckResultWithDevice[];
   stragglers: PostedRankCheckTask[];
   timedOut: boolean;
+  refusal: ErrorCode | null;
 }> {
   // A failed post must not abort the run: earlier chunks were already
   // charged at DataForSEO, so their results have to be collected.
   let pending = [...carried];
+  let refusal: ErrorCode | null = null;
   for (let i = 0; i < tasks.length; i += MAX_TASKS_PER_POST) {
     const chunk = tasks.slice(i, i + MAX_TASKS_PER_POST);
     const postLabel = `${label}post-tasks-${Math.floor(i / MAX_TASKS_PER_POST)}`;
     try {
       pending.push(
         ...(await pgStep(step, postLabel, SINGLE_ATTEMPT_STEP_CONFIG, () =>
-          ctx.client.serp.rankCheckTaskPost({
-            tasks: chunk,
-            locationCode: ctx.locationCode,
-            languageCode: ctx.languageCode,
-            locationName: ctx.locationName,
-            depth: ctx.serpDepth,
-          }),
+          ctx.client.serp
+            .rankCheckTaskPost({
+              tasks: chunk,
+              locationCode: ctx.locationCode,
+              languageCode: ctx.languageCode,
+              locationName: ctx.locationName,
+              depth: ctx.serpDepth,
+            })
+            .catch((error: unknown) => {
+              throw asStepError(error);
+            }),
         )),
       );
     } catch (error) {
+      refusal = refusalFromStep(error) ?? refusal;
       console.warn(`[rank-check] ${ctx.runId} ${postLabel} failed:`, error);
     }
   }
@@ -290,10 +315,10 @@ export async function runQueuedTasks(
     }
     pending = stillPending;
     if (canMoveOn && pending.length > 0 && pending.length <= fewEnoughToCarry) {
-      return { collected, stragglers: pending, timedOut: false };
+      return { collected, stragglers: pending, timedOut: false, refusal };
     }
   }
-  return { collected, stragglers: [], timedOut: pending.length > 0 };
+  return { collected, stragglers: [], timedOut: pending.length > 0, refusal };
 }
 
 /**
@@ -306,8 +331,12 @@ export async function runQueuedCheck(
   step: WorkflowStep,
   ctx: CheckContext,
   readsEndAt: number,
-): Promise<{ stragglers: PostedRankCheckTask[]; timedOut: boolean }> {
-  const { stragglers, timedOut } = await runQueuedTasks(
+): Promise<{
+  stragglers: PostedRankCheckTask[];
+  timedOut: boolean;
+  refusal: ErrorCode | null;
+}> {
+  const { stragglers, timedOut, refusal } = await runQueuedTasks(
     step,
     ctx,
     expandToTaskInputs(ctx.keywords, ctx.devices),
@@ -330,5 +359,5 @@ export async function runQueuedCheck(
       moveOnUntil: readsEndAt,
     },
   );
-  return { stragglers, timedOut };
+  return { stragglers, timedOut, refusal };
 }

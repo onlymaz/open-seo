@@ -43,11 +43,17 @@ export function FirstPartyDomainReportPanel({
       <Alert variant="info">
         <Info className="size-4" />
         <AlertDescription className="text-foreground">
-          <strong>First-Party Live Check:</strong> showing live on-page SEO,{" "}
-          <code>robots.txt</code>, and <code>sitemap.xml</code> data fetched
-          directly from <code>{report.origin}</code>. Global search traffic and
-          ranked keywords show <strong>N/A</strong> until Google Search Console
-          is connected or your search index is populated.
+          <strong>Free live check:</strong> read just now from{" "}
+          <code>{report.origin}</code>. Search traffic and keywords for any
+          website need paid search data. For your own site,{" "}
+          <Link
+            to="/p/$projectId/search-performance"
+            params={{ projectId }}
+            className="font-medium underline underline-offset-2"
+          >
+            Google keywords
+          </Link>{" "}
+          shows your real numbers for free.
         </AlertDescription>
       </Alert>
 
@@ -61,7 +67,7 @@ export function FirstPartyDomainReportPanel({
               {displayTarget}
             </h2>
             <Badge variant="outline">{RESEARCH_SCOPE_LABELS[scope]}</Badge>
-            <Badge variant="secondary">First-Party Live Check</Badge>
+            <Badge variant="secondary">Free live check</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -153,10 +159,10 @@ export function FirstPartyDomainReportPanel({
               <TrendingUp className="size-4 text-muted-foreground" />
             </div>
             <p className="mt-2 text-2xl font-medium tracking-tight text-muted-foreground">
-              N/A
+              Not measured
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Connect GSC or populate index
+              Needs paid search data
             </p>
           </div>
 
@@ -168,10 +174,10 @@ export function FirstPartyDomainReportPanel({
               <Search className="size-4 text-muted-foreground" />
             </div>
             <p className="mt-2 text-2xl font-medium tracking-tight text-muted-foreground">
-              N/A
+              Not measured
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Connect GSC or populate index
+              Needs paid search data
             </p>
           </div>
 

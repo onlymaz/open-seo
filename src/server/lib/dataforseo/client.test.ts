@@ -209,7 +209,6 @@ describe("meterDataforseoCall", () => {
 
   it("records what a lookup cost us, also when its task failed", async () => {
     isHostedServerAuthModeMock.mockResolvedValue(false);
-    recordUsageMock.mockClear();
     const billing = { costUsd: RAW_COST, path: backlinksPath };
     const client = createDataforseoClient(billingCustomer);
 

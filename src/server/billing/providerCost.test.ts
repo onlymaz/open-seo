@@ -21,7 +21,6 @@ const billing = { costUsd: 0.0205, path: ["v3", "backlinks", "summary"] };
 
 describe("recordDataforseoCost", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     mocks.hosted.mockResolvedValue(false);
     mocks.policy.mockResolvedValue({});
   });

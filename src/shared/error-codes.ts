@@ -59,6 +59,20 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   "UPSTREAM_UNAVAILABLE",
 ]);
 
+const SEARCH_DATA_UNAVAILABLE_CODES: ReadonlySet<string> = new Set<ErrorCode>([
+  "DATAFORSEO_BILLING_ISSUE",
+  "BACKLINKS_BILLING_ISSUE",
+  "AI_SEARCH_BILLING_ISSUE",
+  "DATAFORSEO_AUTH_FAILED",
+]);
+
+/** The search data provider has no credit or no working key: a retry won't help. */
+export function isSearchDataUnavailable(
+  code: string | null | undefined,
+): code is ErrorCode {
+  return code != null && SEARCH_DATA_UNAVAILABLE_CODES.has(code);
+}
+
 export function isErrorCode(value: string): value is ErrorCode {
   return errorCodeSchema.safeParse(value).success;
 }

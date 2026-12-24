@@ -407,7 +407,9 @@ export class RankCheckWorkflow extends WorkflowEntrypoint<
           checkContext,
           prepareResult.readsEndAt,
         );
-        if (firstRead.timedOut) batchError = RANK_CHECK_DELAYED_ERROR;
+        batchError = firstRead.timedOut
+          ? RANK_CHECK_DELAYED_ERROR
+          : firstRead.refusal;
         await retryRankChecks(
           step,
           checkContext,

@@ -1,6 +1,8 @@
 import { AlertTriangle, Clock } from "lucide-react";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { QueryError } from "@/client/components/QueryState";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import {
   isOutOfCreditsRunError,
   RANK_CHECK_DELAYED_ERROR,
@@ -58,6 +60,16 @@ export function RankRunAlerts({
 
   if (run.status === "failed" && isOutOfCreditsRunError(run.errorMessage)) {
     return <InsufficientCreditsError title="Your last rank check didn't run" />;
+  }
+
+  if (run.status === "failed" && isSearchDataUnavailable(run.errorMessage)) {
+    return (
+      <QueryError
+        error={new Error(run.errorMessage)}
+        fallback="We couldn't finish your last check."
+        title="Your last rank check didn't run"
+      />
+    );
   }
 
   if (

@@ -19,6 +19,7 @@ import {
   type McpTableColumn,
 } from "@/server/mcp/table";
 import { projectIdSchema } from "@/server/mcp/schemas";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import { googleSerpUrl } from "@/shared/google-serp-url";
 
 const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
@@ -116,6 +117,8 @@ function formatLatestRun(
   } | null,
 ): string {
   if (!run) return "Latest run: never";
+  if (run.status === "failed" && isSearchDataUnavailable(run.errorMessage))
+    return "Latest run: failed because the search data provider has no credit or no working key, so positions below are from the last completed check.";
   if (run.status === "failed")
     return isOutOfCreditsRunError(run.errorMessage)
       ? "Latest run: failed — INSUFFICIENT_CREDITS"

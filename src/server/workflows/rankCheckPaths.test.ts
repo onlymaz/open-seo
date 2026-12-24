@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkflowStep } from "cloudflare:workers";
 import type { RankCheckTaskInput } from "@/server/lib/dataforseo";
+import { AppError } from "@/server/lib/errors";
+import { runQueuedCheck } from "./rankCheckPaths";
 import { retryRankChecks } from "./rankCheckRetries";
 
 const mocks = vi.hoisted(() => ({
@@ -99,6 +101,18 @@ beforeEach(() => {
     { trackingKeywordId: "kw_0", position: 1 },
     { trackingKeywordId: "kw_never", position: null },
   ]);
+});
+
+describe("runQueuedCheck", () => {
+  it("reports why the provider refused every task", async () => {
+    mocks.rankCheckTaskPost.mockRejectedValueOnce(
+      new AppError("DATAFORSEO_BILLING_ISSUE", "DataForSEO HTTP 402"),
+    );
+
+    await expect(
+      runQueuedCheck(step, checkContext(["kw_0"]), Infinity),
+    ).resolves.toMatchObject({ refusal: "DATAFORSEO_BILLING_ISSUE" });
+  });
 });
 
 describe("retryRankChecks", () => {

@@ -5,13 +5,16 @@ import {
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
 import { ErrorState } from "@/client/components/ErrorState";
+import { SearchDataUnavailable } from "@/client/components/SearchDataUnavailable";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import { SkeletonCard } from "./SkeletonPresets";
 
 /**
  * A load failure with a retry button. The message goes through
  * `getStandardErrorMessage`. Out of credits, a retry can't succeed, so it
- * says how to get more credits instead.
+ * says how to get more credits instead. When the search data provider can't be
+ * used, it links the free tools (except `inline`, which has no room).
  */
 export function QueryError({
   error,
@@ -36,8 +39,19 @@ export function QueryError({
   variant?: "inline" | "card" | "page";
   title?: string;
 }) {
-  if (getErrorCode(error ?? cause) === "INSUFFICIENT_CREDITS") {
+  const code = getErrorCode(error ?? cause);
+  if (code === "INSUFFICIENT_CREDITS") {
     return <InsufficientCreditsError variant={variant} title={title} />;
+  }
+  if (isSearchDataUnavailable(code) && variant !== "inline") {
+    return (
+      <SearchDataUnavailable
+        title={title}
+        message={getStandardErrorMessage(error, fallback)}
+        onRetry={onRetry}
+        isRetrying={isRetrying}
+      />
+    );
   }
   return (
     <ErrorState

@@ -80,7 +80,12 @@ export function LocalKeywordMap({
           </Button>
         )}
       </div>
-      {data?.scan.error && <QueryError fallback={data.scan.error} />}
+      {data?.scan.error && (
+        <QueryError
+          error={new Error(data.scan.error)}
+          fallback="This check could not finish."
+        />
+      )}
       {query.isError && (
         <QueryError
           error={query.error}

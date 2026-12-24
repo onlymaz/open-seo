@@ -15,6 +15,9 @@ export const UNEXPECTED_ERROR_MESSAGE = isHostedClientAuthMode()
   ? "Something went wrong on our end. Please try again, and contact support if it keeps happening."
   : "Something went wrong. Please try again, or check the server logs for details.";
 
+const OUT_OF_DATA_CREDIT_MESSAGE =
+  "The search data provider account is out of credit, so this couldn't run. An administrator can top it up.";
+
 const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: "Please sign in and try again.",
   AUTH_CONFIG_MISSING: isEveryAppClientAuthMode()
@@ -41,12 +44,9 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   UNKNOWN_LOCATION:
     "We couldn't find that city, county, or region. Pick a location from the list, or clear the field to search the whole country.",
   CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
-  BACKLINKS_BILLING_ISSUE:
-    "The configured search data provider has a billing or balance issue.",
-  AI_SEARCH_BILLING_ISSUE:
-    "The configured search data provider has a billing or balance issue.",
-  DATAFORSEO_BILLING_ISSUE:
-    "This SEO data can't load right now: the configured search data provider is out of credit. Top it up, or ask your administrator to.",
+  BACKLINKS_BILLING_ISSUE: OUT_OF_DATA_CREDIT_MESSAGE,
+  AI_SEARCH_BILLING_ISSUE: OUT_OF_DATA_CREDIT_MESSAGE,
+  DATAFORSEO_BILLING_ISSUE: OUT_OF_DATA_CREDIT_MESSAGE,
   AI_VISIBILITY_ERROR:
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()

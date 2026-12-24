@@ -81,8 +81,18 @@ Also fixed, as step 1:
   feeds the credit ledger.
 - Backlinks says "Not measured" when no source has data, instead of `0`.
 
+Also fixed, as step 2:
+
+- When the search data account has no credit or no working key, a tool shows a
+  card with the reason and links to the free tools, instead of a red error.
+- A rank or map check refused for that reason says so. Rank checks used to
+  blame Google.
+- The free domain report says which figures need paid data, and links to Google
+  keywords for the customer's own site.
+
 Still open:
 
+- A failed AI visibility setup still shows a general message.
 - OpenRouter and Context.dev costs are not stored yet. Neither key is set.
 - Terms, Privacy and Support show placeholders until the owner's details are set.
 
@@ -91,7 +101,7 @@ Still open:
 1. **Honest numbers (done).** Record real provider cost per lookup, and remove the
    revenue and credit figures nothing feeds. Show "not measured" for backlinks
    when no source has data.
-2. **Free path first.** Make each tool that lacks paid data say what it can do
+2. **Free path first (done).** Make each tool that lacks paid data say what it can do
    for free and link to it: connect Search Console, import links, run an audit.
 3. **Free data, deeper.** Keyword ideas and opportunities from Search Console,
    Google Ads volume in the keyword tool for customers who connect it, and

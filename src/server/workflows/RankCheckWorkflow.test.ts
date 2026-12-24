@@ -128,7 +128,11 @@ function runWorkflow(
 }
 
 beforeEach(() => {
-  mocks.runQueuedCheck.mockResolvedValue({ stragglers: [], timedOut: false });
+  mocks.runQueuedCheck.mockResolvedValue({
+    stragglers: [],
+    timedOut: false,
+    refusal: null,
+  });
 });
 
 describe("rank check workflow credit ceiling", () => {
@@ -265,6 +269,21 @@ describe("rank check finalization", () => {
         status: "failed",
         errorMessage: RANK_CHECK_DELAYED_ERROR,
       }),
+    );
+  });
+
+  it("keeps the provider's refusal as the reason when nothing was checked", async () => {
+    mocks.runQueuedCheck.mockResolvedValueOnce({
+      stragglers: [],
+      timedOut: false,
+      refusal: "DATAFORSEO_BILLING_ISSUE",
+    });
+
+    await runWorkflow({});
+
+    expect(mocks.updateRun).toHaveBeenCalledWith(
+      "run_1",
+      expect.objectContaining({ errorMessage: "DATAFORSEO_BILLING_ISSUE" }),
     );
   });
 
