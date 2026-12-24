@@ -174,7 +174,11 @@ export async function getDataforseoFetch(options?: {
       }
       try {
         const response = await innerFetch(input, init);
-        if (refundQuotaOn5xx && response.status >= 500) {
+        // 402 is our own empty provider balance: nothing ran, nothing was billed.
+        if (
+          response.status === 402 ||
+          (refundQuotaOn5xx && response.status >= 500)
+        ) {
           await TenantPolicyRepository.releaseMonthlyQuotaAtomically({
             organizationId: activeOrgId,
             month,

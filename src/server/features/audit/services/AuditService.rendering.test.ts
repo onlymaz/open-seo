@@ -15,6 +15,10 @@ const mocks = vi.hoisted(() => {
         create: workflowCreate,
         get: vi.fn().mockRejectedValue(new Error("No instance")),
       },
+      KV: {
+        put: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(undefined),
+      },
     } as Record<string, unknown>,
   };
 });

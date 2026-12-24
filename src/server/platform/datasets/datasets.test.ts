@@ -223,12 +223,12 @@ describe("Phase 5 independent datasets & provenance contracts", () => {
     });
     expect(historical[0]?.searchVolume).toBe(0);
     expect(historical[0]?.competitionRatio).toBe(0);
-    expect(historical[0]?.lowBidUsd).toBe(0);
-    expect(historical[0]?.highBidUsd).toBe(1.5);
+    expect(historical[0]?.lowBid).toBe(0);
+    expect(historical[0]?.highBid).toBe(1.5);
     expect(historical[1]?.searchVolume).toBeNull();
     expect(historical[1]?.competitionLevel).toBeNull();
     expect(historical[1]?.competitionRatio).toBeNull();
-    expect(historical[1]?.lowBidUsd).toBeNull();
+    expect(historical[1]?.lowBid).toBeNull();
 
     const ideas = normalizeGoogleAdsKeywordIdeas({
       results: [{ text: "seo checker" }],

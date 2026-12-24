@@ -1,6 +1,5 @@
 import type { ApiScope } from "@/shared/api-scopes";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
-import { extractClientIp } from "@/server/platform/governance/AuditLogService";
 import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 import {
   handleAccountCredits,
@@ -11,7 +10,11 @@ import {
   handleApiKeysList,
   mapAppErrorToApiResponse,
 } from "./accountHandlers";
-import { authenticatePublicApiRequest, type PublicApiCaller } from "./auth";
+import {
+  authenticatePublicApiRequest,
+  limitRefusedRequests,
+  type PublicApiCaller,
+} from "./auth";
 import { apiError, createRequestId } from "./envelope";
 import {
   handleSiteAuditCancel,
@@ -270,7 +273,10 @@ export async function handlePublicApiV1Request(
         status: 405,
         request,
       });
-      response.headers.set("allow", Array.from(new Set(allowedMethods)).join(", "));
+      response.headers.set(
+        "allow",
+        Array.from(new Set(allowedMethods)).join(", "),
+      );
       return response;
     }
 
@@ -278,23 +284,8 @@ export async function handlePublicApiV1Request(
       (base) => path === base || path.startsWith(`${base}/`),
     );
     if (isRestricted) {
-      const clientIp = extractClientIp(request);
-      if (clientIp) {
-        const limit = await RateLimitService.check({
-          bucketKey: `api:v1:preauth:${clientIp}`,
-          limit: 120,
-          windowMs: 60_000,
-        });
-        if (!limit.allowed) {
-          return apiError({
-            code: "RATE_LIMITED",
-            message: "Too many requests from this IP address.",
-            requestId,
-            retryable: true,
-            request,
-          });
-        }
-      }
+      const limited = await limitRefusedRequests(request, requestId);
+      if (limited) return limited;
       return apiError({
         code: "PERMISSION_DENIED",
         message: "This endpoint is not enabled on this deployment.",

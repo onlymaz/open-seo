@@ -167,6 +167,7 @@ export function isBacklinksFallbackError(error: unknown): boolean {
   if (error instanceof AppError) {
     return (
       error.code === "BACKLINKS_BILLING_ISSUE" ||
+      error.code === "DATAFORSEO_BILLING_ISSUE" ||
       error.code === "DATAFORSEO_AUTH_FAILED" ||
       error.code === "PAYMENT_REQUIRED" ||
       error.code === "INSUFFICIENT_CREDITS" ||

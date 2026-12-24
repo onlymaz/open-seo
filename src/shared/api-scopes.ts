@@ -38,17 +38,17 @@ export const API_SCOPE_DESCRIPTIONS: Record<ApiScope, string> = {
   "on-page:read":
     "Analyze live public URLs, robots/sitemap checks, and connected GSC URL inspection",
   "keywords:read":
-    "Connected GSC search analytics & direct Google Ads keywords (plus vendor keyword research when ENABLE_VENDOR_V1_API=true; scope grants all)",
-  "serp:read": "Live SERP & location lookup (ENABLE_VENDOR_V1_API)",
-  "rank-tracking:read": "Rank tracking reads (ENABLE_VENDOR_V1_API)",
-  "rank-tracking:write": "Rank tracking writes (ENABLE_VENDOR_V1_API)",
+    "Connected GSC search analytics, direct Google Ads keywords, and keyword research where enabled",
+  "serp:read": "Live SERP & location lookup, where enabled",
+  "rank-tracking:read": "Rank tracking reads, where enabled",
+  "rank-tracking:write": "Rank tracking writes, where enabled",
   "backlinks:read":
-    "Relational backlink graph (and vendor summary/rows when ENABLE_VENDOR_V1_API=true; scope grants both)",
+    "Your stored backlinks, and full backlink profiles where enabled",
   "backlinks:write":
     "Verify live HTTP backlinks and import verified Bing Webmaster backlinks",
-  "domain:read": "Domain overview & ranked keywords (ENABLE_VENDOR_V1_API)",
-  "local-seo:read": "Local Maps business search (ENABLE_VENDOR_V1_API)",
+  "domain:read": "Domain overview & ranked keywords, where enabled",
+  "local-seo:read": "Local Maps business search, where enabled",
   "ai-visibility:read":
-    "First-party AI visibility response evaluator (and vendor trackers/LLM responses when ENABLE_VENDOR_V1_API=true; scope grants both)",
+    "AI answer scoring, and AI trackers and live answers where enabled",
   "mcp:access": "Authenticate /mcp clients",
 };

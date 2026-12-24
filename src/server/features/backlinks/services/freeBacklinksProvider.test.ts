@@ -104,6 +104,12 @@ describe("freeBacklinksProvider", () => {
         new AppError("BACKLINKS_BILLING_ISSUE", "billing"),
       ),
     ).toBe(true);
+    // The code every other DataForSEO endpoint raises for an empty balance.
+    expect(
+      isBacklinksFallbackError(
+        new AppError("DATAFORSEO_BILLING_ISSUE", "empty balance"),
+      ),
+    ).toBe(true);
     expect(
       isBacklinksFallbackError(new AppError("VALIDATION_ERROR", "bad input")),
     ).toBe(false);

@@ -46,8 +46,9 @@ interface NormalizedKeywordMetric {
   searchVolume: number | null;
   competitionLevel: "LOW" | "MEDIUM" | "HIGH" | null;
   competitionRatio: number | null;
-  lowBidUsd: number | null;
-  highBidUsd: number | null;
+  /** Bids are in the Google Ads account's own currency, which Google omits. */
+  lowBid: number | null;
+  highBid: number | null;
   monthlySearches: Array<{
     year: number;
     month: string;
@@ -72,7 +73,9 @@ function parseNullableNumber(
   return Number.isFinite(n) ? n : null;
 }
 
-function microsToUsd(raw: string | number | null | undefined): number | null {
+function microsToCurrencyUnits(
+  raw: string | number | null | undefined,
+): number | null {
   const micros = parseNullableNumber(raw);
   if (micros === null) return null;
   return Math.round((micros / 1_000_000) * 100) / 100;
@@ -96,8 +99,8 @@ function normalizeMetricsObject(
     competitionLevel: normalizeCompetition(metrics?.competition),
     competitionRatio:
       compIndex === null ? null : Math.round((compIndex / 100) * 1000) / 1000,
-    lowBidUsd: microsToUsd(metrics?.lowTopOfPageBidMicros),
-    highBidUsd: microsToUsd(metrics?.highTopOfPageBidMicros),
+    lowBid: microsToCurrencyUnits(metrics?.lowTopOfPageBidMicros),
+    highBid: microsToCurrencyUnits(metrics?.highTopOfPageBidMicros),
     monthlySearches: (metrics?.monthlySearchVolumes ?? []).map((m) => ({
       year: m.year,
       month: m.month,

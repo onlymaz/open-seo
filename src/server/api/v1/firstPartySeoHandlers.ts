@@ -29,7 +29,9 @@ import {
   verifyBacklinkRequestSchema,
 } from "./seoSchemas";
 
-const GOOGLE_ADS_API_VERSION = "v19";
+// Google retires each version after about a year; v26 ends in November 2027:
+// https://developers.google.com/google-ads/api/docs/sunset-dates
+const GOOGLE_ADS_API_VERSION = "v26";
 const MAX_GOOGLE_ADS_BYTES = 1_000_000;
 
 function invalidBody(
@@ -277,8 +279,7 @@ export async function handleGoogleAdsDirect(
   if (!developerToken) {
     return apiError({
       code: "INVALID_REQUEST",
-      message:
-        "Missing developer_token (provide it in the request or set GOOGLE_ADS_DEVELOPER_TOKEN).",
+      message: "Missing developer_token. Provide it in the request.",
       requestId,
       request,
     });

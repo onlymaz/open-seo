@@ -27,6 +27,7 @@ import { getFieldError, getFormError } from "@/client/lib/forms";
 import {
   isEveryAppClientAuthMode,
   isHostedClientAuthMode,
+  usesBetterAuthClient,
 } from "@/lib/auth-mode";
 import { PAID_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
 import { renderingEstimateText } from "@/shared/audit-rendering";
@@ -255,20 +256,28 @@ function RenderingOptions({
           <code>pnpm everyapp secret set CONTEXT_API_KEY</code>.
         </FieldDescription>
       )}
-      {canRenderJavaScript === false && !isEveryAppClientAuthMode() && (
+      {canRenderJavaScript === false && usesBetterAuthClient() && (
         <FieldDescription>
-          This deployment has no browser, so rendering needs a Context.dev API
-          key. Set <code>CONTEXT_API_KEY</code>, restart {BRAND_NAME}, then
-          reload this page.{" "}
-          <a
-            href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#render-javascript-in-site-audits"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Setup guide
-          </a>
+          JavaScript rendering isn't available yet. Audits read each page's HTML
+          as it is first sent, which is enough for most websites.
         </FieldDescription>
       )}
+      {canRenderJavaScript === false &&
+        !isEveryAppClientAuthMode() &&
+        !usesBetterAuthClient() && (
+          <FieldDescription>
+            This deployment has no browser, so rendering needs a Context.dev API
+            key. Set <code>CONTEXT_API_KEY</code>, restart {BRAND_NAME}, then
+            reload this page.{" "}
+            <a
+              href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#render-javascript-in-site-audits"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Setup guide
+            </a>
+          </FieldDescription>
+        )}
     </Field>
   );
 }

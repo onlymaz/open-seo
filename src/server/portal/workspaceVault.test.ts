@@ -198,7 +198,8 @@ describe("portal workspaceVault & provider isolation", () => {
     });
   });
 
-  it("releases shared quota only for idempotent 5xx or TypeError, never timeouts or non-idempotent 5xx", async () => {
+  it("releases shared quota only for 402, idempotent 5xx or TypeError, never timeouts or non-idempotent 5xx", async () => {
+    const url = "https://api.dataforseo.com/v3/test";
     const agencyKey = btoa("agency@seo.io:agency-secret");
     await setAgencySharedDataforseoKey(agencyKey);
     await saveWorkspacePlanPolicy({
@@ -213,29 +214,25 @@ describe("portal workspaceVault & provider isolation", () => {
     await withWorkspaceProviderContext("org-release", async () => {
       // Idempotent 5xx releases its own 1 unit.
       const idemp = await getDataforseoFetch({ refundQuotaOn5xx: true });
-      expect((await idemp("https://api.dataforseo.com/v3/test")).status).toBe(
-        503,
-      );
+      expect((await idemp(url)).status).toBe(503);
+      expect(quotaUsage.get("org-release")).toBe(0);
+
+      // A refusal for the operator's empty balance is never the customer's use.
+      const billed = await getDataforseoFetch({ refundQuotaOn5xx: false });
+      fetchSpy.mockResolvedValueOnce(new Response("", { status: 402 }));
+      await billed(url);
       expect(quotaUsage.get("org-release")).toBe(0);
 
       // Non-idempotent 5xx keeps the charge.
-      const billed = await getDataforseoFetch({ refundQuotaOn5xx: false });
-      expect((await billed("https://api.dataforseo.com/v3/test")).status).toBe(
-        503,
-      );
+      expect((await billed(url)).status).toBe(503);
       expect(quotaUsage.get("org-release")).toBe(1);
 
       // Pre-flight abort never consumes quota.
-      const controller = new AbortController();
-      controller.abort();
-      await expect(
-        idemp("https://api.dataforseo.com/v3/test", {
-          signal: controller.signal,
-        }),
-      ).rejects.toThrow();
+      const aborted = idemp(url, { signal: AbortSignal.abort() });
+      await expect(aborted).rejects.toThrow();
       expect(quotaUsage.get("org-release")).toBe(1);
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 
   it("fails closed when a stored BYO key cannot be decrypted instead of using shared quota", async () => {

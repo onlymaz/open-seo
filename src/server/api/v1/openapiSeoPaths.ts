@@ -134,7 +134,7 @@ export function buildSeoPaths(
     },
     "/keywords/overview": {
       post: op(
-        "Keyword research metrics & volume (ENABLE_VENDOR_V1_API)",
+        "Keyword research metrics & volume (where enabled)",
         "Keywords",
         "200",
         "Keyword research rows",
@@ -143,7 +143,7 @@ export function buildSeoPaths(
     },
     "/keywords/suggestions": {
       post: op(
-        "Keyword suggestions (ENABLE_VENDOR_V1_API)",
+        "Keyword suggestions (where enabled)",
         "Keywords",
         "200",
         "Keyword suggestion rows",
@@ -152,7 +152,7 @@ export function buildSeoPaths(
     },
     "/serp/live": {
       post: op(
-        "Live Google organic SERP snapshot (ENABLE_VENDOR_V1_API)",
+        "Live Google organic SERP snapshot (where enabled)",
         "SERP",
         "200",
         "SERP items",
@@ -161,7 +161,7 @@ export function buildSeoPaths(
     },
     "/serp/locations": {
       get: op(
-        "Search geotarget locations by ISO country (ENABLE_VENDOR_V1_API)",
+        "Search geotarget locations by ISO country (where enabled)",
         "SERP",
         "200",
         "Locations",
@@ -175,7 +175,7 @@ export function buildSeoPaths(
     },
     "/rank-tracking/configs": {
       get: op(
-        "List rank tracking configs for a project (ENABLE_VENDOR_V1_API)",
+        "List rank tracking configs for a project (where enabled)",
         "Rank Tracking",
         "200",
         "Configs",
@@ -193,7 +193,7 @@ export function buildSeoPaths(
     },
     "/rank-tracking/configs/{config_id}/results": {
       get: op(
-        "Latest rank tracking results (ENABLE_VENDOR_V1_API)",
+        "Latest rank tracking results (where enabled)",
         "Rank Tracking",
         "200",
         "Tracker results",
@@ -217,7 +217,7 @@ export function buildSeoPaths(
     },
     "/backlinks/summary": {
       post: op(
-        "Backlinks profile summary (ENABLE_VENDOR_V1_API)",
+        "Backlinks profile summary (where enabled)",
         "Backlinks",
         "200",
         "Backlinks overview",
@@ -226,7 +226,7 @@ export function buildSeoPaths(
     },
     "/backlinks/rows": {
       post: op(
-        "Paginated backlinks rows (ENABLE_VENDOR_V1_API)",
+        "Paginated backlinks rows (where enabled)",
         "Backlinks",
         "200",
         "Backlink rows",
@@ -235,7 +235,7 @@ export function buildSeoPaths(
     },
     "/backlinks/referring-domains": {
       post: op(
-        "Paginated referring domains (ENABLE_VENDOR_V1_API)",
+        "Paginated referring domains (where enabled)",
         "Backlinks",
         "200",
         "Referring domains",
@@ -244,7 +244,7 @@ export function buildSeoPaths(
     },
     "/domain/overview": {
       post: op(
-        "Domain organic traffic & keyword count (ENABLE_VENDOR_V1_API)",
+        "Domain organic traffic & keyword count (where enabled)",
         "Domain",
         "200",
         "Domain overview",
@@ -253,7 +253,7 @@ export function buildSeoPaths(
     },
     "/domain/ranked-keywords": {
       post: op(
-        "Domain ranked keywords (ENABLE_VENDOR_V1_API)",
+        "Domain ranked keywords (where enabled)",
         "Domain",
         "200",
         "Ranked keywords",
@@ -262,7 +262,7 @@ export function buildSeoPaths(
     },
     "/domain/top-pages": {
       post: op(
-        "Domain top organic pages (ENABLE_VENDOR_V1_API)",
+        "Domain top organic pages (where enabled)",
         "Domain",
         "200",
         "Top pages",
@@ -271,7 +271,7 @@ export function buildSeoPaths(
     },
     "/local-seo/search": {
       post: op(
-        "Google Maps local business lookup (ENABLE_VENDOR_V1_API)",
+        "Google Maps local business lookup (where enabled)",
         "Local SEO",
         "200",
         "Local businesses",
@@ -289,7 +289,7 @@ export function buildSeoPaths(
     },
     "/ai-visibility/trackers": {
       get: op(
-        "AI visibility tracker state (ENABLE_VENDOR_V1_API)",
+        "AI visibility tracker state (where enabled)",
         "AI Visibility",
         "200",
         "Tracker state",
@@ -307,7 +307,7 @@ export function buildSeoPaths(
     },
     "/ai-visibility/responses": {
       post: op(
-        "Live LLM response & evaluation (ENABLE_VENDOR_V1_API)",
+        "Live LLM response & evaluation (where enabled)",
         "AI Visibility",
         "200",
         "LLM response",
