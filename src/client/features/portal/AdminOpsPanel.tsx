@@ -91,30 +91,10 @@ export function AdminOpsPanel() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="text-xs">
-              Billed Revenue
+              Recorded Search Data Cost
             </CardDescription>
             <CardTitle className="text-2xl">
-              ${(data.unitEconomics.totalRevenueUsdMicros / 1_000_000).toFixed(2)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">Gross Margin</CardDescription>
-            <CardTitle className="text-2xl">
-              {data.unitEconomics.grossMarginPct === null
-                ? "N/A"
-                : `${data.unitEconomics.grossMarginPct}%`}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">
-              Credit Liability
-            </CardDescription>
-            <CardTitle className="text-2xl">
-              {data.unitEconomics.totalUnspentCreditLiability.toLocaleString()}
+              ${(data.searchDataCostUsdMicros / 1_000_000).toFixed(2)}
             </CardTitle>
           </CardHeader>
         </Card>

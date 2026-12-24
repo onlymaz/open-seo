@@ -1,9 +1,42 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSummaryStats,
   formatCompactDate,
   formatMonthLabel,
   truncateMiddle,
 } from "./backlinksPageUtils";
+
+describe("buildSummaryStats", () => {
+  it("tells a figure nobody measured apart from a measured zero", () => {
+    const stats = buildSummaryStats({
+      target: "example.com",
+      displayTarget: "example.com",
+      scope: "domain",
+      summary: {
+        rank: null,
+        backlinks: null,
+        referringPages: null,
+        referringDomains: null,
+        brokenBacklinks: 0,
+        brokenPages: null,
+        backlinksSpamScore: null,
+        targetSpamScore: null,
+        newBacklinks: null,
+        lostBacklinks: null,
+        newReferringDomains: null,
+        lostReferringDomains: null,
+      },
+      trends: [],
+      newLostTrends: [],
+      fetchedAt: "2026-12-24T00:00:00.000Z",
+    });
+    const value = (label: string) =>
+      stats.find((stat) => stat.label === label)?.value;
+    expect(value("Backlinks")).toBe("Not measured");
+    expect(value("Backlink Spam Score")).toBe("Not measured");
+    expect(value("Broken Backlinks")).toBe("0");
+  });
+});
 
 describe("truncateMiddle", () => {
   it("never returns a string longer than maxLength", () => {

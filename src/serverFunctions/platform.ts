@@ -280,7 +280,7 @@ export const getAdminOpsSnapshot = createServerFn({ method: "GET" })
     const runningCount = allTasks.filter((t) => t.status === "running").length;
     return {
       providers: listRegisteredProviders(),
-      unitEconomics,
+      searchDataCostUsdMicros: unitEconomics.totalProviderCostUsdMicros,
       datasetCounts: {
         ...backlinkGraphCounts,
         ...observationCounts,

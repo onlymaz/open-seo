@@ -2,7 +2,6 @@ import type { ApiScope } from "@/shared/api-scopes";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 import {
-  handleAccountCredits,
   handleAccountGet,
   handleAccountUsage,
   handleApiKeyCreate,
@@ -90,12 +89,6 @@ const ROUTES: readonly RouteEntry[] = [
     pattern: /^\/v1\/account\/usage$/,
     scope: "account:read",
     handle: ({ caller, requestId }) => handleAccountUsage(caller, requestId),
-  },
-  {
-    method: "GET",
-    pattern: /^\/v1\/account\/credits$/,
-    scope: "account:read",
-    handle: ({ caller, requestId }) => handleAccountCredits(caller, requestId),
   },
   {
     method: "GET",

@@ -1258,7 +1258,6 @@ export async function getFreeFallbackOverview(
           stale.summary.referringDomains !== null
             ? stale.summary.referringDomains + extraDomainsCount
             : extraDomainsCount,
-        newBacklinks: (stale.summary.newBacklinks ?? 0) + extraCount,
       },
       fetchedAt: extraCount > 0 ? new Date().toISOString() : stale.fetchedAt,
       sourceMode: "stale_cache",
@@ -1269,6 +1268,8 @@ export async function getFreeFallbackOverview(
     };
   }
 
+  // With no link from any source, nothing was measured: that is not a zero.
+  const measured = (count: number) => (combined.length > 0 ? count : null);
   const uniqueDomains = new Set(
     combined.map((r) => r.domainFrom).filter(Boolean),
   );
@@ -1291,15 +1292,15 @@ export async function getFreeFallbackOverview(
     scope: normalizedTarget.scope,
     summary: {
       rank: targetAhrefsDr,
-      backlinks: combined.length,
-      referringPages: uniquePages.size,
-      referringDomains: uniqueDomains.size,
-      brokenBacklinks,
-      brokenPages: 0,
+      backlinks: measured(combined.length),
+      referringPages: measured(uniquePages.size),
+      referringDomains: measured(uniqueDomains.size),
+      brokenBacklinks: measured(brokenBacklinks),
+      brokenPages: null,
       backlinksSpamScore: avgSpamScore,
       targetSpamScore: null,
-      newBacklinks: storedRows.length,
-      lostBacklinks,
+      newBacklinks: null,
+      lostBacklinks: measured(lostBacklinks),
       newReferringDomains: null,
       lostReferringDomains: null,
     },
@@ -1308,9 +1309,11 @@ export async function getFreeFallbackOverview(
     fetchedAt: new Date().toISOString(),
     sourceMode: "free",
     dataSourceNote:
-      webgraphCount > 0
-        ? `First-party live mode: ${webgraphCount} Common Crawl WebGraph edge${webgraphCount === 1 ? "" : "s"} alongside live HTTP link checks, public indexes, and CSV/URL imports.`
-        : "First-party live mode: using live HTTP link checks, Common Crawl WebGraph rows, public indexes (GitHub, Wikipedia, HN), and your imported CSV/URLs.",
+      combined.length === 0
+        ? "Links not measured: none of the free sources has a link to this site yet. Paste a page that links to it or import a CSV to start."
+        : webgraphCount > 0
+          ? `First-party live mode: ${webgraphCount} Common Crawl WebGraph edge${webgraphCount === 1 ? "" : "s"} alongside live HTTP link checks, public indexes, and CSV/URL imports.`
+          : "First-party live mode: using live HTTP link checks, Common Crawl WebGraph rows, public indexes (GitHub, Wikipedia, HN), and your imported CSV/URLs.",
   };
 }
 

@@ -73,17 +73,22 @@ Fixed in this pass:
   account's own currency.
 - Developer settings were shown to customers on Developers and Site Audit.
 
+Also fixed, as step 1:
+
+- Each paid lookup now stores what it cost us, except when the customer uses
+  their own provider key. The admin page shows that total. The revenue, margin
+  and liability cards and `/v1/account/credits` are gone, because nothing
+  feeds the credit ledger.
+- Backlinks says "Not measured" when no source has data, instead of `0`.
+
 Still open:
 
-- Nothing writes to the credit ledger or provider usage tables. The admin
-  revenue, margin and liability cards and `/v1/account/credits` can only show
-  zero.
-- With no data source, Backlinks shows `0` links, which reads as a measurement.
+- OpenRouter and Context.dev costs are not stored yet. Neither key is set.
 - Terms, Privacy and Support show placeholders until the owner's details are set.
 
 ## Steps
 
-1. **Honest numbers.** Record real provider cost per lookup, and remove the
+1. **Honest numbers (done).** Record real provider cost per lookup, and remove the
    revenue and credit figures nothing feeds. Show "not measured" for backlinks
    when no source has data.
 2. **Free path first.** Make each tool that lacks paid data say what it can do

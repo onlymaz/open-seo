@@ -323,4 +323,22 @@ describe("freeBacklinksProvider provenance truthfulness", () => {
     expect(graphDom?.rank).toBe(64);
     expect(graphDom?.sourceId).toBe("common-crawl/webgraph");
   });
+
+  it("reports no totals, instead of zero, when no source has a link", async () => {
+    const overview = await getFreeFallbackOverview(
+      { target: "text-humanize.com", scope: "domain" },
+      billingCustomer,
+    );
+    expect(overview.sourceMode).toBe("free");
+    expect(overview.summary).toMatchObject({
+      backlinks: null,
+      referringPages: null,
+      referringDomains: null,
+      brokenBacklinks: null,
+      brokenPages: null,
+      newBacklinks: null,
+      lostBacklinks: null,
+    });
+    expect(overview.dataSourceNote).toContain("not measured");
+  });
 });

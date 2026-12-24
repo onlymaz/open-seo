@@ -211,14 +211,6 @@ function buildPaths(): Record<string, unknown> {
         "Usage metrics",
       ),
     },
-    "/account/credits": {
-      get: op(
-        "Credit balance and ledger status",
-        "Account",
-        "200",
-        "Credit summary",
-      ),
-    },
     "/auth/api-keys": {
       get: op("List API keys for the organization", "Auth", "200", "API keys"),
       post: op(

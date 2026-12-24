@@ -5,6 +5,7 @@ import {
   type BillingCustomerContext,
   type UsageCreditHold,
 } from "@/server/billing/subscription";
+import { withRecordedCost } from "@/server/billing/providerCost";
 import {
   postAiTrackingTasks,
   type PostedAiTrackingTask,
@@ -36,7 +37,10 @@ export async function postAiTrackingTasksOnHold(
   input: Parameters<typeof postAiTrackingTasks>[0],
 ): Promise<{ tasks: PostedAiTrackingTask[]; hold: AiTrackingHold | null }> {
   if (!(await isHostedServerAuthMode())) {
-    return { tasks: (await postAiTrackingTasks(input)).data, hold: null };
+    const response = await withRecordedCost(customer.organizationId, () =>
+      postAiTrackingTasks(input),
+    );
+    return { tasks: response.data, hold: null };
   }
   const billingCustomer = await getOrCreateOrganizationCustomer(customer);
   // One call gets one hold, or INSUFFICIENT_CREDITS.
@@ -52,7 +56,9 @@ export async function postAiTrackingTasksOnHold(
     ttlMs: AI_TRACKING_HOLD_TTL_MS,
   });
   try {
-    const response = await postAiTrackingTasks(input);
+    const response = await withRecordedCost(customer.organizationId, () =>
+      postAiTrackingTasks(input),
+    );
     return {
       tasks: response.data,
       hold: { hold, path: response.billing.path },

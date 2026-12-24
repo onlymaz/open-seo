@@ -13,45 +13,50 @@ export const TAB_DESCRIPTIONS: Record<BacklinksTab, string> = {
 export function buildSummaryStats(data: BacklinksOverviewData | undefined) {
   if (!data) return [];
 
+  const count = (value: number | null) =>
+    value === null ? "Not measured" : formatNumber(value);
+  const score = (value: number | null) =>
+    value === null ? "Not measured" : formatDecimal(value);
+
   return [
     {
       label: "Backlinks",
-      value: formatNumber(data.summary.backlinks),
+      value: count(data.summary.backlinks),
       description: "Total links pointing to this site or page.",
     },
     {
       label: "Referring Domains",
-      value: formatNumber(data.summary.referringDomains),
+      value: count(data.summary.referringDomains),
       description: "Unique domains linking to this site or page.",
     },
     {
       label: "Referring Pages",
-      value: formatNumber(data.summary.referringPages),
+      value: count(data.summary.referringPages),
       description: "Unique pages linking to this site or page.",
     },
     {
       label: "Rank",
-      value: formatNumber(data.summary.rank),
+      value: count(data.summary.rank),
       description: "0–100 domain authority score.",
     },
     {
       label: "Backlink Spam Score",
-      value: formatDecimal(data.summary.backlinksSpamScore),
+      value: score(data.summary.backlinksSpamScore),
       description: "Estimated spam risk of links pointing here.",
     },
     {
       label: "Broken Backlinks",
-      value: formatNumber(data.summary.brokenBacklinks),
+      value: count(data.summary.brokenBacklinks),
       description: "Links pointing to broken pages here.",
     },
     {
       label: "Broken Pages",
-      value: formatNumber(data.summary.brokenPages),
+      value: count(data.summary.brokenPages),
       description: "Broken pages here that still have backlinks.",
     },
     {
       label: "Target Spam Score",
-      value: formatDecimal(data.summary.targetSpamScore),
+      value: score(data.summary.targetSpamScore),
       description: "Estimated spam risk of this site or page.",
     },
   ];

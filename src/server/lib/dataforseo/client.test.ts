@@ -67,6 +67,14 @@ vi.mock("@/server/lib/runtime-env", () => ({
   isHostedServerAuthMode: isHostedServerAuthModeMock,
 }));
 
+const recordUsageMock = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/server/portal/workspaceVault", () => ({
+  getWorkspacePlanPolicy: async () => ({}),
+}));
+vi.mock("@/server/platform/billing/PaymentEventsService", () => ({
+  PaymentEventsService: { recordProviderUsage: recordUsageMock },
+}));
+
 vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: vi.fn(),
 }));
@@ -197,6 +205,30 @@ describe("meterDataforseoCall", () => {
     expect(result).toEqual({ rank: 42 });
     expect(checkMock).not.toHaveBeenCalled();
     expect(finalizeMock).not.toHaveBeenCalled();
+  });
+
+  it("records what a lookup cost us, also when its task failed", async () => {
+    isHostedServerAuthModeMock.mockResolvedValue(false);
+    recordUsageMock.mockClear();
+    const billing = { costUsd: RAW_COST, path: backlinksPath };
+    const client = createDataforseoClient(billingCustomer);
+
+    mockDataforseoResult(RAW_COST);
+    await client.backlinks.summary(backlinksInput);
+    vi.mocked(fetchBacklinksSummary).mockRejectedValue(
+      new DataforseoChargedTaskError("DataForSEO task failed", billing),
+    );
+    await expect(client.backlinks.summary(backlinksInput)).rejects.toThrow();
+    vi.mocked(fetchBacklinksSummary).mockRejectedValue(
+      new AppError("UPSTREAM_UNAVAILABLE", "timed out"),
+    );
+    await expect(client.backlinks.summary(backlinksInput)).rejects.toThrow();
+
+    const recorded = {
+      organizationId: billingCustomer.organizationId,
+      providerCostUsdMicros: Math.round(RAW_COST * 1_000_000),
+    };
+    expect(recordUsageMock.mock.calls).toMatchObject([[recorded], [recorded]]);
   });
 
   it("never calls the provider when the hold is refused", async () => {

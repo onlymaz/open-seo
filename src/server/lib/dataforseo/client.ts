@@ -6,6 +6,7 @@ import {
   settleUsageCredits,
 } from "@/server/billing/subscription";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { withRecordedCost } from "@/server/billing/providerCost";
 import {
   DataforseoChargedTaskError,
   type DataforseoApiCallCost,
@@ -376,11 +377,14 @@ async function meterDataforseoCalls<T>(
   creditFeature: CreditFeature,
 ): Promise<PromiseSettledResult<T>[]> {
   if (executes.length === 0) return [];
+  const calls = executes.map(
+    (execute) => () => withRecordedCost(customer.organizationId, execute),
+  );
   const isHostedMode = await isHostedServerAuthMode();
 
   if (!isHostedMode) {
     return Promise.allSettled(
-      executes.map(async (execute) => (await execute()).data),
+      calls.map(async (call) => (await call()).data),
     );
   }
 
@@ -395,12 +399,12 @@ async function meterDataforseoCalls<T>(
   const billed: Array<DataforseoApiCallCost | null> = executes.map(() => null);
   return settleAfterCalls(
     Promise.allSettled(
-      executes.map(async (execute, index) => {
+      calls.map(async (call, index) => {
         if (refusedCalls.includes(index)) {
           throw new AppError("INSUFFICIENT_CREDITS");
         }
         try {
-          const result = await execute();
+          const result = await call();
           billed[index] = result.billing;
           return result.data;
         } catch (error) {
