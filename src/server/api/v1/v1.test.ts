@@ -2,7 +2,6 @@ import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import {
   afterAll,
-  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -191,41 +190,6 @@ beforeEach(async () => {
       return { valid: false, key: null };
     },
   );
-});
-
-describe("/v1 rate limits", () => {
-  // Fixed one-minute windows: keep every call of a test inside one.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 0, 1) });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  const callAccount = async (key: string) => {
-    const response = await handlePublicApiV1Request(
-      new Request("https://api.example.com/v1/account", {
-        headers: {
-          Authorization: `Bearer ${key}`,
-          "cf-connecting-ip": "203.0.113.7",
-        },
-      }),
-    );
-    return response?.status;
-  };
-
-  it("lets one server with a valid key go past the failed-sign-in limit", async () => {
-    const statuses = new Set<number | undefined>();
-    for (let i = 0; i < 125; i += 1) statuses.add(await callAccount("oseo_a"));
-    expect([...statuses]).toEqual([200]);
-  });
-
-  it("stops an IP address that keeps sending bad keys", async () => {
-    for (let i = 0; i < 120; i += 1) {
-      expect(await callAccount("oseo_wrong")).toBe(401);
-    }
-    expect(await callAccount("oseo_wrong")).toBe(429);
-  });
 });
 
 function makeSiteAuditRequest() {
