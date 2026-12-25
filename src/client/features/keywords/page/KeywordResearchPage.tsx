@@ -4,6 +4,7 @@ import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
 import type {
@@ -24,6 +25,7 @@ import {
   tabInputKey,
   useSearchTabNavigation,
 } from "@/client/features/search-tabs/useSearchTabNavigation";
+import { OwnGoogleKeywords } from "./OwnGoogleKeywords";
 import {
   KeywordResearchNoResults,
   KeywordSearchHistory,
@@ -238,7 +240,10 @@ export function KeywordResearchPage(input: Props) {
           )}
         </KeywordResearchSearchBar>
         {controller.hasSearched ? (
-          <KeywordResearchContent controller={controller} />
+          <KeywordResearchContent
+            controller={controller}
+            projectId={projectId}
+          />
         ) : null}
         <KeywordSaveDialog controller={controller} />
       </div>
@@ -248,8 +253,10 @@ export function KeywordResearchPage(input: Props) {
 
 function KeywordResearchContent({
   controller,
+  projectId,
 }: {
   controller: KeywordResearchControllerState;
+  projectId: string;
 }) {
   if (controller.isLoading) {
     return <KeywordResearchLoadingState />;
@@ -258,6 +265,7 @@ function KeywordResearchContent({
   const errorCard = controller.researchError ? (
     <ResearchErrorCard
       controller={controller}
+      projectId={projectId}
       message={controller.researchError}
     />
   ) : null;
@@ -277,15 +285,17 @@ function KeywordResearchContent({
 
 function ResearchErrorCard({
   controller,
+  projectId,
   message,
 }: {
   controller: KeywordResearchControllerState;
+  projectId: string;
   message: string;
 }) {
   const errorCode = getErrorCode(controller.researchMutationError);
 
   return (
-    <div className="mx-auto w-full max-w-3xl pt-1">
+    <div className="mx-auto w-full max-w-3xl space-y-4 pt-1">
       <QueryError
         cause={controller.researchMutationError}
         fallback={message}
@@ -294,6 +304,12 @@ function ResearchErrorCard({
         }
         isRetrying={controller.researchRetrying}
       />
+      {isSearchDataUnavailable(errorCode) ? (
+        <OwnGoogleKeywords
+          projectId={projectId}
+          keyword={controller.searchedKeyword}
+        />
+      ) : null}
     </div>
   );
 }
