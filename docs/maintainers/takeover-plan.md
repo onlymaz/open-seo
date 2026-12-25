@@ -1,6 +1,6 @@
 # Takeover audit and execution plan
 
-Written 2026-12-24 against `c4a3e5f`. The goal is an SEO platform with
+Written 2026-12-24 against `c4a3e5f`, updated 2026-12-25. The goal is an SEO platform with
 DataForSEO-like tools, real data and no invented numbers, on a service budget
 of $0.
 
@@ -31,10 +31,10 @@ Read on 2026-12-24:
   a public API, white-label API access and MCP endpoints.
 - Not allowed: using search results to compete with the search engines.
 
-Decision: the search data endpoints under `/v1` stay off. **Open question:** the
-app's MCP tools also return this data to customers on the shared key. Before
-launch, either get written permission or limit those tools to customers who
-bring their own DataForSEO key.
+Decision: the search data endpoints under `/v1` and the MCP tools that return
+search data stay off for customers on the shared key (`search-data-license.ts`).
+Customers with their own DataForSEO key can use the MCP tools. With written
+permission, `ENABLE_VENDOR_V1_API=true` turns both on.
 
 ## Compared with DataForSEO
 
@@ -46,7 +46,7 @@ bring their own DataForSEO key.
 | Backlinks              | Full profile waits for credit; imports and live checks are free    |
 | AI Optimization        | Prompt tracking, brand lookup. Waiting for credit and OpenRouter   |
 | Business Data          | Local SEO. Waiting for credit; no reviews from other sites         |
-| Domain Analytics       | Not built (WHOIS, technologies)                                    |
+| Domain Analytics       | Registration and technologies, free, one website at a time         |
 | Content Analysis       | Not built                                                          |
 | Merchant, App Data     | Not built, and not planned: they are not website SEO               |
 
@@ -90,11 +90,31 @@ Also fixed, as step 2:
 - The free domain report says which figures need paid data, and links to Google
   keywords for the customer's own site.
 
+Also fixed, in the full audit of 2026-12-25:
+
+- Every paid lookup now goes through the customer's plan, monthly limit and own
+  key. Some background jobs used the shared key without a check.
+- Usage reports went to the upstream project by default. They are off unless
+  `OPENSEO_TELEMETRY_DISABLED=0`.
+- AI setup, assistant and email texts sent customers to the upstream product.
+- An API audit task whose audit was deleted stayed "running" forever.
+- A one-page website was told that bot protection blocked the audit.
+- Customers saw server set-up steps for AI features that are off, and only
+  after entering a website or accepting a beta.
+- `pnpm.overrides` in `package.json` switched off every security minimum in
+  `pnpm-workspace.yaml`. Keep overrides in the workspace file only.
+
+Domain registration has no `/v1` endpoint on purpose: registries restrict bulk
+reuse of their data.
+
 Still open:
 
-- A failed AI visibility setup still shows a general message.
+- Nothing creates credit reservations, so the ledger services and their settlement
+  cron have no work. Remove them, or connect them when API billing starts.
 - OpenRouter and Context.dev costs are not stored yet. Neither key is set.
 - Terms, Privacy and Support show placeholders until the owner's details are set.
+- Each search in a batch counts as one lookup, so scheduled rank and AI checks
+  use the customer's monthly limit. Review the limit of 300 before launch.
 
 ## Steps
 
@@ -103,10 +123,10 @@ Still open:
    when no source has data.
 2. **Free path first (done).** Make each tool that lacks paid data say what it can do
    for free and link to it: connect Search Console, import links, run an audit.
-3. **Free data, deeper.** Keyword ideas and opportunities from Search Console,
-   Google Ads volume in the keyword tool for customers who connect it, and
-   website technology detection from pages we already crawl.
+3. **Free data, deeper (done).** The keyword tool shows the customer's matching
+   Search Console queries when paid data can't load, and Domain Overview shows
+   registration and technologies. Google Ads volume in the keyword tool is not
+   built: it needs a developer token that Google has to approve.
 4. **Paid data check.** Once there is credit, test each search tool against real
    answers with a small fixed set of lookups and record the cost.
-5. **Launch.** Legal details, support address, MCP data decision, billing test
-   setup, deployment, then a check on a real phone.
+5. **Launch.** Legal details, support address, billing test setup, deployment, then a check on a real phone.
