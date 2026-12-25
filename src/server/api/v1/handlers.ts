@@ -4,6 +4,7 @@ import { ProjectRepository } from "@/server/features/projects/repositories/Proje
 import { asAppError } from "@/server/lib/errors";
 import {
   TaskService,
+  type TaskRow,
   toPublicTask,
   toPublicTaskEvent,
 } from "@/server/platform/tasks/TaskService";
@@ -157,16 +158,25 @@ export async function handleSiteAuditCreate(
   );
 }
 
+/** The task's audit, or "gone" when the audit or its project was deleted. */
+async function loadTaskAudit(task: TaskRow) {
+  if (!task.projectId || !task.resultReference) {
+    return task.status === "running" ? "gone" : null;
+  }
+  try {
+    return await AuditService.getStatus(task.resultReference, task.projectId);
+  } catch (error) {
+    return asAppError(error)?.code === "NOT_FOUND" ? "gone" : null;
+  }
+}
+
 async function resolveSyncedAuditTask(taskId: string, organizationId: string) {
   const task = await TaskService.getTaskForOrg(taskId, organizationId);
   if (!task || task.product !== "site_audit") return null;
-  if (!task.projectId || !task.resultReference) return { task, audit: null };
-  const audit = await AuditService.getStatus(
-    task.resultReference,
-    task.projectId,
-  ).catch(() => null);
-  if (audit && task.status === "running") {
-    if (audit.status === "completed") {
+  const loaded = await loadTaskAudit(task);
+  const audit = loaded === "gone" ? null : loaded;
+  if (loaded && task.status === "running") {
+    if (audit?.status === "completed") {
       const { transitioned } = await TaskService.transitionTask({
         taskId: task.id,
         organizationId,
@@ -180,19 +190,22 @@ async function resolveSyncedAuditTask(taskId: string, organizationId: string) {
           data: { task_id: task.id, pages_crawled: audit.pagesCrawled },
         }).catch(() => undefined);
       }
-    } else if (audit.status === "failed") {
+    } else if (!audit || audit.status === "failed") {
+      const errorCode = audit
+        ? (audit.errorCode ?? "AUDIT_FAILED")
+        : "AUDIT_DELETED";
       const { transitioned } = await TaskService.transitionTask({
         taskId: task.id,
         organizationId,
         toStatus: "failed",
-        errorCode: audit.errorCode ?? "AUDIT_FAILED",
-        reason: "Site audit failed",
+        errorCode,
+        reason: audit ? "Site audit failed" : "Site audit was deleted",
       });
       if (transitioned) {
         await WebhookService.enqueueEvent({
           organizationId,
           eventType: "site_audit.failed",
-          data: { task_id: task.id, error_code: audit.errorCode },
+          data: { task_id: task.id, error_code: errorCode },
         }).catch(() => undefined);
       }
     }

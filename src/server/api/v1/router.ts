@@ -8,6 +8,7 @@ import {
   handleApiKeyCreate,
   handleApiKeyDelete,
   handleApiKeysList,
+  handleProjectsList,
   mapAppErrorToApiResponse,
 } from "./accountHandlers";
 import {
@@ -89,6 +90,12 @@ const ROUTES: readonly RouteEntry[] = [
     pattern: /^\/v1\/account\/usage$/,
     scope: "account:read",
     handle: ({ caller, requestId }) => handleAccountUsage(caller, requestId),
+  },
+  {
+    method: "GET",
+    pattern: /^\/v1\/projects$/,
+    scope: "account:read",
+    handle: ({ caller, requestId }) => handleProjectsList(caller, requestId),
   },
   {
     method: "GET",

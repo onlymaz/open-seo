@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import { datasets, taskAttempts, taskEvents, tasks } from "@/db/schema";
@@ -389,11 +389,14 @@ export const TaskService = {
     product: string,
     limit = 25,
   ): Promise<TaskRow[]> {
-    return db
-      .select()
-      .from(tasks)
-      .where(and(eq(tasks.product, product), eq(tasks.status, "running")))
-      .orderBy(desc(tasks.updatedAt))
-      .limit(Math.min(Math.max(limit, 1), 100));
+    return (
+      db
+        .select()
+        .from(tasks)
+        .where(and(eq(tasks.product, product), eq(tasks.status, "running")))
+        // Oldest first, so tasks past the limit get their turn.
+        .orderBy(asc(tasks.updatedAt))
+        .limit(Math.min(Math.max(limit, 1), 100))
+    );
   },
 };

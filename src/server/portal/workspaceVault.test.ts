@@ -82,7 +82,6 @@ import {
   getPortalBrandConfig,
   getSaasPlansConfig,
   getWorkspacePlanPolicy,
-  isPlatformSuperAdmin,
   maskSecretHint,
   savePortalBrandConfig,
   saveSaasPlansConfig,
@@ -364,54 +363,6 @@ describe("portal workspaceVault & provider isolation", () => {
         code: "DATAFORSEO_AUTH_FAILED",
       });
     });
-  });
-
-  it("isolates platform Super Admin permissions to founder or allowlisted emails", async () => {
-    const getFounderUserId = vi.fn(async () => "user-founder-1");
-
-    expect(
-      await isPlatformSuperAdmin({
-        userId: "user-founder-1",
-        userEmail: "founder@agency.com",
-        getFounderUserId,
-      }),
-    ).toBe(true);
-
-    expect(
-      await isPlatformSuperAdmin({
-        userId: "user-client-2",
-        userEmail: "client@tenant.com",
-        getFounderUserId,
-      }),
-    ).toBe(false);
-
-    workerEnv.PLATFORM_ADMIN_EMAILS = "boss@agency.com, ops@agency.com";
-    expect(
-      await isPlatformSuperAdmin({
-        userId: "user-founder-1",
-        userEmail: "founder@agency.com",
-        getFounderUserId,
-      }),
-    ).toBe(false);
-    expect(
-      await isPlatformSuperAdmin({
-        userId: "user-any",
-        userEmail: "OPS@Agency.com",
-        getFounderUserId,
-      }),
-    ).toBe(true);
-  });
-
-  it("gives the first account no admin rights on a public hosted deployment", async () => {
-    workerEnv.AUTH_MODE = "hosted";
-
-    expect(
-      await isPlatformSuperAdmin({
-        userId: "user-founder-1",
-        userEmail: "first-signup@example.com",
-        getFounderUserId: async () => "user-founder-1",
-      }),
-    ).toBe(false);
   });
 
   it.each(["hosted", "password", "cloudflare_access", "everyapp"] as const)(

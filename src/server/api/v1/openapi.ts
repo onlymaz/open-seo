@@ -1,4 +1,5 @@
 import { buildSeoComponentSchemas, buildSeoPaths } from "./openapiSeoPaths";
+import { BRAND_NAME } from "@/shared/brand";
 import {
   createApiKeyRequestSchema,
   createSiteAuditRequestSchema,
@@ -211,6 +212,14 @@ function buildPaths(): Record<string, unknown> {
         "Usage metrics",
       ),
     },
+    "/projects": {
+      get: op(
+        "List projects and their ids (used as project_id)",
+        "Account",
+        "200",
+        "Projects",
+      ),
+    },
     "/auth/api-keys": {
       get: op("List API keys for the organization", "Auth", "200", "API keys"),
       post: op(
@@ -339,7 +348,7 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "OpenSEO Platform API",
+      title: `${BRAND_NAME} API`,
       version: "1.0.0",
       description:
         "SEO data platform REST API. First-party endpoints (/v1/site-audits*, /v1/on-page/analyze, /v1/on-page/technical-checks, /v1/backlinks/verify, /v1/backlinks/graph, /v1/ai-visibility/evaluate) and customer-authorized free APIs (/v1/keywords/gsc/performance, /v1/on-page/gsc-inspect, /v1/backlinks/import/bing, /v1/keywords/google-ads/direct) are always available. Search data endpoints (/v1/keywords/overview|suggestions, /v1/serp/*, /v1/rank-tracking/*, /v1/backlinks/summary|rows|referring-domains, /v1/domain/*, /v1/local-seo/*, /v1/ai-visibility/trackers|responses) answer 403 unless this deployment enables them.",

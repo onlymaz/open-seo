@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { apikey as apikeyTable } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { hasOrgPermission } from "@/lib/org-permissions";
+import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { asAppError } from "@/server/lib/errors";
 import { ApiKeyScopeService } from "@/server/platform/governance/ApiKeyScopeService";
 import {
@@ -154,6 +155,24 @@ export async function handleAccountGet(
       role: caller.role,
       api_key_id: caller.apiKeyId,
       scopes,
+    },
+    { requestId },
+  );
+}
+
+export async function handleProjectsList(
+  caller: PublicApiCaller,
+  requestId: string,
+) {
+  const projects = await ProjectRepository.listProjects(caller.organizationId);
+  return apiOk(
+    {
+      projects: projects.map((project) => ({
+        id: project.id,
+        name: project.name,
+        domain: project.domain,
+        created_at: project.createdAt,
+      })),
     },
     { requestId },
   );
