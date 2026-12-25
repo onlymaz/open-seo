@@ -25,7 +25,8 @@ import {
 import { runAiResearchSetup } from "@/server/features/ai-visibility/services/aiResearchKeywords";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { AI_TRACKING_HOLD_TTL_MS } from "@/server/lib/dataforseo";
-import { describeError } from "@/server/lib/errors";
+import { AppError, asAppError, describeError } from "@/server/lib/errors";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 
 // One binding serves answer collection runs and the one-time research setup,
 // so setup needs no new workflow infrastructure.
@@ -100,7 +101,16 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
             { projectId: payload.setupProjectId },
             payload.customer,
             { runSeededTracking: payload.runSeededTracking },
-          ),
+          ).catch((error: unknown) => {
+            // The engine keeps only an error's message, and the setup page
+            // needs to know why, so a provider refusal ends as its bare code.
+            const code = asAppError(error)?.code;
+            if (!isSearchDataUnavailable(code)) throw error;
+            console.warn(
+              `[ai-visibility] setup refused: ${describeError(error)}`,
+            );
+            throw new AppError(code);
+          }),
       );
     const { runId, customer } = payload;
     let pending: AiPendingTask[] = [];

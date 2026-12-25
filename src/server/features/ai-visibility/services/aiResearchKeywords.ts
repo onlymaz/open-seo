@@ -24,6 +24,7 @@ import {
   prepareWebsiteTracking,
   startWebsiteTrackingRun,
 } from "./websiteTrackingSetup";
+import { isSearchDataUnavailable } from "@/shared/error-codes";
 import { startWorkflow } from "@/server/lib/startWorkflow";
 
 /**
@@ -81,7 +82,10 @@ async function readSetupRun(projectId: string) {
           // Cloudflare Workers Free allows, so self-hosts there fail here.
           message.includes("Too many subrequests")
           ? ("subrequest_limit" as const)
-          : null,
+          : // The workflow rethrows these as their bare code.
+            isSearchDataUnavailable(message.split(": ").at(-1))
+            ? ("search_data_unavailable" as const)
+            : null,
     };
   }
   const review = setupOutputSchema.safeParse(status.output).data?.review;

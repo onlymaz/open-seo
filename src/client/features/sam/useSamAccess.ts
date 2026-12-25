@@ -16,6 +16,7 @@ type SamAccess =
     }
   | {
       status: "setup";
+      canConfigure: boolean;
       errorMessage: string | null;
       isRefetching: boolean;
       onRetry: () => void;
@@ -45,6 +46,7 @@ export function useSamAccess(projectId: string): SamAccess {
   if (data.enabled) return { status: "ready" };
   return {
     status: "setup",
+    canConfigure: data.canConfigure,
     errorMessage:
       data.errorMessage ??
       (error

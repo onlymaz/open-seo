@@ -3,15 +3,15 @@ import { GATEWAY_RENDERING_NOT_SET_UP_MESSAGE } from "@/shared/audit-rendering";
 import { isErrorCode, type ErrorCode } from "@/shared/error-codes";
 import {
   isEveryAppClientAuthMode,
-  isHostedClientAuthMode,
+  usesBetterAuthClient,
 } from "@/lib/auth-mode";
 
 import { BRAND_NAME } from "@/shared/brand";
 /**
- * Copy for an error we did not expect. Hosted users cannot read our logs, so
- * they get support; a self-hoster runs the server and can.
+ * Copy for an error we did not expect. Customers cannot read our logs, so they
+ * get support; whoever runs a single-owner install can.
  */
-export const UNEXPECTED_ERROR_MESSAGE = isHostedClientAuthMode()
+export const UNEXPECTED_ERROR_MESSAGE = usesBetterAuthClient()
   ? "Something went wrong on our end. Please try again, and contact support if it keeps happening."
   : "Something went wrong. Please try again, or check the server logs for details.";
 
@@ -51,7 +51,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
     "The AI visibility request could not be completed. Review the tracking settings and try again.",
   DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
     ? "Live search data isn't set up on your Every App gateway yet, or the configured provider key was rejected. An owner or admin can configure the provider secret on the gateway."
-    : "Live search data isn't switched on for this workspace. Start a plan in Plans & Billing, or check the key in Settings → Data & Keys. If you run this server, verify the configured search data provider credentials in Settings → Data & Keys or your server environment.",
+    : "Live search data isn't switched on for this workspace. Start a plan in Plans & Billing, or check your own key in Settings → Data & Keys.",
   RATE_LIMITED: "Too many requests. Please wait and try again.",
   UPSTREAM_UNAVAILABLE:
     "The data provider is temporarily unavailable. Please retry in a moment.",

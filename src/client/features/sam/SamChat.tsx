@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Brain } from "lucide-react";
 import { QueryError } from "@/client/components/QueryState";
+import { NotSwitchedOn } from "@/client/components/NotSwitchedOn";
 import { StatusScreen } from "@/client/components/StatusScreen";
 import { Button } from "@/client/components/ui/button";
 import { useSamAccess } from "./useSamAccess";
@@ -122,11 +123,15 @@ export function SamChat({
   if (access.status === "setup") {
     return (
       <StatusScreen size="lg">
-        <SamSetupGate
-          errorMessage={access.errorMessage}
-          isRefetching={access.isRefetching}
-          onRetry={access.onRetry}
-        />
+        {access.canConfigure ? (
+          <SamSetupGate
+            errorMessage={access.errorMessage}
+            isRefetching={access.isRefetching}
+            onRetry={access.onRetry}
+          />
+        ) : (
+          <NotSwitchedOn feature="The AI assistant" />
+        )}
       </StatusScreen>
     );
   }

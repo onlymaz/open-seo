@@ -7,7 +7,10 @@ import { Card, CardContent } from "@/client/components/ui/card";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
-import { getErrorCode } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { WebsiteResearchProgress } from "@/client/features/projects/WebsiteResearchProgress";
@@ -196,7 +199,15 @@ export function AiResearchSetupGate({
                         ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
                         : isEveryAppClientAuthMode()
                           ? "We couldn’t finish setting up AI visibility. Check that your search data and OpenRouter keys are configured on your Every App gateway, then try again."
-                          : "We couldn’t finish setting up AI visibility. Try again."}
+                          : !start.isError &&
+                              data.failure === "search_data_unavailable"
+                            ? "We couldn’t finish because live search data isn’t available right now. Nothing is wrong with your website. Try again later, or contact support."
+                            : start.isError
+                              ? getStandardErrorMessage(
+                                  start.error,
+                                  "We couldn’t finish setting up AI visibility. Try again.",
+                                )
+                              : "We couldn’t finish setting up AI visibility. Try again."}
                   </AlertDescription>
                 </Alert>
               )

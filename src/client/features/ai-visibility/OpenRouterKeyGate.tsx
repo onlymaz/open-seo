@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { GateCard } from "@/client/components/GateCard";
+import { NotSwitchedOn } from "@/client/components/NotSwitchedOn";
 import { QueryError } from "@/client/components/QueryState";
 import { SkeletonPageContent } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
@@ -31,6 +32,12 @@ export function OpenRouterKeyGate({
         onRetry={access.onRetry}
         isRetrying={access.isRetrying}
       />
+    );
+  if (!access.canConfigure)
+    return (
+      <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
+        <NotSwitchedOn feature="AI visibility" />
+      </div>
     );
   return (
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">

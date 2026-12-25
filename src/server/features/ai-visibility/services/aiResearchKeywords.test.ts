@@ -179,6 +179,7 @@ describe("getAiResearchSetup", () => {
     ],
     ["Error: Too many subrequests.", "subrequest_limit"],
     ["Error: connect ECONNREFUSED 10.0.0.5:5432", null],
+    ["AppError: DATAFORSEO_BILLING_ISSUE", "search_data_unavailable"],
   ])("surfaces only a known failure cause for %s", async (message, failure) => {
     listResearchKeywords.mockResolvedValue([]);
     listCompetitors.mockResolvedValue([]);
