@@ -102,18 +102,14 @@ export function AuditDetail({
   const failedWithoutResults =
     isFailed && resultsQuery.isSuccess && !failedWithResults;
   const results = resultsQuery.data;
-  // A completed crawl that reached one page or none was blocked by the site,
-  // unless that page is an app shell or was rate limited, which the results
-  // explain instead. A failed audit stopped on our side, so it gets the error
-  // code instead.
+  // Blocked only when the crawler recorded a block and read nothing: a one-page
+  // website is a complete result, not a blocked one.
   const siteBlocked =
     isComplete &&
-    status.pagesCrawled <= 1 &&
     results !== undefined &&
-    !results.issueGroups.some(
-      (group) => group.issueType === "javascript-rendering-suspected",
-    ) &&
-    results.fetchClassCounts.rate_limited === 0;
+    results.fetchClassCounts.ok === 0 &&
+    results.fetchClassCounts.blocked > 0;
+  const nothingAllowed = isComplete && results?.pageCount === 0;
 
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
@@ -171,6 +167,19 @@ export function AuditDetail({
                 projectId={projectId}
                 rendered={results.audit.config.renderJavaScript === true}
               />
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {nothingAllowed && (
+          <Alert variant="warning">
+            <AlertCircle />
+            <AlertTitle>
+              We didn't find a page we're allowed to read.
+            </AlertTitle>
+            <AlertDescription>
+              The website's robots.txt file, or the paths you chose to skip,
+              rule out this address. Change those and run the audit again.
             </AlertDescription>
           </Alert>
         )}

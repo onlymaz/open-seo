@@ -30,7 +30,7 @@ export function RenderingWarnings({ data }: { data: AuditResultsData }) {
         </Alert>
       )}
 
-      {rendered && unreadCount > 0 && (
+      {(rendered || data.fetchClassCounts.ok === 0) && unreadCount > 0 && (
         <Alert variant="warning">
           <ShieldAlert />
           <AlertTitle>
