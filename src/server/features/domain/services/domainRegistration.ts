@@ -51,7 +51,7 @@ export const domainRegistrationSchema = z.discriminatedUnion("status", [
   }),
 ]);
 
-export type DomainRegistration = z.infer<typeof domainRegistrationSchema>;
+type DomainRegistration = z.infer<typeof domainRegistrationSchema>;
 
 async function fetchJson(url: string) {
   return fetch(url, {

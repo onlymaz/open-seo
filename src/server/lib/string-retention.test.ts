@@ -36,8 +36,8 @@ describe("retained string memory", () => {
           };
           const makeResult = async () => {
             if (scenario === "scraped text") {
-              // Documentation-only IP avoids DNS; fetch is fully stubbed.
-              const result = await readPages(["https://192.0.2.1/example"]);
+              // A public IP literal avoids DNS; fetch is fully stubbed.
+              const result = await readPages(["https://8.8.8.8/example"]);
               assert.equal(result.blocked, false);
               assert.equal(result.pages[0].title, title);
               assert.ok(result.pages[0].text.length <= 4000);
