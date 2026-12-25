@@ -22,6 +22,7 @@ vi.mock("cloudflare:workers", () => ({
   env: workerEnv,
 }));
 const quotaUsage = new Map<string, number>();
+const LOOKUP = { method: "POST", body: "[{}]" };
 
 vi.mock("@/server/auth/repositories/AuthRepository", () => ({
   AuthRepository: { countOrganizationMembers: vi.fn(async () => 2) },
@@ -33,22 +34,30 @@ vi.mock("@/server/platform/governance/TenantPolicyRepository", () => ({
       async ({
         organizationId,
         limit,
+        units,
       }: {
         organizationId: string;
         limit: number | null;
+        units: number;
       }) => {
         const used = quotaUsage.get(organizationId) ?? 0;
-        if (limit !== null && used >= limit) {
+        if (limit !== null && used + units > limit) {
           return { allowed: false, usedCalls: used };
         }
-        const next = used + 1;
+        const next = used + units;
         quotaUsage.set(organizationId, next);
         return { allowed: true, usedCalls: next };
       },
     ),
     releaseMonthlyQuotaAtomically: vi.fn(
-      async ({ organizationId }: { organizationId: string }) => {
-        const next = Math.max(0, (quotaUsage.get(organizationId) ?? 0) - 1);
+      async ({
+        organizationId,
+        units,
+      }: {
+        organizationId: string;
+        units: number;
+      }) => {
+        const next = Math.max(0, (quotaUsage.get(organizationId) ?? 0) - units);
         quotaUsage.set(organizationId, next);
         return next;
       },
@@ -56,6 +65,7 @@ vi.mock("@/server/platform/governance/TenantPolicyRepository", () => ({
   },
 }));
 
+import { withRecordedCost } from "@/server/billing/providerCost";
 import { AppError } from "@/server/lib/errors";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import {
@@ -178,7 +188,7 @@ describe("portal workspaceVault & provider isolation", () => {
 
     await withWorkspaceProviderContext("org-quota", async () => {
       const fetch1 = await getDataforseoFetch();
-      await fetch1("https://api.dataforseo.com/v3/test");
+      await fetch1("https://api.dataforseo.com/v3/test", LOOKUP);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       const authHeader = new Headers(fetchSpy.mock.calls[0]?.[1]?.headers).get(
         "Authorization",
@@ -186,15 +196,48 @@ describe("portal workspaceVault & provider isolation", () => {
       expect(authHeader).toBe(`Basic ${agencyKey}`);
 
       const fetch2 = await getDataforseoFetch();
-      await fetch2("https://api.dataforseo.com/v3/test");
+      await fetch2("https://api.dataforseo.com/v3/test", LOOKUP);
       expect(quotaUsage.get("org-quota")).toBe(2);
 
       const fetch3 = await getDataforseoFetch();
       await expect(
-        fetch3("https://api.dataforseo.com/v3/test"),
+        fetch3("https://api.dataforseo.com/v3/test", LOOKUP),
       ).rejects.toMatchObject({
         code: "INSUFFICIENT_CREDITS",
       });
+    });
+  });
+
+  it("counts every search in a batch, and nothing for free calls", async () => {
+    await setAgencySharedDataforseoKey(btoa("agency@seo.io:agency-secret"));
+    await saveWorkspacePlanPolicy({
+      ...defaultWorkspacePolicy("org-batch"),
+      monthlyQuota: 3,
+    });
+    const base = "https://api.dataforseo.com/v3";
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response("{}"),
+    );
+
+    // Names no workspace, as background jobs and AI connections once did.
+    await withRecordedCost("org-batch", async () => {
+      const lookup = await getDataforseoFetch();
+      await lookup(`${base}/serp/task_post`, {
+        method: "POST",
+        body: "[{},{},{},{}]",
+      });
+      await lookup(`${base}/serp/task_get/1`, { method: "GET" });
+      await lookup(`${base}/appendix/goto_url_converter`, LOOKUP);
+      expect(quotaUsage.get("org-batch")).toBe(4);
+
+      // Two of the workspace's six lookups are left.
+      await expect(
+        lookup(`${base}/serp/task_post`, {
+          method: "POST",
+          body: "[{},{},{}]",
+        }),
+      ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
+      return { data: null, billing: { costUsd: 0, path: [] } };
     });
   });
 
@@ -214,21 +257,24 @@ describe("portal workspaceVault & provider isolation", () => {
     await withWorkspaceProviderContext("org-release", async () => {
       // Idempotent 5xx releases its own 1 unit.
       const idemp = await getDataforseoFetch({ refundQuotaOn5xx: true });
-      expect((await idemp(url)).status).toBe(503);
+      expect((await idemp(url, LOOKUP)).status).toBe(503);
       expect(quotaUsage.get("org-release")).toBe(0);
 
       // A refusal for the operator's empty balance is never the customer's use.
       const billed = await getDataforseoFetch({ refundQuotaOn5xx: false });
       fetchSpy.mockResolvedValueOnce(new Response("", { status: 402 }));
-      await billed(url);
+      await billed(url, LOOKUP);
       expect(quotaUsage.get("org-release")).toBe(0);
 
       // Non-idempotent 5xx keeps the charge.
-      expect((await billed(url)).status).toBe(503);
+      expect((await billed(url, LOOKUP)).status).toBe(503);
       expect(quotaUsage.get("org-release")).toBe(1);
 
       // Pre-flight abort never consumes quota.
-      const aborted = idemp(url, { signal: AbortSignal.abort() });
+      const aborted = idemp(url, {
+        ...LOOKUP,
+        signal: AbortSignal.abort(),
+      });
       await expect(aborted).rejects.toThrow();
       expect(quotaUsage.get("org-release")).toBe(1);
     });

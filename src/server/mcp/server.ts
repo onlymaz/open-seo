@@ -27,6 +27,8 @@ import {
   type McpProps,
   type ToolContext,
 } from "@/server/mcp/context";
+import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
+import { assertSearchDataAllowedOverMcp } from "@/server/lib/search-data-license";
 import { objectSchema } from "@/server/mcp/output-schemas";
 import { memoizeJsonSchema } from "@/server/mcp/json-schema-memo";
 import {
@@ -220,10 +222,18 @@ function registerOpenSeoTool<Input extends ToolSchema>(
 ) {
   const widgetSource = widgetToolName.safeParse(tool.name);
   const schemas = toolSchemas(tool, !supportsApps && widgetSource.success);
+  // Runs as the caller's workspace, so its plan, data key and limits apply.
   const handler = instrumentMcpToolHandler(
     tool.name,
     schemas.outputZod,
-    tool.handler,
+    (args: ToolArgs<Input>, context: ToolContext) =>
+      withWorkspaceProviderContext(context.auth.organizationId, async () => {
+        await assertSearchDataAllowedOverMcp(
+          tool.name,
+          context.auth.organizationId,
+        );
+        return tool.handler(args, context);
+      }),
   );
   server.registerTool(
     tool.name,

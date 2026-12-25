@@ -3,6 +3,7 @@ import {
   type DataforseoApiCallCost,
   type DataforseoApiResponse,
 } from "@/server/lib/dataforseo/envelope";
+import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 
 /**
@@ -42,13 +43,18 @@ export async function recordDataforseoCost(
   }
 }
 
-/** Runs a call and stores its cost, also when a billed task then failed. */
+/**
+ * Runs a paid call as the workspace it is for, and stores its cost, also when
+ * a billed task then failed. Naming the workspace here, not only at each
+ * entrypoint, is what puts its plan, key and monthly limit on work that no
+ * browser request started.
+ */
 export async function withRecordedCost<T>(
   organizationId: string,
   execute: () => Promise<DataforseoApiResponse<T>>,
 ): Promise<DataforseoApiResponse<T>> {
   try {
-    const result = await execute();
+    const result = await withWorkspaceProviderContext(organizationId, execute);
     await recordDataforseoCost(organizationId, result.billing);
     return result;
   } catch (error) {

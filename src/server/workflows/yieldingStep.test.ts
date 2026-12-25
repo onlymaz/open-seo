@@ -1,5 +1,6 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { afterEach, expect, it, vi } from "vitest";
+import { getActiveProviderOrganizationId } from "@/server/lib/dataforseo/workspaceContext";
 import { yieldingStep } from "./yieldingStep";
 
 afterEach(() => {
@@ -19,7 +20,7 @@ it("pauses before the first step that starts two minutes into a run, named after
       calls.push(name);
     },
   } as unknown as WorkflowStep;
-  const step = yieldingStep(engine);
+  const step = yieldingStep(engine, "org-a");
   const minutes = (n: number) => async () => {
     vi.advanceTimersByTime(n * 60_000);
   };
@@ -30,4 +31,18 @@ it("pauses before the first step that starts two minutes into a run, named after
   await step.do("d", minutes(0));
 
   expect(calls).toEqual(["a", "b", "yield-before-c", "c", "d"]);
+});
+
+it("runs each step as the workspace the job is for", async () => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only do is exercised
+  const engine = {
+    do: (_name: string, callback: () => Promise<unknown>) => callback(),
+  } as unknown as WorkflowStep;
+
+  const organizationId = await yieldingStep(engine, "org-a").do(
+    "a",
+    async () => getActiveProviderOrganizationId() ?? null,
+  );
+
+  expect(organizationId).toBe("org-a");
 });

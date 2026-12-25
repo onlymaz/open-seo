@@ -2,7 +2,6 @@ import { KeywordResearchService } from "@/server/features/keywords/services/Keyw
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { fetchSerpLocationsForCountry } from "@/server/lib/dataforseo/serp-locations";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { SerpObservationRepository } from "@/server/platform/datasets/SerpObservationRepository";
 import {
   AuditLogService,
@@ -15,11 +14,6 @@ import {
   keywordsResearchRequestSchema,
   serpLiveRequestSchema,
 } from "./seoSchemas";
-
-export async function isVendorV1ApiEnabled(): Promise<boolean> {
-  const value = await getOptionalEnvValue("ENABLE_VENDOR_V1_API");
-  return value === "true" || value === "1";
-}
 
 export function billingOf(caller: PublicApiCaller, projectId?: string) {
   return {
@@ -231,7 +225,9 @@ export async function handleSerpLocations(
   url: URL,
   requestId: string,
 ) {
-  const country = (url.searchParams.get("country") ?? "us").trim().toLowerCase();
+  const country = (url.searchParams.get("country") ?? "us")
+    .trim()
+    .toLowerCase();
   if (!/^[a-z]{2}$/.test(country)) {
     return apiError({
       code: "INVALID_REQUEST",
@@ -240,7 +236,10 @@ export async function handleSerpLocations(
       request,
     });
   }
-  const q = (url.searchParams.get("q") ?? "").trim().slice(0, 120).toLowerCase();
+  const q = (url.searchParams.get("q") ?? "")
+    .trim()
+    .slice(0, 120)
+    .toLowerCase();
   const locations = await fetchSerpLocationsForCountry(country);
   const filtered = q
     ? locations.filter((l) => l.displayLabel.toLowerCase().includes(q))
@@ -259,7 +258,12 @@ export async function handleRankTrackingConfigs(
 ) {
   const projectId = requireProjectIdParam(url, request, requestId);
   if (projectId instanceof Response) return projectId;
-  const project = await requireOrgProject(projectId, caller, requestId, request);
+  const project = await requireOrgProject(
+    projectId,
+    caller,
+    requestId,
+    request,
+  );
   if (project instanceof Response) return project;
   const configs = await RankTrackingService.getConfigs(project.id);
   return apiOk(
@@ -277,7 +281,12 @@ export async function handleRankTrackingResults(
 ) {
   const projectId = requireProjectIdParam(url, request, requestId);
   if (projectId instanceof Response) return projectId;
-  const project = await requireOrgProject(projectId, caller, requestId, request);
+  const project = await requireOrgProject(
+    projectId,
+    caller,
+    requestId,
+    request,
+  );
   if (project instanceof Response) return project;
   const tracker = await RankTrackingService.getTracker(configId, project.id);
   return apiOk(tracker, {

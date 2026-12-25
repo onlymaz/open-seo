@@ -59,7 +59,10 @@ export class SiteAuditWorkflow extends WorkflowEntrypoint<Env, AuditParams> {
     // Scope a per-request Postgres client for this workflow invocation (no-op in
     // D1 mode). The socket is reclaimed when the invocation ends, so there is
     // nothing to tear down here.
-    return withPgClient(() => this.runScoped(event, yieldingStep(step)));
+    const { organizationId } = event.payload.billingCustomer;
+    return withPgClient(() =>
+      this.runScoped(event, yieldingStep(step, organizationId)),
+    );
   }
 
   private async runScoped(

@@ -1,4 +1,5 @@
 import type { WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
+import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 
 /**
  * How long a workflow may run steps back to back before it pauses for a
@@ -20,8 +21,15 @@ const YIELD_AFTER_MS = 2 * 60_000;
  * A replay skips steps that already completed in well under YIELD_AFTER_MS,
  * so it never calls the sleeps an earlier run made, and the sleep before a
  * step is named after that step, so a later run never reuses a completed one.
+ *
+ * Each step also runs as the workspace the job is for, so its plan and its own
+ * data key apply. It is set per step because steps don't inherit the async
+ * scope around run() (see pgStep).
  */
-export function yieldingStep(step: WorkflowStep): WorkflowStep {
+export function yieldingStep(
+  step: WorkflowStep,
+  organizationId: string,
+): WorkflowStep {
   let since = Date.now();
   const pauseIfDue = async (name: string) => {
     if (Date.now() - since < YIELD_AFTER_MS) return;
@@ -35,9 +43,13 @@ export function yieldingStep(step: WorkflowStep): WorkflowStep {
   ): Promise<T> {
     await pauseIfDue(name);
     if (typeof configOrCallback === "function")
-      return step.do(name, configOrCallback);
+      return step.do(name, () =>
+        withWorkspaceProviderContext(organizationId, configOrCallback),
+      );
     if (!callback) throw new Error(`step ${name} has no callback`);
-    return step.do(name, configOrCallback, callback);
+    return step.do(name, configOrCallback, () =>
+      withWorkspaceProviderContext(organizationId, callback),
+    );
   }
   return {
     do: stepDo,

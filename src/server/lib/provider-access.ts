@@ -66,6 +66,19 @@ async function gatewayFetch(provider: OpenSeoProvider) {
   }
 }
 
+/**
+ * How many lookups a DataForSEO call spends: one per task it posts, so a batch
+ * of 100 prompts isn't sold as one lookup. Reading a posted task's result and
+ * the /appendix helpers are free at DataForSEO.
+ */
+function countLookups(input: RequestInfo | URL, init?: RequestInit): number {
+  const url = input instanceof Request ? input.url : String(input);
+  if (init?.method !== "POST" || url.includes("/v3/appendix/")) return 0;
+  const tasks: unknown =
+    typeof init.body === "string" ? JSON.parse(init.body) : null;
+  return Array.isArray(tasks) ? tasks.length : 1;
+}
+
 /** A fetch that reaches DataForSEO authenticated, for this deployment / workspace. */
 export async function getDataforseoFetch(options?: {
   /** Only set true for idempotent reads where a 5xx proves nothing was billed. */
@@ -154,16 +167,19 @@ export async function getDataforseoFetch(options?: {
       : createTregDataforseoFetch(tregKey!);
     const refundQuotaOn5xx = options?.refundQuotaOn5xx === true;
 
-    // Consume 1 unit right when each HTTP attempt begins (never before a
-    // pre-flight abort), and refund at most that 1 unit on non-abort network
+    // Consume the call's lookups right when each HTTP attempt begins (never
+    // before a pre-flight abort), and refund at most those on non-abort network
     // failures or idempotent 5xx responses so retries are never free and never
     // over-refund prior calls.
     return async (input, init) => {
       init?.signal?.throwIfAborted();
+      const units = countLookups(input, init);
+      if (units === 0) return innerFetch(input, init);
       const month = billingMonthKey();
       const quota = await TenantPolicyRepository.consumeMonthlyQuotaAtomically({
         organizationId: activeOrgId,
         limit,
+        units,
         month,
       });
       if (!quota.allowed) {
@@ -181,6 +197,7 @@ export async function getDataforseoFetch(options?: {
         ) {
           await TenantPolicyRepository.releaseMonthlyQuotaAtomically({
             organizationId: activeOrgId,
+            units,
             month,
           }).catch(() => undefined);
         }
@@ -189,6 +206,7 @@ export async function getDataforseoFetch(options?: {
         if (error instanceof TypeError) {
           await TenantPolicyRepository.releaseMonthlyQuotaAtomically({
             organizationId: activeOrgId,
+            units,
             month,
           }).catch(() => undefined);
         }

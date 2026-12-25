@@ -30,8 +30,7 @@ import { describeError } from "@/server/lib/errors";
 // One binding serves answer collection runs and the one-time research setup,
 // so setup needs no new workflow infrastructure.
 type AiVisibilityPayload = (
-  | { runId: string }
-  | { setupProjectId: string; runSeededTracking?: boolean }
+  { runId: string } | { setupProjectId: string; runSeededTracking?: boolean }
 ) & {
   customer: BillingCustomerContext;
 };
@@ -88,8 +87,8 @@ export class AiVisibilityWorkflow extends WorkflowEntrypoint<
     event: WorkflowEvent<AiVisibilityPayload>,
     engineStep: WorkflowStep,
   ) {
-    const step = yieldingStep(engineStep);
     const { payload } = event;
+    const step = yieldingStep(engineStep, payload.customer.organizationId);
     if ("setupProjectId" in payload)
       // No retries: each attempt is a paid model call. The user can retry.
       return pgStep(

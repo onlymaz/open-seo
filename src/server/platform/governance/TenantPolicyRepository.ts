@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tenantMonthlyUsage, tenantPolicies } from "@/db/schema";
 
@@ -78,14 +78,17 @@ export const TenantPolicyRepository = {
   async consumeMonthlyQuotaAtomically(args: {
     organizationId: string;
     limit: number | null;
+    /** How many lookups the call makes; all of them fit or none run. */
+    units?: number;
     month?: string;
     now?: Date;
   }): Promise<{ allowed: boolean; usedCalls: number }> {
     const now = args.now ?? new Date();
     const month = args.month ?? billingMonthKey(now);
     const nowIso = now.toISOString();
+    const units = args.units ?? 1;
 
-    if (args.limit !== null && args.limit <= 0) {
+    if (args.limit !== null && args.limit < units) {
       const current = await this.getMonthlyUsage(args.organizationId, month);
       return { allowed: false, usedCalls: current.usedCalls };
     }
@@ -110,13 +113,13 @@ export const TenantPolicyRepository = {
         : and(
             eq(tenantMonthlyUsage.organizationId, args.organizationId),
             eq(tenantMonthlyUsage.month, month),
-            lt(tenantMonthlyUsage.usedCalls, args.limit),
+            lte(tenantMonthlyUsage.usedCalls, args.limit - units),
           );
 
     const [updated] = await db
       .update(tenantMonthlyUsage)
       .set({
-        usedCalls: sql`${tenantMonthlyUsage.usedCalls} + 1`,
+        usedCalls: sql`${tenantMonthlyUsage.usedCalls} + ${units}`,
         lastCallAt: nowIso,
         updatedAt: nowIso,
       })
@@ -132,15 +135,17 @@ export const TenantPolicyRepository = {
 
   async releaseMonthlyQuotaAtomically(args: {
     organizationId: string;
+    units?: number;
     month?: string;
     now?: Date;
   }): Promise<number> {
     const now = args.now ?? new Date();
     const month = args.month ?? billingMonthKey(now);
+    const units = args.units ?? 1;
     const [updated] = await db
       .update(tenantMonthlyUsage)
       .set({
-        usedCalls: sql`CASE WHEN ${tenantMonthlyUsage.usedCalls} > 0 THEN ${tenantMonthlyUsage.usedCalls} - 1 ELSE 0 END`,
+        usedCalls: sql`CASE WHEN ${tenantMonthlyUsage.usedCalls} > ${units} THEN ${tenantMonthlyUsage.usedCalls} - ${units} ELSE 0 END`,
         updatedAt: now.toISOString(),
       })
       .where(

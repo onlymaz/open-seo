@@ -1,5 +1,6 @@
 import type { ApiScope } from "@/shared/api-scopes";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
+import { isVendorV1ApiEnabled } from "@/server/lib/search-data-license";
 import { RateLimitService } from "@/server/platform/governance/RateLimitService";
 import {
   handleAccountGet,
@@ -24,7 +25,6 @@ import {
 } from "./handlers";
 import { buildOpenApiDocument } from "./openapi";
 import { FIRST_PARTY_SEO_ROUTES, VENDOR_SEO_ROUTES } from "./seoRoutes";
-import { isVendorV1ApiEnabled } from "./vendorHandlers";
 import {
   handleWebhookCreate,
   handleWebhookDelete,
@@ -246,6 +246,7 @@ export async function handlePublicApiV1Request(
             message: "Route rate limit exceeded. Retry later.",
             requestId,
             retryable: true,
+            headers: { "Retry-After": String(routeLimit.retryAfterSeconds) },
             request,
           });
         }

@@ -31,8 +31,8 @@ export class LocalRankWorkflow extends WorkflowEntrypoint<
   LocalRankPayload
 > {
   async run(event: WorkflowEvent<LocalRankPayload>, engineStep: WorkflowStep) {
-    const step = yieldingStep(engineStep);
     const { checkId, customer } = event.payload;
+    const step = yieldingStep(engineStep, customer.organizationId);
     const projectId = customer.projectId;
     if (!projectId) return;
     try {
