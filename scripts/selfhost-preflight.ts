@@ -19,8 +19,10 @@ const SELF_HOST_POSTHOG_KEY =
 const SELF_HOST_POSTHOG_HOST = "https://us.i.posthog.com";
 
 function telemetryDisabled(): boolean {
+  const setting = process.env.OPENSEO_TELEMETRY_DISABLED;
   return (
-    isTelemetryOptOutValue(process.env.OPENSEO_TELEMETRY_DISABLED) ||
+    !setting ||
+    isTelemetryOptOutValue(setting) ||
     isTelemetryOptOutValue(process.env.DO_NOT_TRACK)
   );
 }

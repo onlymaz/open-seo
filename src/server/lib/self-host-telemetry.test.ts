@@ -88,7 +88,7 @@ describe("maybeSendSelfHostHeartbeat", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
     vi.stubEnv("AUTH_MODE", "cloudflare_access");
-    vi.stubEnv("OPENSEO_TELEMETRY_DISABLED", "");
+    vi.stubEnv("OPENSEO_TELEMETRY_DISABLED", "0");
     vi.stubEnv("DO_NOT_TRACK", "");
   });
 
@@ -142,6 +142,7 @@ describe("maybeSendSelfHostHeartbeat", () => {
   it.each([
     ["AUTH_MODE", "hosted"],
     ["AUTH_MODE", "everyapp"],
+    ["OPENSEO_TELEMETRY_DISABLED", ""],
     ["OPENSEO_TELEMETRY_DISABLED", "1"],
     ["DO_NOT_TRACK", "1"],
   ])("does not send when %s=%s", async (name, value) => {

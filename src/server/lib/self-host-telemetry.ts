@@ -127,13 +127,10 @@ async function telemetryIsDisabled() {
   if (await isHostedServerAuthMode()) return true;
   // Off on Every App installs for now.
   if (isEveryAppAuthMode(await getOptionalEnvValue("AUTH_MODE"))) return true;
-  if (
-    isTelemetryOptOutValue(
-      await getOptionalEnvValue("OPENSEO_TELEMETRY_DISABLED"),
-    )
-  ) {
-    return true;
-  }
+  // Off unless set to 0: these counts go to the upstream OpenSEO project, not
+  // to whoever runs this product.
+  const setting = await getOptionalEnvValue("OPENSEO_TELEMETRY_DISABLED");
+  if (!setting || isTelemetryOptOutValue(setting)) return true;
   if (isTelemetryOptOutValue(await getOptionalEnvValue("DO_NOT_TRACK"))) {
     return true;
   }
