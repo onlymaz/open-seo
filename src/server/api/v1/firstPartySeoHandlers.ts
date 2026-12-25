@@ -100,7 +100,7 @@ export async function handleOnPageAnalyze(
   const internalLinks = analysis.links.filter((l) => l.isInternal).length;
   const externalLinks = analysis.links.length - internalLinks;
   const missingAltCount = analysis.images.filter(
-    (img) => img.alt === null || img.alt === "",
+    (img) => img.alt === null,
   ).length;
 
   return apiOk(

@@ -163,7 +163,7 @@ export function detectSinglePageIssues(
   } else if (analysis.h1s.length > 1) {
     issues.push({ code: "multiple-h1", severity: "info" });
   }
-  if (analysis.images.some((img) => img.alt === null || img.alt === "")) {
+  if (analysis.images.some((img) => img.alt === null)) {
     issues.push({ code: "missing-image-alt", severity: "warning" });
   }
   if (analysis.robotsMeta?.toLowerCase().includes("noindex")) {
