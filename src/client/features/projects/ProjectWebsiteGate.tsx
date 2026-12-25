@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { OpenRouterKeyGate } from "@/client/features/ai-visibility/OpenRouterKeyGate";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { ProjectWebsiteSetup } from "@/client/features/projects/ProjectWebsiteSetup";
 import { QueryError } from "@/client/components/QueryState";
@@ -28,7 +29,9 @@ export function ProjectWebsiteGate({
   if (project.domain) return children;
   return (
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
-      <ProjectWebsiteSetup projectId={projectId} />
+      <OpenRouterKeyGate projectId={projectId}>
+        <ProjectWebsiteSetup projectId={projectId} />
+      </OpenRouterKeyGate>
     </div>
   );
 }

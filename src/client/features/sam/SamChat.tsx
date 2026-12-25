@@ -15,7 +15,7 @@ import { SamConversation } from "./SamConversation";
 /**
  * The SAM route's content: the active conversation, full-width. The chat
  * history list lives in the app sidebar's Chat tab (SamSidebarPanel); this
- * component gates on the beta opt-in, then lands the user in the most recent
+ * component checks the assistant is on and the user opted in, then lands the user in the most recent
  * session, creating one when the project has none.
  */
 export function SamChat({
@@ -93,14 +93,6 @@ export function SamChat({
     );
   }, [isMissing, recheckedSessionId, activeSessionId, refetchSessions]);
 
-  if (!optedIn) {
-    return (
-      <StatusScreen>
-        <SamBetaGate onContinue={optInToSamBeta} />
-      </StatusScreen>
-    );
-  }
-
   if (access.status === "checking") {
     return <StatusScreen pending />;
   }
@@ -132,6 +124,14 @@ export function SamChat({
         ) : (
           <NotSwitchedOn feature="The AI assistant" />
         )}
+      </StatusScreen>
+    );
+  }
+
+  if (!optedIn) {
+    return (
+      <StatusScreen>
+        <SamBetaGate onContinue={optInToSamBeta} />
       </StatusScreen>
     );
   }

@@ -16,7 +16,7 @@ export const UNEXPECTED_ERROR_MESSAGE = usesBetterAuthClient()
   : "Something went wrong. Please try again, or check the server logs for details.";
 
 const OUT_OF_DATA_CREDIT_MESSAGE =
-  "The search data provider account is out of credit, so this couldn't run. An administrator can top it up.";
+  "The search data account is out of credit, so this couldn't run. Nothing was taken from your plan. Try again later, or contact support. If you use your own data key, top it up with the provider.";
 
 const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: "Please sign in and try again.",
