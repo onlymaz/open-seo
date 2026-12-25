@@ -2,6 +2,7 @@ import { readTextUpTo } from "@/server/lib/audit/html-response";
 import { type analyzeHtml } from "@/server/lib/audit/page-analyzer";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { AppError, asAppError } from "@/server/lib/errors";
+import type { AuditIssueType } from "@/shared/audit-issues";
 import { publicFetch } from "@/server/lib/public-fetch";
 
 const MAX_ON_PAGE_BYTES = 500_000;
@@ -33,6 +34,7 @@ export async function fetchPublicTextWithRedirects(
   redirectUrl: string | null;
   responseTimeMs: number;
   contentType: string | null;
+  headers: Headers;
   body: string;
 }> {
   const startedAt = Date.now();
@@ -107,6 +109,7 @@ export async function fetchPublicTextWithRedirects(
       redirectUrl: firstRedirect,
       responseTimeMs: Date.now() - startedAt,
       contentType,
+      headers: response.headers,
       body,
     };
   }
@@ -118,6 +121,7 @@ export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
   statusCode: number;
   redirectUrl: string | null;
   responseTimeMs: number;
+  headers: Headers;
   html: string;
 }> {
   const fetched = await fetchPublicTextWithRedirects(startUrl, {
@@ -132,15 +136,16 @@ export async function fetchPublicHtmlWithRedirects(startUrl: string): Promise<{
     statusCode: fetched.statusCode,
     redirectUrl: fetched.redirectUrl,
     responseTimeMs: fetched.responseTimeMs,
+    headers: fetched.headers,
     html: fetched.body,
   };
 }
 
 export function detectSinglePageIssues(
   analysis: ReturnType<typeof analyzeHtml>,
-): Array<{ code: string; severity: "critical" | "warning" | "info" }> {
+): Array<{ code: AuditIssueType; severity: "critical" | "warning" | "info" }> {
   const issues: Array<{
-    code: string;
+    code: AuditIssueType;
     severity: "critical" | "warning" | "info";
   }> = [];
   if (analysis.statusCode >= 500) {
@@ -164,7 +169,7 @@ export function detectSinglePageIssues(
     issues.push({ code: "multiple-h1", severity: "info" });
   }
   if (analysis.images.some((img) => img.alt === null)) {
-    issues.push({ code: "missing-image-alt", severity: "warning" });
+    issues.push({ code: "images-missing-alt", severity: "warning" });
   }
   if (analysis.robotsMeta?.toLowerCase().includes("noindex")) {
     issues.push({ code: "noindex-page", severity: "info" });
@@ -174,7 +179,7 @@ export function detectSinglePageIssues(
   }
   for (let i = 1; i < analysis.headingOrder.length; i += 1) {
     if (analysis.headingOrder[i] - analysis.headingOrder[i - 1] > 1) {
-      issues.push({ code: "heading-hierarchy-skip", severity: "info" });
+      issues.push({ code: "heading-order-skip", severity: "info" });
       break;
     }
   }

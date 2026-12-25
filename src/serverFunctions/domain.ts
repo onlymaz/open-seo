@@ -5,8 +5,10 @@ import {
   domainKeywordSuggestionsSchema,
   domainKeywordsPageRequestSchema,
   domainPagesPageRequestSchema,
+  websiteProfileSchema,
 } from "@/types/schemas/domain";
 import { DomainService } from "@/server/features/domain/services/DomainService";
+import { getWebsiteProfile as loadWebsiteProfile } from "@/server/features/domain/services/websiteProfile";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { resolveLabsMarket } from "@/shared/keyword-locations";
 
@@ -38,6 +40,11 @@ export const getDomainOverview = createServerFn({ method: "POST" })
     await recordResearchStep(context.projectId, "competitor");
     return overview;
   });
+
+export const getWebsiteProfile = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(websiteProfileSchema)
+  .handler(({ data }) => loadWebsiteProfile(data.domain));
 
 export const getDomainKeywordSuggestions = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

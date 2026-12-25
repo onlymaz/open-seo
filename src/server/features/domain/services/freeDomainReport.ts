@@ -4,14 +4,15 @@ import {
   fetchPublicTextWithRedirects,
 } from "@/server/api/v1/onPageFetch";
 import { parseRobotsTxt } from "@/server/lib/audit/discovery";
+import type { AuditIssueType } from "@/shared/audit-issues";
 import { analyzeHtml } from "@/server/lib/audit/page-analyzer";
+import { summarizeSitemap } from "@/server/lib/audit/sitemap-summary";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 
 const MAX_ROBOTS_BYTES = 200_000;
 const MAX_SITEMAP_BYTES = 500_000;
 const TECH_CHECK_TIMEOUT_MS = 7_000;
 const MAX_SAMPLE_URLS = 50;
-const LOC_TAG_RE = /<loc>\s*([^<\s]{1,2048})\s*<\/loc>/gi;
 
 export type FirstPartyDomainReport = {
   url: string;
@@ -34,7 +35,10 @@ export type FirstPartyDomainReport = {
   externalLinks: number;
   imagesTotal: number;
   imagesMissingAlt: number;
-  issues: Array<{ code: string; severity: "critical" | "warning" | "info" }>;
+  issues: Array<{
+    code: AuditIssueType;
+    severity: "critical" | "warning" | "info";
+  }>;
   robotsTxt: {
     url: string;
     present: boolean;
@@ -54,33 +58,6 @@ export type FirstPartyDomainReport = {
     error: string | null;
   };
 };
-
-function summarizeSitemap(contentType: string | null, body: string) {
-  const trimmed = body.trimStart().toLowerCase();
-  const isXmlLike =
-    Boolean(contentType?.toLowerCase().includes("xml")) ||
-    trimmed.startsWith("<?xml") ||
-    trimmed.startsWith("<urlset") ||
-    trimmed.startsWith("<sitemapindex");
-  const sitemapType: "urlset" | "sitemapindex" | "unknown" = trimmed.includes(
-    "<sitemapindex",
-  )
-    ? "sitemapindex"
-    : trimmed.includes("<urlset")
-      ? "urlset"
-      : "unknown";
-  const sampleUrls: string[] = [];
-  let locCount = 0;
-  if (isXmlLike) {
-    for (const match of body.matchAll(LOC_TAG_RE)) {
-      const loc = match[1]?.trim();
-      if (!loc) continue;
-      locCount += 1;
-      if (sampleUrls.length < MAX_SAMPLE_URLS) sampleUrls.push(loc);
-    }
-  }
-  return { isXmlLike, sitemapType, locCount, sampleUrls };
-}
 
 export async function buildFirstPartyDomainReport(
   hostname: string,
@@ -139,7 +116,7 @@ export async function buildFirstPartyDomainReport(
     });
     const ok = fetched.statusCode >= 200 && fetched.statusCode < 300;
     const summary = ok
-      ? summarizeSitemap(fetched.contentType, fetched.body)
+      ? summarizeSitemap(fetched.contentType, fetched.body, MAX_SAMPLE_URLS)
       : null;
     sitemap = {
       url: fetched.finalUrl,

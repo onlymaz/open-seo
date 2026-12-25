@@ -208,3 +208,8 @@ export const domainSearchSchema = z.object({
 });
 
 export type DomainSearchParams = z.infer<typeof domainSearchSchema>;
+
+export const websiteProfileSchema = z.object({
+  projectId: z.string().min(1),
+  domain: domainField,
+});

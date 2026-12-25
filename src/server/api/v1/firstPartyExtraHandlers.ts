@@ -1,4 +1,5 @@
 import { parseRobotsTxt } from "@/server/lib/audit/discovery";
+import { summarizeSitemap } from "@/server/lib/audit/sitemap-summary";
 import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import {
   AI_SCORING_VERSION,
@@ -17,7 +18,7 @@ import {
 const MAX_ROBOTS_BYTES = 200_000;
 const MAX_SITEMAP_BYTES = 500_000;
 const TECH_CHECK_TIMEOUT_MS = 7_000;
-const LOC_TAG_RE = /<loc>\s*([^<\s]{1,2048})\s*<\/loc>/gi;
+const MAX_SAMPLE_URLS = 20;
 
 function invalidBody(
   request: Request,
@@ -34,39 +35,6 @@ function invalidBody(
     })),
     request,
   });
-}
-
-function summarizeSitemapBody(
-  contentType: string | null,
-  body: string,
-): {
-  isXmlLike: boolean;
-  sitemapType: "urlset" | "sitemapindex" | "unknown";
-  locCount: number;
-  sampleUrls: string[];
-} {
-  const trimmed = body.trimStart().toLowerCase();
-  const isXmlLike =
-    Boolean(contentType?.toLowerCase().includes("xml")) ||
-    trimmed.startsWith("<?xml") ||
-    trimmed.startsWith("<urlset") ||
-    trimmed.startsWith("<sitemapindex");
-  const sitemapType = trimmed.includes("<sitemapindex")
-    ? "sitemapindex"
-    : trimmed.includes("<urlset")
-      ? "urlset"
-      : "unknown";
-  const sampleUrls: string[] = [];
-  let locCount = 0;
-  if (isXmlLike) {
-    for (const match of body.matchAll(LOC_TAG_RE)) {
-      const value = match[1]?.trim();
-      if (!value) continue;
-      locCount += 1;
-      if (sampleUrls.length < 20) sampleUrls.push(value);
-    }
-  }
-  return { isXmlLike, sitemapType, locCount, sampleUrls };
 }
 
 export async function handleOnPageTechnicalChecks(
@@ -148,7 +116,7 @@ export async function handleOnPageTechnicalChecks(
     });
     const ok = fetched.statusCode >= 200 && fetched.statusCode < 300;
     const summary = ok
-      ? summarizeSitemapBody(fetched.contentType, fetched.body)
+      ? summarizeSitemap(fetched.contentType, fetched.body, MAX_SAMPLE_URLS)
       : null;
     sitemapResult = {
       url: fetched.finalUrl,

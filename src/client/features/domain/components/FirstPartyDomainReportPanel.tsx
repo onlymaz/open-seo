@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/client/components/ui/card";
 import type { FirstPartyDomainReport } from "@/server/features/domain/services/freeDomainReport";
+import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 import {
   RESEARCH_SCOPE_LABELS,
   type ResearchScope,
@@ -59,7 +60,7 @@ export function FirstPartyDomainReportPanel({
 
       <Card className="gap-0 overflow-hidden border border-border bg-card py-0 shadow-xs dark:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div className="flex size-8 items-center justify-center rounded-lg bg-secondary text-foreground">
               <Globe className="size-4" />
             </div>
@@ -99,7 +100,7 @@ export function FirstPartyDomainReportPanel({
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Live HTTP Status
+                Home page
               </span>
               {report.statusCode && report.statusCode < 400 ? (
                 <CheckCircle2 className="size-4 text-success" />
@@ -108,11 +109,15 @@ export function FirstPartyDomainReportPanel({
               )}
             </div>
             <p className="mt-2 text-2xl font-medium tracking-tight tabular-nums">
-              {report.statusCode ?? "Err"}
+              {report.statusCode === null
+                ? "Not reachable"
+                : report.statusCode < 400
+                  ? "Online"
+                  : `Error ${report.statusCode}`}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {report.responseTimeMs != null
-                ? `${report.responseTimeMs} ms response`
+                ? `Answered in ${(report.responseTimeMs / 1000).toFixed(1)} seconds`
                 : (report.pageError ?? "Unreachable")}
             </p>
           </div>
@@ -120,7 +125,7 @@ export function FirstPartyDomainReportPanel({
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Sitemap URLs
+                Pages in the sitemap
               </span>
               <FileCode2 className="size-4 text-muted-foreground" />
             </div>
@@ -129,16 +134,17 @@ export function FirstPartyDomainReportPanel({
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {report.sitemap.present
-                ? `${report.sitemap.sitemapType ?? "xml"} (via ${report.sitemap.discoveredFrom === "robots_txt" ? "robots.txt" : "/sitemap.xml"})`
-                : (report.sitemap.error ??
-                  `HTTP ${report.sitemap.statusCode ?? "Err"}`)}
+                ? report.sitemap.sitemapType === "sitemapindex"
+                  ? "It lists other sitemaps, counted here"
+                  : "The list of pages it gives to Google"
+                : "We didn't find a sitemap"}
             </p>
           </div>
 
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Homepage Issues
+                Home page problems
               </span>
               <AlertTriangle className="size-4 text-muted-foreground" />
             </div>
@@ -154,7 +160,7 @@ export function FirstPartyDomainReportPanel({
           <div className="rounded-xl border border-border bg-muted/40 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Estimated organic traffic
+                Visits from Google
               </span>
               <TrendingUp className="size-4 text-muted-foreground" />
             </div>
@@ -169,7 +175,7 @@ export function FirstPartyDomainReportPanel({
           <div className="rounded-xl border border-border bg-muted/40 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Organic keywords
+                Google keywords
               </span>
               <Search className="size-4 text-muted-foreground" />
             </div>
@@ -184,7 +190,7 @@ export function FirstPartyDomainReportPanel({
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                robots.txt
+                Search engine access
               </span>
               {report.robotsTxt.present ? (
                 <CheckCircle2 className="size-4 text-success" />
@@ -197,11 +203,12 @@ export function FirstPartyDomainReportPanel({
                 ? report.robotsTxt.targetAllowed
                   ? "Allowed"
                   : "Blocked"
-                : "Missing"}
+                : "No rules"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              HTTP {report.robotsTxt.statusCode ?? "Err"} ·{" "}
-              {report.robotsTxt.sitemapUrls.length} declared sitemap(s)
+              {report.robotsTxt.present
+                ? "What its robots.txt file says about the home page"
+                : "No robots.txt file, so everything may be read"}
             </p>
           </div>
         </div>
@@ -211,10 +218,10 @@ export function FirstPartyDomainReportPanel({
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Live On-Page SEO Details
+              What the home page tells Google
             </CardTitle>
             <CardDescription className="text-xs">
-              Fetched directly from <code>{report.url}</code>
+              Read from <code>{report.url}</code>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -224,49 +231,49 @@ export function FirstPartyDomainReportPanel({
               </dt>
               <dd className="font-medium break-words">{report.title ?? "—"}</dd>
               <dt className="text-muted-foreground">
-                Meta description ({report.metaDescriptionLength} chars)
+                Description ({report.metaDescriptionLength} chars)
               </dt>
               <dd className="break-words">{report.metaDescription ?? "—"}</dd>
               <dt className="text-muted-foreground">
-                H1 tags ({report.h1s.length})
+                Main headings ({report.h1s.length})
               </dt>
               <dd className="break-words">
                 {report.h1s.length > 0 ? report.h1s.join(" | ") : "—"}
               </dd>
-              <dt className="text-muted-foreground">Canonical</dt>
+              <dt className="text-muted-foreground">Main address</dt>
               <dd className="font-mono break-all">{report.canonical ?? "—"}</dd>
               <dt className="text-muted-foreground">Structured data</dt>
               <dd>
                 {report.hasStructuredData
-                  ? "Detected (JSON-LD)"
-                  : "None detected"}
+                  ? "Yes, extra details for Google"
+                  : "None found"}
               </dd>
               <dt className="text-muted-foreground">Images</dt>
               <dd>
-                {report.imagesTotal} total ({report.imagesMissingAlt} missing
-                alt)
+                {report.imagesTotal} images, {report.imagesMissingAlt} without a
+                description
               </dd>
             </dl>
             {report.issues.length > 0 ? (
               <div className="space-y-1.5 border-t border-border pt-3">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Detected homepage issues
+                  What to fix on the home page
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {report.issues.map((issue) => (
-                    <Badge
-                      key={issue.code}
-                      variant={
-                        issue.severity === "critical"
-                          ? "destructive"
-                          : "secondary"
-                      }
-                      className="font-mono text-[10px]"
-                    >
-                      {issue.code}
-                    </Badge>
+                <ul className="space-y-3">
+                  {report.issues.map(({ code, severity }) => (
+                    <li key={code}>
+                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                        {AUDIT_ISSUE_TYPES[code].title}
+                        {severity === "critical" ? (
+                          <Badge variant="destructive">Important</Badge>
+                        ) : null}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {AUDIT_ISSUE_TYPES[code].howToFix}
+                      </p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ) : null}
           </CardContent>
@@ -275,7 +282,7 @@ export function FirstPartyDomainReportPanel({
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              Discovered Sitemap URLs ({report.sitemap.sampleUrls.length}
+              Pages from the sitemap ({report.sitemap.sampleUrls.length}
               {report.sitemap.locCount > report.sitemap.sampleUrls.length
                 ? ` of ${report.sitemap.locCount}`
                 : ""}
@@ -287,9 +294,7 @@ export function FirstPartyDomainReportPanel({
           </CardHeader>
           <CardContent>
             {report.sitemap.sampleUrls.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No sitemap URLs found.
-              </p>
+              <p className="text-xs text-muted-foreground">No pages found.</p>
             ) : (
               <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-xs">
                 {report.sitemap.sampleUrls.map((url) => (

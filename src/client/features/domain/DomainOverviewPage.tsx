@@ -28,6 +28,7 @@ import { DomainProfileIllustration } from "@/client/components/EmptyIllustration
 import { RecentSearches } from "@/client/components/RecentSearches";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
 import { QueryError } from "@/client/components/QueryState";
+import { AboutWebsiteCard } from "@/client/features/domain/components/AboutWebsiteCard";
 import { DomainSearchCard } from "@/client/features/domain/components/DomainSearchCard";
 import { FirstPartyDomainReportPanel } from "@/client/features/domain/components/FirstPartyDomainReportPanel";
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
@@ -643,6 +644,10 @@ export function DomainOverviewPage({
               scope={state.overview.scope}
               report={state.overview.firstPartyReport}
             />
+            <AboutWebsiteCard
+              projectId={projectId}
+              domain={state.overview.domain}
+            />
           </>
         ) : (
           <>
@@ -766,6 +771,11 @@ export function DomainOverviewPage({
                 )}
               </div>
             </Card>
+
+            <AboutWebsiteCard
+              projectId={projectId}
+              domain={state.overview.domain}
+            />
           </>
         )}
       </div>
