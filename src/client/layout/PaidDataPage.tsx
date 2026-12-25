@@ -5,7 +5,7 @@ import {
   LiveSearchDataBadge,
 } from "@/client/components/FreeToolCards";
 import { Button } from "@/client/components/ui/button";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { TEAM_PLAN_SEAT_PRICE_EUR } from "@/shared/billing";
 

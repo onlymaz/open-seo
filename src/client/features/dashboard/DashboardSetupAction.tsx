@@ -113,9 +113,7 @@ export function DashboardSetupAction({
         </p>
         <AgentSetupPanel
           prompt={getAgentSetupPrompt(
-            typeof window === "undefined"
-              ? "https://app.openseo.so"
-              : window.location.origin,
+            typeof window === "undefined" ? "" : window.location.origin,
           )}
           onCopy={() =>
             captureClientEvent("onboarding:setup_prompt_copy", {

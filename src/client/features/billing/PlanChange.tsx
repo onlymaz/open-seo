@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/client/components/ui/button";
 import type { PlanOffer } from "@/client/features/billing/plan-offers";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import {
   canUpgradePlan,
   isMonthlyPlan,

@@ -274,9 +274,7 @@ describe("Codex-style OAuth token refresh (real workers-oauth-provider)", () => 
       .extend({ error_description: z.string() })
       .parse(await expired.json());
     expect(body.error).toBe("invalid_grant");
-    expect(body.error_description).toContain(
-      "https://openseo.so/docs/agent-setup",
-    );
+    expect(body.error_description).toContain("Reconnect");
   });
 
   // ChatGPT reuses the client it registered for an app and Claude can hold one

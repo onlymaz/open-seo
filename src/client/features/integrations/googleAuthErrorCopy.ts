@@ -1,4 +1,4 @@
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import { ACCOUNT_DELETION_SCHEDULED_ERROR } from "@/shared/account-deletion";
 import { CHATGPT_EMAIL_NOT_VERIFIED_CODE } from "@/shared/chatgpt-sign-in";
 

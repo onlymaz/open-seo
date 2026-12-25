@@ -36,7 +36,7 @@ import {
   HttpStatusBadge,
   StatusBadge,
 } from "@/client/features/audit/shared";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 
 export function AuditDetail({
   projectId,

@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 
 // Checkout sells the yearly plans to organizations without a plan. A monthly
 // subscriber who picks one on /subscribe is sent to support, who credit what

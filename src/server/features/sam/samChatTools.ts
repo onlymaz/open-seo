@@ -84,7 +84,9 @@ import { explorePromptTool } from "@/server/mcp/tools/explore-prompt";
 import { withWorkspaceProviderContext } from "@/server/lib/dataforseo/workspaceContext";
 import { scrapeTools } from "@/server/features/sam/samScrapeTools";
 import { capToolOutput } from "@/server/features/sam/samToolOutput";
-import openSeoFactSheet from "@/server/features/sam/openseo-fact-sheet.md?raw";
+import productFactSheet from "@/server/features/sam/product-fact-sheet.md?raw";
+import { BRAND_NAME } from "@/shared/brand";
+import { SUPPORT_EMAIL } from "@/shared/support";
 
 // Shape of the MCP tool objects exported from src/server/mcp/tools/*. SAM reuses
 // the exact same definitions the MCP server registers, so the in-app agent and
@@ -312,10 +314,14 @@ export function buildSamMcpTools(
     // On-demand product reference (kept out of the system prompt: inlining it
     // made the agent narrate hosted/self-hosted framing at signed-in users).
     get_product_info: tool({
-      description:
-        "The OpenSEO fact sheet: what the product does, plans/pricing, credit costs, integrations, MCP setup. Call before answering questions about OpenSEO itself. Uses no credits.",
+      description: `The ${BRAND_NAME} fact sheet: what the product does, plans/pricing, credit costs, integrations, MCP setup. Call before answering questions about ${BRAND_NAME} itself. Uses no credits.`,
       inputSchema: z.object({}),
-      execute: () => Promise.resolve({ factSheet: openSeoFactSheet }),
+      execute: () =>
+        Promise.resolve({
+          factSheet: productFactSheet
+            .replaceAll("{{BRAND}}", BRAND_NAME)
+            .replaceAll("{{SUPPORT}}", SUPPORT_EMAIL),
+        }),
     }),
     ...scrapeTools(project.domain),
     whoami: adaptTool(whoamiTool),

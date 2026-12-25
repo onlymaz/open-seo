@@ -10,6 +10,7 @@ import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import { languageCodeSchema, locationCodeSchema } from "@/server/mcp/schemas";
 import { createProjectSchema } from "@/types/schemas/projects";
 import { z } from "zod";
+import { BRAND_NAME } from "@/shared/brand";
 
 const inputSchema = {
   name: z
@@ -44,8 +45,7 @@ export const createProjectTool = {
   name: "create_project",
   config: {
     title: "Create project",
-    description:
-      "Create a project in the user's organization. Provide a name, and optionally a domain and a default market (locationCode and languageCode; a languageCode requires a locationCode). Pass the returned id as projectId to other OpenSEO tools. Uses no credits. Call list_projects first to avoid creating a duplicate.",
+    description: `Create a project in the user's organization. Provide a name, and optionally a domain and a default market (locationCode and languageCode; a languageCode requires a locationCode). Pass the returned id as projectId to other ${BRAND_NAME} tools. Uses no credits. Call list_projects first to avoid creating a duplicate.`,
     inputSchema,
     outputSchema: z.looseObject({
       project: z

@@ -7,6 +7,7 @@ import {
 import { getAuthMode } from "@/lib/auth-mode";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { toHex } from "./org-slug";
+import { BRAND_NAME } from "@/shared/brand";
 
 // The portal layer (default customer policy, adopting the local admin's
 // workspace) belongs to self-hosted password mode. On a hosted deployment
@@ -32,7 +33,7 @@ type HostedOrganizationCreator = (
 ) => Promise<{ id: string }>;
 
 function getDefaultHostedOrganizationName(user: HostedUser) {
-  const name = user.name?.trim() || user.email.split("@")[0] || "OpenSEO";
+  const name = user.name?.trim() || user.email.split("@")[0] || BRAND_NAME;
   return `${name}'s organization`;
 }
 

@@ -14,6 +14,7 @@ import {
 } from "@/server/agency";
 import { createAgencyRuntime } from "@/server/agency/runtime";
 import type { AgencyRun, AgencyRunSnapshot as Snapshot } from "@/server/agency";
+import { BRAND_NAME } from "@/shared/brand";
 
 // The agency slice's MCP surface: start an objective, advance it, read it back.
 // Every tool is project-scoped so the existing project authorization is the
@@ -173,8 +174,7 @@ export const agencyStartRunTool = {
   name: "agency_start_run",
   config: {
     title: "Start an SEO agency run",
-    description:
-      "Give the SEO Director a website and an objective. It validates both, plans an ordered task list (site audit → quality review → director review), and begins the first step. The site audit is an existing OpenSEO crawl: it fetches the live site, so it is not free of time. The run stops at awaiting_approval; it never publishes content or sends email. Use agency_get_run or agency_tick_run to follow it.",
+    description: `Give the SEO Director a website and an objective. It validates both, plans an ordered task list (site audit → quality review → director review), and begins the first step. The site audit is an existing ${BRAND_NAME} crawl: it fetches the live site, so it is not free of time. The run stops at awaiting_approval; it never publishes content or sends email. Use agency_get_run or agency_tick_run to follow it.`,
     inputSchema: {
       projectId: z.string().describe("Project id from list_projects."),
       objective: z

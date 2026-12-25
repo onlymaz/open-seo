@@ -21,6 +21,7 @@ import {
 import { projectIdSchema } from "@/server/mcp/schemas";
 import { isSearchDataUnavailable } from "@/shared/error-codes";
 import { googleSerpUrl } from "@/shared/google-serp-url";
+import { BRAND_NAME } from "@/shared/brand";
 
 const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
   // Put the removal id before provider text that may be truncated.
@@ -86,8 +87,7 @@ const CONFIG_COLUMNS: McpTableColumn<unknown>[] = [
 // a line here.
 const SKIP_REASON_TEXT = new Map<string, string>(
   Object.entries({
-    plan_required:
-      "Scheduled checks are being skipped because rank checks need a paid OpenSEO plan, and this account doesn't have one.",
+    plan_required: `Scheduled checks are being skipped because rank checks need a paid ${BRAND_NAME} plan, and this account doesn't have one.`,
     insufficient_credits:
       // A refused manual check sets this too, so it can't say "scheduled".
       "Rank checks are being refused because the account ran out of credits; whoami shows the balance.",

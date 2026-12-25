@@ -12,6 +12,7 @@ import {
   CHATGPT_EMAIL_NOT_VERIFIED_CODE,
   CHATGPT_PROVIDER_ID,
 } from "@/shared/chatgpt-sign-in";
+import { BRAND_NAME } from "@/shared/brand";
 
 // OpenAI's production OpenID configuration, as published at
 // https://auth.openai.com/.well-known/openid-configuration.
@@ -171,7 +172,7 @@ export function chatGptSignInPlugins(env: ChatGptEnv): BetterAuthPlugin[] {
               // the same email only when this is true.
               emailVerified: email_verified === true,
               // The same fallback the email sign-up form uses.
-              name: name || email.split("@")[0] || "OpenSEO User",
+              name: name || email.split("@")[0] || `${BRAND_NAME} User`,
               image: picture,
             },
             data: identity.data,

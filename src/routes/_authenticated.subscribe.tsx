@@ -33,7 +33,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getSubscribeRouteState } from "@/client/features/billing/route-state";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import { Button } from "@/client/components/ui/button";
 import { pageHead } from "@/client/lib/pageHead";
 import { BillingPeriodToggle } from "@/client/features/billing/BillingPeriodToggle";

@@ -135,7 +135,7 @@ export function WebhooksPanel({
                   <Input
                     type="url"
                     required
-                    placeholder="https://example.org/webhooks/openseo"
+                    placeholder="https://example.org/webhooks/seo"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                   />

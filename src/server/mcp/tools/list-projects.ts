@@ -4,13 +4,13 @@ import { type ToolContext } from "@/server/mcp/context";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { buildDashboardUrl } from "@/server/mcp/urls";
 import { z } from "zod";
+import { BRAND_NAME } from "@/shared/brand";
 
 export const listProjectsTool = {
   name: "list_projects",
   config: {
     title: "List projects",
-    description:
-      "List the user's projects with their id, name, domain, and default market. Use it whenever another OpenSEO tool needs a projectId: pass the project's id. Tools fall back to the project's default market when a call omits location or language. Uses no credits. When there is no project yet, use create_project.",
+    description: `List the user's projects with their id, name, domain, and default market. Use it whenever another ${BRAND_NAME} tool needs a projectId: pass the project's id. Tools fall back to the project's default market when a call omits location or language. Uses no credits. When there is no project yet, use create_project.`,
     inputSchema: {} as Record<string, never>,
     outputSchema: z.looseObject({
       projects: z.array(

@@ -4,7 +4,7 @@ import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
 import type { useCreditBalance } from "@/client/features/billing/useCreditBalance";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import { createBillingPortalSession } from "@/serverFunctions/billing";
 import {
   AUTO_RELOAD_CARD_FAILURE_REASONS,

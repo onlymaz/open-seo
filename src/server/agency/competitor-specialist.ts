@@ -226,8 +226,7 @@ export function identifyGaps(params: {
 async function defaultFetchHtml(url: string): Promise<string> {
   const response = await fetch(url, {
     headers: {
-      "User-Agent":
-        "Mozilla/5.0 (compatible; OpenSEO-Bot/1.0; +https://openseo.dev)",
+      "User-Agent": "Mozilla/5.0 (compatible; OpenSEO-Bot/1.0)",
     },
   });
   if (!response.ok) {

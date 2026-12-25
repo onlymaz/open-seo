@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
-import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { SUPPORT_EMAIL } from "@/shared/support";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/support")({

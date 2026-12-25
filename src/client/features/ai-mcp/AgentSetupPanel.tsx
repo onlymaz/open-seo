@@ -28,9 +28,9 @@ export function AgentSetupPanel({
             <Package className="size-5 text-muted-foreground" />
           </span>
           <div>
-            <p className="text-sm font-medium">OpenSEO plugin</p>
+            <p className="text-sm font-medium">{BRAND_NAME} for AI agents</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              MCP connection + SEO skills
+              Connects to your account. You approve the sign-in.
             </p>
           </div>
         </div>

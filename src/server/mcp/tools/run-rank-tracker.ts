@@ -8,6 +8,7 @@ import { mcpResponse } from "@/server/mcp/formatters";
 import { optionalMetaOutputSchema } from "@/server/mcp/output-schemas";
 import { withMcpProjectAuth } from "@/server/mcp/project-auth";
 import { projectIdSchema } from "@/server/mcp/schemas";
+import { BRAND_NAME } from "@/shared/brand";
 
 const inputSchema = {
   projectId: projectIdSchema,
@@ -58,7 +59,7 @@ export const runRankTrackerTool = {
       if (error instanceof AppError && error.code === "PAYMENT_REQUIRED")
         throw new AppError(
           "PAYMENT_REQUIRED",
-          "Rank checks need a paid OpenSEO plan, and this account doesn't have one. If Search Console is connected, get_search_console_performance shows the site's average positions for free; get_serp_results checks one keyword's live results for credits.",
+          `Rank checks need a paid ${BRAND_NAME} plan, and this account doesn't have one. If Search Console is connected, get_search_console_performance shows the site's average positions for free; get_serp_results checks one keyword's live results for credits.`,
         );
       throw error;
     });

@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Bot, X } from "lucide-react";
 import { CopyButton } from "@/client/components/CopyButton";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
-import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
+import { CHAT_APPS } from "@/client/features/ai-mcp/agentInstalls";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { dismissDashboardAgentCard } from "@/serverFunctions/dashboard";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
@@ -18,28 +19,18 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
   return (
     <AgentCard
       projectId={projectId}
-      icons={ONE_CLICK_INSTALLS.map(({ Icon }) => Icon)}
-      title="Connect SEO Tracker to ChatGPT or Claude"
+      icons={CHAT_APPS.map(({ Icon }) => Icon)}
+      title={`Connect ${BRAND_NAME} to ChatGPT or Claude`}
       description="Ask about your website right inside your AI chat"
     >
-      {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
-        <Button
-          key={agent}
-          variant="outline"
-          className={actionClassName}
-          nativeButton={false}
-          render={<a href={href} target="_blank" rel="noreferrer" />}
-          onClick={() =>
-            captureClientEvent("onboarding:add_to_agent_click", {
-              agent,
-              source: "dashboard",
-            })
-          }
-        >
-          <Icon data-icon="inline-start" />
-          Add to {name}
-        </Button>
-      ))}
+      <Button
+        variant="outline"
+        className={actionClassName}
+        nativeButton={false}
+        render={<Link to="/ai" />}
+      >
+        Show me how
+      </Button>
     </AgentCard>
   );
 }
@@ -62,7 +53,7 @@ export function DashboardAgentPromptCard({
   // An API key or a teammate's agent leaves this person with no connections
   // of their own, so offer both chat apps.
   const grants = connections.data;
-  const chats = ONE_CLICK_INSTALLS.filter(
+  const chats = CHAT_APPS.filter(
     ({ agent }) =>
       grants.length === 0 || grants.some((grant) => grant.webChat === agent),
   );
